@@ -390,38 +390,65 @@ export class CrossmintService {
       'X-API-KEY': this.serverApiKey,
     };
 
-    const res = await fetch(
-      `${this.baseUrl}/2025-06-09/wallets/${encodeURIComponent(wallet.address)}/transactions`,
-      { method: 'GET', headers },
-    );
-    const body = (await res.json().catch(() => ({}))) as any;
+    const transfersUrl = `${this.baseUrl}/unstable/wallets/${encodeURIComponent(wallet.address)}/transfers?chain=${encodeURIComponent(this.defaultChain)}&tokens=usdc&status=successful`;
+    const txUrl = `${this.baseUrl}/2025-06-09/wallets/${encodeURIComponent(wallet.address)}/transactions`;
 
-    if (!res.ok) {
-      if (res.status === 401 || res.status === 403) {
+    const [transfersRes, txRes] = await Promise.all([
+      fetch(transfersUrl, { method: 'GET', headers }).catch(() => null),
+      fetch(txUrl, { method: 'GET', headers }).catch(() => null),
+    ]);
+
+    const [transfersBody, txBody] = await Promise.all([
+      transfersRes ? transfersRes.json().catch(() => ({})) : Promise.resolve({}),
+      txRes ? txRes.json().catch(() => ({})) : Promise.resolve({}),
+    ]);
+
+    const transfersOk = Boolean(transfersRes?.ok);
+    const txOk = Boolean(txRes?.ok);
+
+    if (!transfersOk && !txOk) {
+      if (
+        transfersRes?.status === 401 ||
+        transfersRes?.status === 403 ||
+        txRes?.status === 401 ||
+        txRes?.status === 403
+      ) {
         throw new ServiceUnavailableException(
           'Crossmint server key needs wallets:transactions.read scope to sync deposits manually.',
         );
       }
       throw new BadRequestException(
-        String(body?.message || 'Unable to check blockchain transactions right now.'),
+        String(
+          (transfersBody as any)?.message ||
+            (txBody as any)?.message ||
+            'Unable to check blockchain transactions right now.',
+        ),
       );
     }
 
-    const rows: any[] = Array.isArray(body)
-      ? body
-      : Array.isArray(body?.transactions)
-        ? body.transactions
+    const extractList = (body: any): any[] =>
+      Array.isArray(body)
+        ? body
         : Array.isArray(body?.data)
           ? body.data
-          : [];
+          : Array.isArray(body?.transactions)
+            ? body.transactions
+            : [];
+
+    const rows: any[] = [
+      ...(transfersOk ? extractList(transfersBody) : []),
+      ...(txOk ? extractList(txBody) : []),
+    ];
 
     let newlyCreditedCount = 0;
     let totalCreditedUsdc = 0;
     const underMinimumDetected: number[] = [];
+    const seenRefs = new Set<string>();
 
     for (const tx of rows) {
       const normalized = this.extractInboundUsdcFromEvent(tx, wallet.address);
-      if (!normalized) continue;
+      if (!normalized || seenRefs.has(normalized.idempotencyRef)) continue;
+      seenRefs.add(normalized.idempotencyRef);
 
       if (normalized.amountUsdc < MIN_DIRECT_USDC_DEPOSIT) {
         underMinimumDetected.push(normalized.amountUsdc);
@@ -1048,11 +1075,20 @@ export class CrossmintService {
     if (!raw || typeof raw !== 'object') return null;
 
     const status = String(raw.status || '').toLowerCase();
-    if (status && status !== 'succeeded' && status !== 'confirmed' && status !== 'completed') {
+    if (
+      status &&
+      status !== 'succeeded' &&
+      status !== 'successful' &&
+      status !== 'confirmed' &&
+      status !== 'completed'
+    ) {
       return null;
     }
 
     const eventType = String(raw.type || '').toLowerCase();
+    if (eventType.includes('transfer.out')) {
+      return null;
+    }
     const dest = raw.destination || raw.recipient || {};
     const destAddr = String(dest.address || '').toLowerCase();
     if (expectedDestAddress) {

@@ -32,7 +32,7 @@ describe('CrossmintService No-KYB Direct USDC Wallets', () => {
   });
 
   afterEach(() => {
-    process.env = origEnv;
+    process.env = { ...origEnv };
     globalThis.fetch = origFetch;
     vi.restoreAllMocks();
   });
@@ -258,5 +258,75 @@ describe('CrossmintService No-KYB Direct USDC Wallets', () => {
 
     // Cached in Redis after provisioning
     expect(await redis.get('crossmint:treasury:address')).toBe(treasuryAddr);
+  });
+
+  it('syncDepositWallet detects incoming Base USDC transfers via /unstable/wallets/.../transfers and sweeps to Treasury', async () => {
+    const redis = makeMockRedis();
+    const depositAddr = '0x7777777777777777777777777777777777777777';
+    await redis.set('cm:user_wallet:user-sync-1', depositAddr);
+
+    const creditSpy = vi.fn(async () => ({ success: true, duplicate: false }));
+    const walletSvc = { creditCrossmintDeposit: creditSpy } as unknown as WalletService;
+    const sweepCalls: string[] = [];
+
+    globalThis.fetch = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.includes('/unstable/wallets/') && url.includes('/transfers')) {
+        return new Response(
+          JSON.stringify({
+            data: [
+              {
+                type: 'wallets.transfer.in',
+                status: 'succeeded',
+                transferId: 'tr-in-base-10',
+                sender: { address: '0x1111111111111111111111111111111111111111', locator: 'base:0x111' },
+                recipient: { address: depositAddr, locator: `base:${depositAddr}` },
+                token: {
+                  locator: 'base:usdc',
+                  symbol: 'USDC',
+                  amount: '15.00',
+                  rawAmount: '15000000',
+                  decimals: 6,
+                  chain: 'base',
+                  contractAddress: '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913',
+                },
+                onChain: { txId: '0xabc123' },
+              },
+              {
+                type: 'wallets.transfer.out',
+                status: 'succeeded',
+                transferId: 'tr-out-ignore',
+                sender: { address: depositAddr },
+                recipient: { address: '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' },
+                token: { locator: 'base:usdc', amount: '15.00', chain: 'base' },
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }
+      if (url.includes('/transactions')) {
+        return new Response(JSON.stringify({ transactions: [] }), { status: 200 });
+      }
+      if (init?.method === 'POST' && url.includes('/tokens/') && url.includes('/transfers')) {
+        sweepCalls.push(url);
+        return new Response(JSON.stringify({ id: 'sweep-sync-1' }), { status: 200 });
+      }
+      return new Response(JSON.stringify({}), { status: 200 });
+    }) as any;
+
+    const svc = new CrossmintService(walletSvc, redis as any);
+    const out = await svc.syncDepositWallet('user-sync-1', 'sync@playverzus.xyz');
+    expect(out.ok).toBe(true);
+    expect(out.newlyCreditedCount).toBe(1);
+    expect(out.totalCreditedUsdc).toBe(15);
+    expect(creditSpy).toHaveBeenCalledTimes(1);
+    expect(creditSpy).toHaveBeenCalledWith(
+      'user-sync-1',
+      15,
+      'USDC',
+      'wallet-in-tr-in-base-10',
+      expect.objectContaining({ rail: 'CROSSMINT_WALLET_DIRECT', chain: 'base', txId: '0xabc123' }),
+    );
+    expect(sweepCalls.length).toBe(1);
   });
 });
