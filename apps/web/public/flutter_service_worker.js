@@ -46,9 +46,9 @@ const RESOURCES = {"assets/AssetManifest.bin": "76af58883a1b415f74ee6443c6209b96
 "assets/assets/games/valorant_banner.jpg": "7d1ee04ea421c76a448856ee06e77a79",
 "assets/assets/games/valorant_poster.jpg": "52bc271e24973d696b9911b432f1f4e0",
 "assets/FontManifest.json": "dc3d03800ccca4601324923c0b1d6d57",
-"assets/fonts/MaterialIcons-Regular.otf": "e7069dfd19b331be16bed984668fe080",
-"assets/NOTICES": "f4d6562ec156d6e6c8e764587cdd454c",
-"assets/packages/cupertino_icons/assets/CupertinoIcons.ttf": "b93248a553f9e8bc17f1065929d5934b",
+"assets/fonts/MaterialIcons-Regular.otf": "ab3cb7446657496f88ab5ecde6867348",
+"assets/NOTICES": "888ebf0aa1f7c568d94b885839bf610f",
+"assets/packages/cupertino_icons/assets/CupertinoIcons.ttf": "00fd5f67bc51f594efd8c885c5426327",
 "assets/shaders/ink_sparkle.frag": "ecc85a2e95f5e9f53123dcaf8cb9b6ce",
 "assets/shaders/stretch_effect.frag": "40d68efbbf360632f614c731219e95f0",
 "canvaskit/canvaskit.js": "8331fe38e66b3a898c4f37648aaf7ee2",
@@ -66,16 +66,16 @@ const RESOURCES = {"assets/AssetManifest.bin": "76af58883a1b415f74ee6443c6209b96
 "downloads/playverzus-v2-revenue-model.pdf": "bf424bcfec9f066424b00fdf319d2581",
 "favicon.png": "c5df9dd993eb0268017e14cca43ff05c",
 "flutter.js": "24bc71911b75b5f8135c949e27a2984e",
-"flutter_bootstrap.js": "d0cd756fc0091b56c62e7f269ab24336",
+"flutter_bootstrap.js": "c1114acd0bdcc60d9574f3418c0c3fe2",
 "icons/Icon-192.png": "c5df9dd993eb0268017e14cca43ff05c",
 "icons/Icon-512.png": "c5df9dd993eb0268017e14cca43ff05c",
 "icons/Icon-maskable-192.png": "c5df9dd993eb0268017e14cca43ff05c",
 "icons/Icon-maskable-512.png": "c5df9dd993eb0268017e14cca43ff05c",
 "index.html": "ef81b583cc5d5d8b11ced8254f455cf8",
 "/": "ef81b583cc5d5d8b11ced8254f455cf8",
-"main.dart.js": "cdaee75d1a8f46be2a7880379fbb2488",
+"main.dart.js": "b14e114544ffceaff8e0da60aafff849",
 "manifest.json": "2d0e9fa2297a7540024e81053bbf83ff",
-"version.json": "a9ceab103cbaca1ebc7c2b1e208e8c1d"};
+"version.json": "b9763b10600522f0952c8e22960a2dd9"};
 // The application shell files that are downloaded before a service worker can
 // start.
 const CORE = ["main.dart.js",

@@ -1121,6 +1121,12 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.text('Direct USDC'), findsOneWidget);
+
+    await tester.tap(find.text('Withdraw'));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(tester.takeException(), isNull);
+    expect(find.text('Standard (USDC 1)'), findsOneWidget);
+    expect(find.text('VIP (+USDC 0.50)'), findsOneWidget);
   });
 }
 

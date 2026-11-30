@@ -1242,7 +1242,7 @@ class _AdminConsoleScreenState extends ConsumerState<AdminConsoleScreen> {
     final onChainBal = wallet?['onChainUsdcBalance'] as num?;
     final explorerUrl = wallet?['explorerUrl']?.toString();
     final note = (wallet?['note'] ??
-            'Configure CROSSMINT_TREASURY_ADDRESS in Render after creating your Treasury wallet in Crossmint Console.')
+            'Master Base USDC Smart Wallet auto-provisioned via Crossmint.')
         .toString();
 
     return GlassCard(
@@ -1292,7 +1292,7 @@ class _AdminConsoleScreenState extends ConsumerState<AdminConsoleScreen> {
             )
           else
             Text(
-              'Treasury Address: Not configured yet (deposits stay safely inside each player\'s dedicated Crossmint MPC wallet until swept).',
+              'Treasury Address: Not configured yet (deposits stay safely inside each player\'s dedicated Crossmint Smart Wallet until swept).',
               style: HigTypography.footnote(),
             ),
           const SizedBox(height: 6),

@@ -3,6 +3,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/config/app_config.dart';
 import '../../core/network/api_client.dart';
@@ -36,6 +37,8 @@ class _CashierScreenState extends ConsumerState<CashierScreen> {
   String? _pendingStkStatus;
   String? _error;
   String? _walletLoadErr;
+  String? _depositSyncNote;
+  bool _depositSyncSuccess = false;
   Map<String, dynamic>? _depositWallet;
   String? _amountErr;
   String? _destErr;
@@ -179,9 +182,17 @@ class _CashierScreenState extends ConsumerState<CashierScreen> {
       await _loadWalletData();
       if (!mounted) return;
       final credited = res is Map ? ((res['newlyCreditedCount'] as num?)?.toInt() ?? 0) : 0;
+      final totalCredited =
+          res is Map ? ((res['totalCreditedUsdc'] as num?)?.toDouble() ?? 0.0) : 0.0;
       final msg = res is Map && res['message'] != null
           ? res['message'].toString()
           : 'Deposit check completed.';
+      setState(() {
+        _depositSyncSuccess = credited > 0;
+        _depositSyncNote = credited > 0
+            ? 'Credited USDC ${totalCredited.toStringAsFixed(2)} — $msg'
+            : msg;
+      });
       ref.read(toastProvider.notifier).show(
             credited > 0 ? 'Base USDC deposit credited' : 'Blockchain check complete',
             body: msg,
@@ -912,11 +923,11 @@ class _CashierScreenState extends ConsumerState<CashierScreen> {
                             onChanged: (v) => setState(() => _expressPayout = v),
                             segments: {
                               false: isMpesa
-                                  ? 'Standard Payout (KES 50 Fee)'
-                                  : 'Standard (USDC 1.00 Fee)',
+                                  ? 'Standard (KES 50)'
+                                  : 'Standard (USDC 1)',
                               true: isMpesa
-                                  ? 'Instant VIP (+KES 35 · Priority)'
-                                  : 'Instant VIP (+USDC 0.50 · Priority)',
+                                  ? 'VIP (+KES 35)'
+                                  : 'VIP (+USDC 0.50)',
                             },
                           ),
                           const SizedBox(height: 12),
@@ -1466,6 +1477,7 @@ class _CashierScreenState extends ConsumerState<CashierScreen> {
     final netLabel =
         (_depositWallet?['networkLabel'] ?? 'Base Mainnet (USDC)').toString();
     final contract = (_depositWallet?['tokenContract'] ?? '').toString();
+    final qrData = (_depositWallet?['qrPayload'] ?? address).toString().trim();
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -1531,6 +1543,37 @@ class _CashierScreenState extends ConsumerState<CashierScreen> {
               onPressed: () => _loadDepositWallet(force: true),
             )
           else ...[
+            if (qrData.isNotEmpty) ...[
+              Center(
+                child: Column(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: QrImageView(
+                        data: qrData,
+                        version: QrVersions.auto,
+                        size: 144,
+                        backgroundColor: Colors.white,
+                        gapless: true,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Scan with Coinbase Wallet, MetaMask or any Base wallet',
+                      textAlign: TextAlign.center,
+                      style: HigTypography.caption(
+                        color: HigColors.labelTertiary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
             Text(
               'YOUR DEDICATED BASE DEPOSIT ADDRESS',
               style: HigTypography.caption(color: HigColors.labelSecondary)
@@ -1604,13 +1647,40 @@ class _CashierScreenState extends ConsumerState<CashierScreen> {
             ],
             const SizedBox(height: 12),
             HigButton(
-              label: "I've Sent USDC — Check Deposit",
+              label: 'Verify USDC Deposit',
               icon: CupertinoIcons.refresh,
               size: HigButtonSize.large,
               fullWidth: true,
               loading: _syncingDepositWallet,
               onPressed: _syncDepositWallet,
             ),
+            if (_depositSyncNote != null && _depositSyncNote!.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                decoration: BoxDecoration(
+                  color: (_depositSyncSuccess
+                          ? HigColors.emerald
+                          : HigColors.brand)
+                      .withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: (_depositSyncSuccess
+                            ? HigColors.emerald
+                            : HigColors.brand)
+                        .withValues(alpha: 0.32),
+                  ),
+                ),
+                child: Text(
+                  _depositSyncNote!,
+                  style: HigTypography.caption(
+                    color: _depositSyncSuccess
+                        ? HigColors.emerald
+                        : HigColors.labelPrimary,
+                  ),
+                ),
+              ),
+            ],
           ],
         ],
       ),
