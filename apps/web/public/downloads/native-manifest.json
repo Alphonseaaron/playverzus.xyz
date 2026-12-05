@@ -1,0 +1,31 @@
+{
+  "tag": "v2.0.7-native",
+  "version": "2.0.7",
+  "baseUrl": "https://github.com/Alphonseaaron/playverzus.xyz/releases/latest/download",
+  "assets": {
+    "windows": {
+      "file": "playverzus-v2-windows-setup.exe",
+      "bytes": 21652904
+    },
+    "windows_zip": {
+      "file": "playverzus-v2-windows-x64.zip",
+      "bytes": 24541035
+    },
+    "android": {
+      "file": "playverzus-v2-android.apk",
+      "bytes": 69999740
+    },
+    "macos": {
+      "file": "playverzus-v2-macos.dmg",
+      "bytes": 34324828
+    },
+    "linux": {
+      "file": "playverzus-v2-linux-x64.tar.gz",
+      "bytes": 28146032
+    },
+    "ios_unsigned": {
+      "file": "playverzus-v2-ios-unsigned.ipa",
+      "bytes": 19579317
+    }
+  }
+}

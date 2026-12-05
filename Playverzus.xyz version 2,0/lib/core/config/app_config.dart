@@ -53,6 +53,11 @@ class AppConfig {
     defaultValue: '',
   );
 
+  static const String nativeManifestPath = 'downloads/native-manifest.json';
+
+  static const String githubReleasesDownloadBaseUrl =
+      'https://github.com/Alphonseaaron/playverzus.xyz/releases/latest/download';
+
   static const String githubReleasesApiUrl =
       'https://api.github.com/repos/Alphonseaaron/playverzus.xyz/releases/latest';
 

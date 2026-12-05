@@ -139,14 +139,42 @@ class _DownloadHubScreenState extends ConsumerState<DownloadHubScreen> {
     _activeKey = _detectedKey;
   }
 
-  Future<String?> _resolveGitHubReleaseAssetUrl(String assetName) async {
+  Future<String?> _resolveNativeReleaseUrl(
+    String specKey,
+    String assetName,
+  ) async {
+    final dio = Dio(
+      BaseOptions(
+        connectTimeout: const Duration(seconds: 4),
+        receiveTimeout: const Duration(seconds: 4),
+      ),
+    );
+
+    // Tier 1: Same-origin CDN manifest (never hits GitHub's 60 req/hr IP quota)
+    if (kIsWeb) {
+      try {
+        final manifest = await dio.get<Map<String, dynamic>>(
+          AppConfig.nativeManifestPath,
+        );
+        final data = manifest.data;
+        final baseUrl = data?['baseUrl']?.toString();
+        final assets = data?['assets'];
+        final entry = assets is Map ? assets[specKey] : null;
+        final file = entry is Map ? entry['file']?.toString() : null;
+        if (baseUrl != null &&
+            baseUrl.startsWith('https://') &&
+            file != null &&
+            file.isNotEmpty) {
+          return '$baseUrl/$file';
+        }
+      } catch (_) {}
+    }
+
+    // Tier 2: GitHub Releases API (live dynamic lookup if quota available)
     try {
-      final res = await Dio(
-        BaseOptions(
-          connectTimeout: const Duration(seconds: 4),
-          receiveTimeout: const Duration(seconds: 4),
-        ),
-      ).get<Map<String, dynamic>>(AppConfig.githubReleasesApiUrl);
+      final res = await dio.get<Map<String, dynamic>>(
+        AppConfig.githubReleasesApiUrl,
+      );
       final assets = res.data?['assets'];
       if (assets is List) {
         for (final item in assets) {
@@ -159,6 +187,11 @@ class _DownloadHubScreenState extends ConsumerState<DownloadHubScreen> {
         }
       }
     } catch (_) {}
+
+    // Tier 3: Un-rate-limited direct GitHub Releases CDN redirect
+    if (assetName.isNotEmpty) {
+      return '${AppConfig.githubReleasesDownloadBaseUrl}/$assetName';
+    }
     return null;
   }
 
@@ -174,8 +207,10 @@ class _DownloadHubScreenState extends ConsumerState<DownloadHubScreen> {
           await checkWebAssetAvailable(spec.url)) {
         resolvedUrl = spec.url;
       } else if (spec.key != 'ios') {
-        resolvedUrl =
-            await _resolveGitHubReleaseAssetUrl(spec.releaseAssetName);
+        resolvedUrl = await _resolveNativeReleaseUrl(
+          spec.key,
+          spec.releaseAssetName,
+        );
       }
 
       if (resolvedUrl != null && resolvedUrl.isNotEmpty) {
@@ -249,6 +284,14 @@ class _DownloadHubScreenState extends ConsumerState<DownloadHubScreen> {
         ],
     };
 
+    final extLabel = switch (spec.key) {
+      'android' => '.apk',
+      'macos' => '.dmg',
+      'linux' => '.tar.gz',
+      'ios' => 'signed App Store / TestFlight .ipa',
+      _ => '.exe',
+    };
+
     showCupertinoDialog<void>(
       context: context,
       builder: (ctx) => CupertinoAlertDialog(
@@ -260,7 +303,9 @@ class _DownloadHubScreenState extends ConsumerState<DownloadHubScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'Standalone signed .${spec.isAndroid ? 'apk' : spec.key == 'macos' ? 'dmg' : 'exe'} packages are finalizing release signing. Install the instant standalone app on this device right now:',
+                spec.key == 'ios'
+                    ? 'On iPhone/iPad without TestFlight, add the instant standalone app directly to your Home Screen (or sideload our ReplayKit .ipa via AltStore / Apple Developer signing):'
+                    : 'Install the standalone playverzus.xyz app directly in your browser (fallback when $extLabel download is unavailable):',
                 style: const TextStyle(fontSize: 12.5, height: 1.4),
               ),
               const SizedBox(height: 10),
@@ -276,6 +321,17 @@ class _DownloadHubScreenState extends ConsumerState<DownloadHubScreen> {
           ),
         ),
         actions: [
+          if (spec.key == 'ios')
+            CupertinoDialogAction(
+              onPressed: () async {
+                Navigator.of(ctx).pop();
+                final uri = Uri.parse(
+                  '${AppConfig.githubReleasesDownloadBaseUrl}/${spec.releaseAssetName}',
+                );
+                await launchUrl(uri, mode: LaunchMode.externalApplication);
+              },
+              child: const Text('Download Unsigned .ipa'),
+            ),
           CupertinoDialogAction(
             isDefaultAction: true,
             onPressed: () => Navigator.of(ctx).pop(),
