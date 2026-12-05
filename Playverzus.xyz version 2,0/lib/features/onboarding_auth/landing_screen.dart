@@ -614,7 +614,7 @@ class _HeroCopyColumn extends StatelessWidget {
         const SizedBox(height: 18),
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 460),
-          child: Text(
+          child: BrandInlineText(
             'Players come to playverzus.xyz for competitive gaming at its best. Queue 1v1 duels, Blitz pools, or team rankings with zero ceiling.',
             style: HigTypography.body(color: HigColors.labelSecondary)
                 .copyWith(fontSize: compact ? 14.5 : 15.5, height: 1.5),
@@ -926,7 +926,7 @@ class _MoreThanMatchmakingSection extends StatelessWidget {
         badgeDot: true,
         title: '1v1 & Squad Matchmaking',
         description:
-            'Solo duels or squad lobbies in ${selectedGame.shortName} protected by playverzus.xyz verification.',
+            'Solo duels or squad lobbies in ${selectedGame.shortName} with fast automated settlement.',
         primaryActionLabel: 'PLAY NOW',
         onPrimaryAction: onPlayNow,
       ),
@@ -977,7 +977,7 @@ class _MoreThanMatchmakingSection extends StatelessWidget {
           const SizedBox(height: 14),
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 500),
-            child: Text(
+            child: BrandInlineText(
               'playverzus.xyz is home to every ambition, offering distinct competitive formats across supported titles for every player and squad.',
               style: HigTypography.body(color: HigColors.labelSecondary)
                   .copyWith(fontSize: 14.5),
@@ -1741,7 +1741,7 @@ class _BiggerThanOneTitleSection extends StatelessWidget {
           const SizedBox(height: 16),
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 580),
-            child: Text(
+            child: BrandInlineText(
               'Every game on playverzus.xyz carries its own competitive formats: 1v1 duels, 5-player Blitz pools, and Cups across ${games.length}+ PC, console, and mobile titles — rolling out first in Kenya with M-PESA and ready for the world.',
               textAlign: TextAlign.center,
               style: HigTypography.footnote(color: HigColors.labelSecondary)
@@ -1949,7 +1949,7 @@ class _LandingFooter extends StatelessWidget {
         const BrandLogo.full(height: 24),
         const SizedBox(height: 18),
         Text(
-          'playverzus.xyz App',
+          'Desktop & Mobile App',
           style: HigTypography.caption(color: HigColors.labelTertiary),
         ),
         const SizedBox(height: 8),
@@ -2399,7 +2399,7 @@ class _CookieAndPermissionsDialogState
                 ],
               ),
               const SizedBox(height: 8),
-              Text(
+              BrandInlineText(
                 'playverzus.xyz uses essential authentication cookies only — zero third-party ad trackers. Optional features requiring device access (such as Live Match Alerts) prompt you explicitly before enabling.',
                 style: HigTypography.footnote(color: HigColors.labelSecondary),
               ),

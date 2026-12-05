@@ -163,3 +163,75 @@ class _KopoKopoMpesaLogoBadge extends StatelessWidget {
     );
   }
 }
+
+/// Renders text inline with the transparent, borderless [BrandLogo.full] asset
+/// replacing literal "playverzus.xyz" brand mentions (skipping emails/URLs).
+class BrandInlineText extends StatelessWidget {
+  final String text;
+  final TextStyle? style;
+  final TextAlign textAlign;
+  final int? maxLines;
+  final TextOverflow? overflow;
+  final double? logoHeight;
+
+  const BrandInlineText(
+    this.text, {
+    super.key,
+    this.style,
+    this.textAlign = TextAlign.start,
+    this.maxLines,
+    this.overflow,
+    this.logoHeight,
+  });
+
+  static final RegExp _brandTokenRegex = RegExp(
+    r'(?<![@/.\w])playverzus\.xyz(?![/\w@])',
+    caseSensitive: false,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final matches = _brandTokenRegex.allMatches(text).toList();
+    if (matches.isEmpty) {
+      return Text(
+        text,
+        style: style,
+        textAlign: textAlign,
+        maxLines: maxLines,
+        overflow: overflow,
+      );
+    }
+
+    final resolvedStyle = style ?? DefaultTextStyle.of(context).style;
+    final fontSize = resolvedStyle.fontSize ?? 14.0;
+    final h = logoHeight ?? (fontSize * 1.18);
+
+    final spans = <InlineSpan>[];
+    var cursor = 0;
+    for (final m in matches) {
+      if (m.start > cursor) {
+        spans.add(TextSpan(text: text.substring(cursor, m.start)));
+      }
+      spans.add(
+        WidgetSpan(
+          alignment: PlaceholderAlignment.middle,
+          child: Padding(
+            padding: EdgeInsets.only(bottom: fontSize * 0.08),
+            child: BrandLogo.full(height: h),
+          ),
+        ),
+      );
+      cursor = m.end;
+    }
+    if (cursor < text.length) {
+      spans.add(TextSpan(text: text.substring(cursor)));
+    }
+
+    return Text.rich(
+      TextSpan(style: resolvedStyle, children: spans),
+      textAlign: textAlign,
+      maxLines: maxLines,
+      overflow: overflow ?? TextOverflow.clip,
+    );
+  }
+}

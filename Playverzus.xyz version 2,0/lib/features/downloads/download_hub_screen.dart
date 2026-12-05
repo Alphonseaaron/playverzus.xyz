@@ -60,10 +60,10 @@ class _DownloadHubScreenState extends ConsumerState<DownloadHubScreen> {
   static const Map<String, _PlatformPackageSpec> _specs = {
     'windows': _PlatformPackageSpec(
       key: 'windows',
-      displayTitle: 'PLAYVERZUS.XYZ APP\nFOR WINDOWS PC',
-      targetSubtitle: 'for Windows 10 / 11 (x64 Installer) · v${AppConfig.appVersion}',
+      displayTitle: 'DESKTOP APP\nFOR WINDOWS PC',
+      targetSubtitle: 'For Windows 10 / 11 (x64 Installer) · v${AppConfig.appVersion}',
       summary:
-          'Seamless sync for Steam, EA App, Epic & Riot titles, dedicated desktop matchrooms, and instant Ready & settlement alerts.',
+          'Fast matchmaking, dedicated lobbies, live match alerts, and automatic prize payouts on Windows PC.',
       buttonLabel: 'DOWNLOAD FOR WINDOWS',
       url: AppConfig.windowsInstallerUrl,
       releaseAssetName: 'playverzus-v2-windows-setup.exe',
@@ -71,10 +71,10 @@ class _DownloadHubScreenState extends ConsumerState<DownloadHubScreen> {
     ),
     'android': _PlatformPackageSpec(
       key: 'android',
-      displayTitle: 'PLAYVERZUS.XYZ APP\nFOR ANDROID',
-      targetSubtitle: 'for Android 10+ Direct (.apk) · v${AppConfig.appVersion}',
+      displayTitle: 'MOBILE APP\nFOR ANDROID',
+      targetSubtitle: 'For Android 10+ (.apk) · v${AppConfig.appVersion}',
       summary:
-          'Built for FC Mobile, PUBG Mobile, MLBB, eFootball & 8 Ball Pool with live match notifications and one-tap duel launches.',
+          'One-tap duel launches, instant match notifications, and seamless tournament play on Android.',
       buttonLabel: 'DOWNLOAD ANDROID APK',
       url: AppConfig.androidApkDownloadUrl,
       releaseAssetName: 'playverzus-v2-android.apk',
@@ -83,10 +83,10 @@ class _DownloadHubScreenState extends ConsumerState<DownloadHubScreen> {
     ),
     'macos': _PlatformPackageSpec(
       key: 'macos',
-      displayTitle: 'PLAYVERZUS.XYZ APP\nFOR MACOS',
-      targetSubtitle: 'for Apple Silicon & Intel (.dmg) · v${AppConfig.appVersion}',
+      displayTitle: 'DESKTOP APP\nFOR MACOS',
+      targetSubtitle: 'For Apple Silicon & Intel (.dmg) · v${AppConfig.appVersion}',
       summary:
-          'Clean macOS desktop matchrooms, automatic title sync across supported games, and instant Ready & payout notifications.',
+          'Dedicated macOS desktop app with fast match launches and instant Ready & payout alerts.',
       buttonLabel: 'DOWNLOAD FOR MACOS',
       url: AppConfig.macosDmgUrl,
       releaseAssetName: 'playverzus-v2-macos.dmg',
@@ -94,10 +94,10 @@ class _DownloadHubScreenState extends ConsumerState<DownloadHubScreen> {
     ),
     'ios': _PlatformPackageSpec(
       key: 'ios',
-      displayTitle: 'PLAYVERZUS.XYZ APP\nFOR IPHONE & IPAD',
-      targetSubtitle: 'for iOS / iPadOS (ReplayKit IPA / PWA) · v${AppConfig.appVersion}',
+      displayTitle: 'MOBILE APP\nFOR IPHONE & IPAD',
+      targetSubtitle: 'For iPhone & iPad · v${AppConfig.appVersion}',
       summary:
-          'Fast mobile sync, real-time OS match alerts, and ReplayKit screen verification.',
+          'Play on iPhone and iPad with real-time match alerts, instant matchmaking, and fast wallet payouts.',
       buttonLabel: 'INSTALL FOR IOS',
       url: AppConfig.iosTestFlightUrl,
       releaseAssetName: 'playverzus-v2-ios-unsigned.ipa',
@@ -105,10 +105,10 @@ class _DownloadHubScreenState extends ConsumerState<DownloadHubScreen> {
     ),
     'linux': _PlatformPackageSpec(
       key: 'linux',
-      displayTitle: 'PLAYVERZUS.XYZ APP\nFOR LINUX',
-      targetSubtitle: 'for Ubuntu / Fedora / Arch (x64 .tar.gz) · v${AppConfig.appVersion}',
+      displayTitle: 'DESKTOP APP\nFOR LINUX',
+      targetSubtitle: 'For Linux (x64 .tar.gz) · v${AppConfig.appVersion}',
       summary:
-          'Clean Linux desktop matchrooms paired with native Ready notifications and Steam library sync.',
+          'Dedicated Linux desktop app with fast matchmaking and instant Ready & payout alerts.',
       buttonLabel: 'DOWNLOAD FOR LINUX',
       url: AppConfig.linuxBundleUrl,
       releaseAssetName: 'playverzus-v2-linux-x64.tar.gz',
@@ -119,15 +119,15 @@ class _DownloadHubScreenState extends ConsumerState<DownloadHubScreen> {
   static const List<(String, String)> _faqItems = [
     (
       'What does the playverzus.xyz App do?',
-      'It connects your playverzus.xyz account directly to supported games on your device, launches matches faster, and delivers instant Ready and payout notifications.',
+      'It connects your account to supported games on your device for faster match launches and instant Ready and payout alerts.',
     ),
     (
-      'Does playverzus.xyz keep gameplay videos or personal files?',
-      'No. playverzus.xyz focuses strictly on final match results and player privacy. We never save, store, or archive personal desktop or gameplay recordings.',
+      'Does playverzus.xyz protect player privacy?',
+      'Yes. playverzus.xyz focuses strictly on final match outcomes and never stores gameplay recordings or personal files.',
     ),
     (
-      'How do PS5, Xbox & Switch console players join?',
-      'Link your Twitch or YouTube channel once in Settings, or run your console match alongside the playverzus.xyz app for instant result confirmation.',
+      'Can PS5, Xbox & Switch players join?',
+      'Yes. Compete across PC, mobile, and console titles and track every match outcome and payout directly from your account.',
     ),
   ];
 
@@ -295,22 +295,29 @@ class _DownloadHubScreenState extends ConsumerState<DownloadHubScreen> {
     showCupertinoDialog<void>(
       context: context,
       builder: (ctx) => CupertinoAlertDialog(
-        title: Text('Install playverzus.xyz on ${spec.key.toUpperCase()}'),
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const BrandLogo.full(height: 16),
+            Text(' · ${spec.key.toUpperCase()}'),
+          ],
+        ),
         content: Padding(
           padding: const EdgeInsets.only(top: 10),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
+              BrandInlineText(
                 spec.key == 'ios'
-                    ? 'On iPhone/iPad without TestFlight, add the instant standalone app directly to your Home Screen (or sideload our ReplayKit .ipa via AltStore / Apple Developer signing):'
+                    ? 'Add playverzus.xyz directly to your iPhone or iPad Home Screen for full-screen matches and instant alerts:'
                     : 'Install the standalone playverzus.xyz app directly in your browser (fallback when $extLabel download is unavailable):',
                 style: const TextStyle(fontSize: 12.5, height: 1.4),
               ),
               const SizedBox(height: 10),
               for (final s in steps) ...[
-                Text(
+                BrandInlineText(
                   s,
                   textAlign: TextAlign.left,
                   style: const TextStyle(fontSize: 12.5, height: 1.4),
@@ -330,7 +337,7 @@ class _DownloadHubScreenState extends ConsumerState<DownloadHubScreen> {
                 );
                 await launchUrl(uri, mode: LaunchMode.externalApplication);
               },
-              child: const Text('Download Unsigned .ipa'),
+              child: const Text('Download iOS Package (.ipa)'),
             ),
           CupertinoDialogAction(
             isDefaultAction: true,
@@ -373,28 +380,7 @@ class _DownloadHubScreenState extends ConsumerState<DownloadHubScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 14,
-                      ),
-                      decoration: BoxDecoration(
-                        color: HigColors.surfacePrimary,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(
-                          color: HigColors.brand.withValues(alpha: 0.45),
-                          width: 1.2,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: HigColors.brand.withValues(alpha: 0.22),
-                            blurRadius: 28,
-                            offset: const Offset(0, 10),
-                          ),
-                        ],
-                      ),
-                      child: const BrandLogo.full(height: 28),
-                    ),
+                    const BrandLogo.full(height: 36),
                     const SizedBox(height: 20),
                     HigBadge(
                       label: appUpdate.hasPendingUpdate
@@ -475,8 +461,8 @@ class _DownloadHubScreenState extends ConsumerState<DownloadHubScreen> {
                               ),
                               const SizedBox(width: 10),
                               Expanded(
-                                child: Text(
-                                  "You're already running the playverzus.xyz App on ${machine.capabilities.osLabel} (v${AppConfig.appVersion}). Alerts and 1-tap game launches are ready here.",
+                                child: BrandInlineText(
+                                  "You're already running playverzus.xyz on ${machine.capabilities.osLabel} (v${AppConfig.appVersion}). Alerts and 1-tap game launches are ready here.",
                                   style: HigTypography.footnote(
                                     color: HigColors.labelPrimary,
                                   ),
@@ -530,7 +516,7 @@ class _DownloadHubScreenState extends ConsumerState<DownloadHubScreen> {
                       ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 460),
                         child: Text(
-                          'Install guide: Download the Android APK -> Allow "Install unknown apps" for your browser -> Sign in once to detect installed games.',
+                          'Install guide: Download the APK, allow installs from your browser when prompted, and sign in to play.',
                           textAlign: TextAlign.center,
                           style: HigTypography.caption(
                             color: HigColors.labelSecondary,
@@ -644,7 +630,7 @@ class _DownloadHubScreenState extends ConsumerState<DownloadHubScreen> {
                             Row(
                               children: [
                                 Expanded(
-                                  child: Text(
+                                  child: BrandInlineText(
                                     item.$1,
                                     style: HigTypography.headline().copyWith(
                                       fontSize: 14.5,
@@ -663,7 +649,7 @@ class _DownloadHubScreenState extends ConsumerState<DownloadHubScreen> {
                             ),
                             if (expanded) ...[
                               const SizedBox(height: 10),
-                              Text(
+                              BrandInlineText(
                                 item.$2,
                                 style: HigTypography.footnote(
                                   color: HigColors.labelSecondary,

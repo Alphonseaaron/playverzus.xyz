@@ -15,6 +15,7 @@ import '../../core/security/anti_fraud_engine.dart';
 import '../../core/storage/app_state.dart';
 import '../../design_system/layout/responsive.dart';
 import '../../design_system/tokens/hig_tokens.dart';
+import '../../design_system/widgets/brand_logo.dart';
 import '../../design_system/widgets/country_flag.dart';
 import '../../design_system/widgets/hig_primitives.dart';
 import '../../design_system/widgets/proof_of_victory_card.dart';
@@ -676,7 +677,7 @@ class _MatchRoomScreenState extends ConsumerState<MatchRoomScreen> {
                 ],
               ),
               const SizedBox(height: 6),
-              Text(
+              BrandInlineText(
                 'While you play ${game.shortName}, playverzus.xyz keeps your match synchronized and sends real-time Ready & payout alerts.',
                 style: HigTypography.caption(),
               ),

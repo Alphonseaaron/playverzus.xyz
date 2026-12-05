@@ -106,7 +106,7 @@ class DeviceBridge {
       case 'android':
         return 'Download Android App (.apk)';
       case 'ios':
-        return 'Get playverzus.xyz iOS App';
+        return 'Get iOS App';
       case 'macos':
         return 'Download macOS App (.dmg)';
       case 'linux':
@@ -129,7 +129,7 @@ class DeviceBridge {
           recommendedMode: DeviceCaptureMode.mobileWebSnapshot,
           modeTitle: 'Mobile Web Match Sync',
           modeDescription:
-              'Quick match confirmation in mobile browser, or install the playverzus.xyz mobile app for instant launches.',
+              'Quick match confirmation in mobile browser, or install the mobile app for instant launches.',
         );
       }
       final desktopLabel = switch (osKey) {
@@ -187,7 +187,7 @@ class DeviceBridge {
           recommendedMode: DeviceCaptureMode.nativeDesktopWindowLock,
           modeTitle: 'Desktop Companion Sync',
           modeDescription:
-              'Auto-syncs Steam, EA App, Epic & Riot libraries, launches matches on Ready, and confirms results automatically.',
+              'Launches supported matches on Ready and confirms final results automatically.',
         );
       default:
         return const DeviceCapabilities(
@@ -196,9 +196,9 @@ class DeviceBridge {
           supportsNativeGameScan: false,
           isWeb: false,
           recommendedMode: DeviceCaptureMode.consoleStreamSync,
-          modeTitle: 'Console Stream Sync',
+          modeTitle: 'Console Match Sync',
           modeDescription:
-              'Link Twitch or YouTube once for zero-setup console verification.',
+              'Play console matches and track your results and payouts directly from your account.',
         );
     }
   }

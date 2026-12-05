@@ -271,6 +271,7 @@ class _AdaptiveScaffoldState extends ConsumerState<AdaptiveScaffold> {
     required VoidCallback onPrimary,
     String? secondaryLabel,
     VoidCallback? onSecondary,
+    bool plainTitle = false,
   }) {
     return GlassCard(
       radius: 12,
@@ -297,12 +298,18 @@ class _AdaptiveScaffoldState extends ConsumerState<AdaptiveScaffold> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      title,
-                      style: HigTypography.headline().copyWith(fontSize: 13),
-                    ),
+                    if (plainTitle)
+                      Text(
+                        title,
+                        style: HigTypography.headline().copyWith(fontSize: 13),
+                      )
+                    else
+                      BrandInlineText(
+                        title,
+                        style: HigTypography.headline().copyWith(fontSize: 13),
+                      ),
                     const SizedBox(height: 2),
-                    Text(detail, style: HigTypography.caption()),
+                    BrandInlineText(detail, style: HigTypography.caption()),
                   ],
                 ),
               ),
@@ -364,6 +371,7 @@ class _AdaptiveScaffoldState extends ConsumerState<AdaptiveScaffold> {
                         title: canInstantReload
                             ? 'App Update Ready (v${appUpdate.latestVersion})'
                             : 'Update Available · playverzus.xyz v${appUpdate.latestVersion}',
+                        plainTitle: !canInstantReload,
                         detail: appUpdate.releaseNotes,
                         primaryLabel: canInstantReload
                             ? 'Reload to Update'
@@ -471,7 +479,7 @@ class _AdaptiveScaffoldState extends ConsumerState<AdaptiveScaffold> {
                         accent: HigColors.indigo,
                         title: 'Match Verification Permission Needed',
                         detail:
-                            'Grant live screen/match access when entering a Duel or Tournament so outcomes settle automatically.',
+                            'Confirm match readiness access when entering a Duel or Tournament so outcomes settle automatically.',
                         primaryLabel: 'Verify Access',
                         onPrimary: () async {
                           final activeGame = sheetRef.read(activeGameProvider);

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/storage/app_state.dart';
 import '../../design_system/tokens/hig_tokens.dart';
+import '../../design_system/widgets/brand_logo.dart';
 import '../../design_system/widgets/hig_primitives.dart';
 import '../../platform_channels/device_bridge.dart';
 
@@ -71,7 +72,7 @@ class _PreMatchPermissionsDialogState
           label: 'macOS Desktop',
           icon: CupertinoIcons.device_laptop,
           screenTip:
-              'Approve your browser/macOS screen share prompt so ${widget.gameName} duels confirm smoothly.',
+              'Allow match access when prompted so ${widget.gameName} duels confirm smoothly.',
           pushTip:
               'macOS notifications alert you immediately when your opponent readies up or a match settles.',
         );
@@ -80,8 +81,8 @@ class _PreMatchPermissionsDialogState
           label: 'Android Mobile',
           icon: CupertinoIcons.device_phone_portrait,
           screenTip: kIsWeb
-              ? 'Mobile browsers do not support background screen sharing. Confirm match-room mode below or install the playverzus.xyz Android app.'
-              : 'Approve Android screen projection when prompted so live ${widget.gameName} matches verify cleanly.',
+              ? 'Confirm match-room readiness below or install the playverzus.xyz Android app.'
+              : 'Allow live match access when prompted so ${widget.gameName} duels verify cleanly.',
           pushTip:
               'Android alerts notify you immediately on opponent Ready checks, kickoffs, and payouts.',
         );
@@ -90,8 +91,8 @@ class _PreMatchPermissionsDialogState
           label: 'iPhone & iPad',
           icon: CupertinoIcons.device_phone_portrait,
           screenTip: kIsWeb
-              ? 'Mobile browsers do not support background screen sharing. Confirm match-room mode below for ${widget.gameName}.'
-              : 'Approve screen verification when prompted so ${widget.gameName} matches sync smoothly.',
+              ? 'Confirm match-room readiness below for ${widget.gameName}.'
+              : 'Allow live match access when prompted so ${widget.gameName} matches sync smoothly.',
           pushTip:
               'iOS alerts notify you as soon as opponents join or your match finishes.',
         );
@@ -100,7 +101,7 @@ class _PreMatchPermissionsDialogState
           label: 'Linux Desktop',
           icon: CupertinoIcons.desktopcomputer,
           screenTip:
-              'Approve the system screen/window share prompt when starting so ${widget.gameName} matches verify automatically.',
+              'Allow desktop match access when prompted so ${widget.gameName} duels confirm automatically.',
           pushTip:
               'Desktop notifications keep you synced when full-screen matches start or end.',
         );
@@ -109,7 +110,7 @@ class _PreMatchPermissionsDialogState
           label: 'Windows PC',
           icon: CupertinoIcons.desktopcomputer,
           screenTip:
-              'Approve the Windows/browser screen share prompt so ${widget.gameName} duels confirm automatically.',
+              'Allow desktop match access when prompted so ${widget.gameName} duels confirm automatically.',
           pushTip:
               'Windows notification alerts ping you during gameplay when Ready locks or settlement completes.',
         );
@@ -235,11 +236,11 @@ class _PreMatchPermissionsDialogState
               _PermissionTile(
                 index: '1',
                 title: supportsLiveShare
-                    ? 'Screen Share Verification Access'
-                    : 'Match-Room Score Confirmation',
+                    ? 'Live Match Access'
+                    : 'Match-Room Confirmation',
                 subtitle: info.screenTip,
                 privacyNote:
-                    'Used strictly during active duels for automatic verification. Zero videos are recorded or stored.',
+                    'Used strictly during active duels for automatic verification. Zero gameplay videos are recorded or stored.',
                 icon: CupertinoIcons.desktopcomputer,
                 granted: screenDone,
                 loading: _requestingScreen,
@@ -392,12 +393,12 @@ class _PermissionTile extends StatelessWidget {
                   style: HigTypography.headline().copyWith(fontSize: 13.5),
                 ),
                 const SizedBox(height: 4),
-                Text(
+                BrandInlineText(
                   subtitle,
                   style: HigTypography.caption(color: HigColors.labelSecondary),
                 ),
                 const SizedBox(height: 6),
-                Text(
+                BrandInlineText(
                   privacyNote,
                   style: HigTypography.caption(
                     color: warningTone

@@ -15,6 +15,7 @@ import 'package:playverzus_v2/core/storage/app_state.dart';
 import 'package:playverzus_v2/core/storage/app_update_provider.dart';
 import 'package:playverzus_v2/design_system/layout/adaptive_scaffold.dart';
 import 'package:playverzus_v2/design_system/tokens/hig_tokens.dart';
+import 'package:playverzus_v2/design_system/widgets/brand_logo.dart';
 import 'package:playverzus_v2/features/admin/admin_models.dart';
 import 'package:playverzus_v2/features/cashier/cashier_screen.dart';
 import 'package:playverzus_v2/features/dashboard/dashboard_screen.dart';
@@ -555,6 +556,8 @@ void main() {
       'ScreenCaptureKit',
       'MediaProjection',
       'ReplayKit',
+      'AltStore',
+      'TestFlight',
     ];
 
     for (final w in <Widget>[
@@ -572,6 +575,36 @@ void main() {
             reason: '$w must not display "$term"');
       }
     }
+
+    // Verify all DownloadHub platform tabs also keep implementation jargon hidden
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: MaterialApp(home: Scaffold(body: DownloadHubScreen())),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(find.text('Need a different platform?'));
+    await tester.pump(const Duration(milliseconds: 100));
+    for (final tab in ['iOS', 'Android', 'macOS', 'Linux', 'Windows']) {
+      await tester.tap(find.text(tab));
+      await tester.pump(const Duration(milliseconds: 50));
+      for (final term in forbiddenTerms) {
+        expect(find.textContaining(term), findsNothing,
+            reason: 'DownloadHub $tab tab must not display "$term"');
+      }
+    }
+
+    // Verify BrandInlineText renders transparent BrandLogo inline instead of plain brand text
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: BrandInlineText('Compete on playverzus.xyz or email support@playverzus.xyz'),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.byType(BrandLogo), findsOneWidget);
+    expect(find.textContaining('support@playverzus.xyz'), findsOneWidget);
   });
 
   testWidgets(

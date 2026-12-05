@@ -11,6 +11,7 @@ import '../../core/storage/app_state.dart';
 import '../../core/storage/app_update_provider.dart';
 import '../../design_system/layout/responsive.dart';
 import '../../design_system/tokens/hig_tokens.dart';
+import '../../design_system/widgets/brand_logo.dart';
 import '../../design_system/widgets/hig_primitives.dart';
 import '../../platform_channels/device_bridge.dart';
 import '../../platform_channels/web_bridge.dart';
@@ -187,7 +188,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
+          BrandInlineText(
             'playverzus.xyz for ${machine.capabilities.osLabel}',
             style: HigTypography.headline().copyWith(fontSize: 13.5),
           ),
@@ -244,13 +245,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
+          BrandInlineText(
             blocked
                 ? 'Notifications blocked on ${machine.capabilities.osLabel}'
                 : 'Enable playverzus.xyz match alerts',
             style: HigTypography.headline().copyWith(fontSize: 13.5),
           ),
-          Text(
+          BrandInlineText(
             blocked
                 ? 'Allow Notifications for playverzus.xyz in browser settings to receive Ready and payout pings.'
                 : 'Let your device alert you when opponents Ready up or matches settle.',
@@ -344,7 +345,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
+                              BrandInlineText(
                                 'Update Available · playverzus.xyz v${appUpdate.latestVersion}',
                                 style: HigTypography.headline().copyWith(
                                   fontSize: 14,

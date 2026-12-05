@@ -759,7 +759,7 @@ class _CashierScreenState extends ConsumerState<CashierScreen> {
                           style: HigTypography.title3(),
                         ),
                         const SizedBox(height: 4),
-                        Text(
+                        BrandInlineText(
                           _tab == 0
                               ? (isMpesa
                                   ? 'Type in USDC or KES to convert live (1 USDC = KES ${AppConfig.usdToKesRate.round()}). Minimum deposit: USDC 5.00 (KES ${PaymentFeeSchedule.mpesaMinDepositKes}).'
@@ -1695,7 +1695,7 @@ class _CashierScreenState extends ConsumerState<CashierScreen> {
       children: [
         Expanded(
           flex: 3,
-          child: Text(
+          child: BrandInlineText(
             label,
             style: HigTypography.caption(
               color: bold ? HigColors.labelPrimary : HigColors.labelSecondary,

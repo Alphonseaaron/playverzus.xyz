@@ -453,10 +453,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                               style: HigTypography.title2(),
                             ),
                             const SizedBox(height: 4),
-                            Text(
+                            BrandInlineText(
                               widget.isSignUp
                                   ? (_registerAsDeveloper
-                                      ? 'Connect your platform Stats APIs (PC, Console, Mobile, Web) and launch your games on playverzus.xyz.'
+                                      ? 'Connect your game platforms and launch official matches on playverzus.xyz.'
                                       : '10,000 free practice points credited upon signup.')
                                   : 'Access your wallet, matches, tournaments, or developer studio.',
                               textAlign: TextAlign.center,
