@@ -1,4 +1,4 @@
-import { Injectable, OnModuleInit, Logger } from '@nestjs/common';
+import { Injectable, OnModuleInit, Logger, Optional } from '@nestjs/common';
 import { createServiceClient, TypedSupabaseClient } from '@playverzus/db';
 import {
   TournamentEngine,
@@ -8,6 +8,8 @@ import {
 } from '@playverzus/core';
 import { RedisService } from '../redis/redis.service';
 import { PushService } from '../push/push.service';
+import { MatchService } from '../match/match.service';
+import { resolveOfficialProvider } from '../match/official-game-api.service';
 
 const log = namedLogger('WorkersService');
 
@@ -38,6 +40,7 @@ export class WorkersService implements OnModuleInit {
   constructor(
     private readonly redis: RedisService,
     private readonly push: PushService,
+    @Optional() private readonly matchService?: MatchService,
   ) {
     const url = process.env.SUPABASE_URL || 'https://placeholder.supabase.co';
     const key = process.env.SUPABASE_SERVICE_ROLE_KEY || 'placeholder-key';
@@ -157,23 +160,36 @@ export class WorkersService implements OnModuleInit {
     try {
       const { data: pendingMatches } = await this.supabase
         .from('matches')
-        .select('id, status')
+        .select('id, status, profile_id')
         .in('status', ['LIVE', 'CAPTURING', 'VERIFYING', 'REVIEW', 'DISPUTED'])
         .limit(30);
 
       if (pendingMatches && pendingMatches.length > 0) {
         for (const m of pendingMatches) {
           try {
+            if (
+              this.matchService &&
+              ['LIVE', 'CAPTURING', 'VERIFYING'].includes(m.status) &&
+              resolveOfficialProvider(m.profile_id) !== 'UNSUPPORTED'
+            ) {
+              try {
+                await this.matchService.syncOfficialMatch(m.id);
+              } catch {}
+            }
+
             const settled = await this.coreMatchService.settle(m.id);
-            if (settled.status === 'SETTLED' && (m.status === 'DISPUTED' || m.status === 'REVIEW')) {
-              await this.supabase
-                .from('disputes')
-                .update({
-                  status: 'RESOLVED',
-                  resolution: `Auto-resolved by Autonomous AI Arbiter (${settled.verifiedBy || 'AI'})`,
-                  resolved_at: new Date().toISOString(),
-                })
-                .eq('match_id', m.id);
+            if (settled.status === 'SETTLED') {
+              await this.matchService?.reconcileSettledMatch(m.id);
+              if (m.status === 'DISPUTED' || m.status === 'REVIEW') {
+                await this.supabase
+                  .from('disputes')
+                  .update({
+                    status: 'RESOLVED',
+                    resolution: `Auto-resolved by Autonomous AI Arbiter (${settled.verifiedBy || 'AI'})`,
+                    resolved_at: new Date().toISOString(),
+                  })
+                  .eq('match_id', m.id);
+              }
             }
           } catch {
             // Skip if awaiting final frames

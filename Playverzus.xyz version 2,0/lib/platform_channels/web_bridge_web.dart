@@ -90,10 +90,15 @@ Future<bool> requestWebNotificationPermission() async {
   }
 }
 
-/// Triggers the real browser Screen/Window Share picker (`getDisplayMedia`) so
-/// the user explicitly grants game-window feed verification permission.
+/// Triggers the real browser Screen/Window Share picker (`getDisplayMedia`) and
+/// retains the active stream handle so live matches snapshot frames silently without re-prompting.
 Future<bool> requestWebDisplayCapturePermission() async {
   try {
+    final existing = globalContext.getProperty<JSObject?>('__pvzDisplayStream'.toJS);
+    if (existing != null && _hasLiveVideoTrack(existing)) {
+      return true;
+    }
+
     final nav = globalContext.getProperty<JSObject?>('navigator'.toJS);
     final mediaDevices = nav?.getProperty<JSObject?>('mediaDevices'.toJS);
     if (mediaDevices == null) return false;
@@ -112,23 +117,126 @@ Future<bool> requestWebDisplayCapturePermission() async {
     final stream = streamAny as JSObject?;
     if (stream == null) return false;
 
-    // Release preview tracks cleanly while recording authorization;
-    // active capture pipeline re-acquires when match enters LIVE state.
-    final tracksObj = stream.callMethod<JSObject?>('getTracks'.toJS);
-    if (tracksObj != null) {
-      final length =
-          (tracksObj.getProperty<JSAny?>('length'.toJS)?.dartify() as num?)
-                  ?.toInt() ??
-              0;
-      for (int i = 0; i < length; i++) {
-        final track = tracksObj.getProperty<JSObject?>(i.toString().toJS);
-        track?.callMethod<JSAny?>('stop'.toJS);
-      }
-    }
+    globalContext.setProperty('__pvzDisplayStream'.toJS, stream);
     return true;
   } catch (_) {
     return false;
   }
+}
+
+bool _hasLiveVideoTrack(JSObject stream) {
+  try {
+    final tracks = stream.callMethod<JSObject?>('getVideoTracks'.toJS);
+    final len =
+        (tracks?.getProperty<JSAny?>('length'.toJS)?.dartify() as num?)?.toInt() ?? 0;
+    if (len <= 0) return false;
+    final first = tracks?.getProperty<JSObject?>('0'.toJS);
+    final state =
+        (first?.getProperty<JSAny?>('readyState'.toJS)?.dartify() ?? '').toString();
+    return state == 'live';
+  } catch (_) {
+    return false;
+  }
+}
+
+/// Captures a scaled JPEG frame (`<= 1280px` wide) as raw base64 from the shared game window/screen.
+Future<String?> captureWebDisplayFrameBase64() async {
+  try {
+    final stream = globalContext.getProperty<JSObject?>('__pvzDisplayStream'.toJS);
+    if (stream == null || !_hasLiveVideoTrack(stream)) {
+      stopWebDisplayCapture();
+      return null;
+    }
+
+    final doc = globalContext.getProperty<JSObject?>('document'.toJS);
+    if (doc == null) return null;
+
+    var video = globalContext.getProperty<JSObject?>('__pvzCaptureVideo'.toJS);
+    if (video == null) {
+      video = doc.callMethod<JSObject?>('createElement'.toJS, 'video'.toJS);
+      if (video == null) return null;
+      video.setProperty('muted'.toJS, true.toJS);
+      video.setProperty('playsInline'.toJS, true.toJS);
+      globalContext.setProperty('__pvzCaptureVideo'.toJS, video);
+    }
+
+    final currentSrc = video.getProperty<JSAny?>('srcObject'.toJS);
+    if (currentSrc != stream) {
+      video.setProperty('srcObject'.toJS, stream);
+      try {
+        final playPromise = video.callMethod<JSPromise<JSAny?>?>('play'.toJS);
+        if (playPromise != null) {
+          await playPromise.toDart;
+        }
+      } catch (_) {}
+    }
+
+    final vw =
+        (video.getProperty<JSAny?>('videoWidth'.toJS)?.dartify() as num?)?.toInt() ?? 0;
+    final vh =
+        (video.getProperty<JSAny?>('videoHeight'.toJS)?.dartify() as num?)?.toInt() ?? 0;
+    if (vw < 32 || vh < 32) return null;
+
+    var targetW = vw;
+    var targetH = vh;
+    if (targetW > 1280) {
+      targetH = ((vh * 1280) / targetW).round().clamp(32, 1280);
+      targetW = 1280;
+    }
+
+    var canvas = globalContext.getProperty<JSObject?>('__pvzCaptureCanvas'.toJS);
+    if (canvas == null) {
+      canvas = doc.callMethod<JSObject?>('createElement'.toJS, 'canvas'.toJS);
+      if (canvas == null) return null;
+      globalContext.setProperty('__pvzCaptureCanvas'.toJS, canvas);
+    }
+    canvas.setProperty('width'.toJS, targetW.toJS);
+    canvas.setProperty('height'.toJS, targetH.toJS);
+
+    final ctx = canvas.callMethod<JSObject?>('getContext'.toJS, '2d'.toJS);
+    if (ctx == null) return null;
+    ctx.callMethodVarArgs<JSAny?>(
+      'drawImage'.toJS,
+      [
+        video,
+        0.toJS,
+        0.toJS,
+        targetW.toJS,
+        targetH.toJS,
+      ],
+    );
+
+    final dataUrl = canvas
+        .callMethod<JSAny?>('toDataURL'.toJS, 'image/jpeg'.toJS, 0.78.toJS)
+        ?.dartify()
+        ?.toString();
+    if (dataUrl == null || !dataUrl.contains(',')) return null;
+    return dataUrl.split(',').last;
+  } catch (_) {
+    return null;
+  }
+}
+
+void stopWebDisplayCapture() {
+  try {
+    final stream = globalContext.getProperty<JSObject?>('__pvzDisplayStream'.toJS);
+    final tracks = stream?.callMethod<JSObject?>('getTracks'.toJS);
+    final len =
+        (tracks?.getProperty<JSAny?>('length'.toJS)?.dartify() as num?)?.toInt() ?? 0;
+    for (int i = 0; i < len; i++) {
+      final t = tracks?.getProperty<JSObject?>(i.toString().toJS);
+      t?.callMethod<JSAny?>('stop'.toJS);
+    }
+  } catch (_) {}
+  try {
+    final video = globalContext.getProperty<JSObject?>('__pvzCaptureVideo'.toJS);
+    video?.setProperty('srcObject'.toJS, null);
+  } catch (_) {}
+  try {
+    globalContext.setProperty('__pvzDisplayStream'.toJS, null);
+    globalContext.setProperty('__pvzCaptureVideo'.toJS, null);
+    globalContext.setProperty('__pvzCaptureCanvas'.toJS, null);
+  } catch (_) {}
 }
 
 Future<bool> sendWebOsNotification({

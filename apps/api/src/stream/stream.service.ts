@@ -1,18 +1,24 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { createServiceClient, TypedSupabaseClient } from '@playverzus/db';
 import { MatchService as CoreMatchService, StreamIngestService, type LinkedStream } from '@playverzus/core';
+import { MatchService } from '../match/match.service';
 
 @Injectable()
 export class StreamService {
   private supabase: TypedSupabaseClient;
   private ingestService: StreamIngestService;
 
-  constructor() {
+  constructor(@Optional() private readonly matchService?: MatchService) {
     const url = process.env.SUPABASE_URL || 'https://placeholder.supabase.co';
     const key = process.env.SUPABASE_SERVICE_ROLE_KEY || 'placeholder-key';
     this.supabase = createServiceClient(url, key);
     const coreMatchService = new CoreMatchService({ client: this.supabase });
-    this.ingestService = new StreamIngestService({ matchService: coreMatchService });
+    this.ingestService = new StreamIngestService({
+      matchService: coreMatchService,
+      onMatchSettled: async (matchId) => {
+        await this.matchService?.reconcileSettledMatch(matchId);
+      },
+    });
   }
 
   async linkStream(stream: LinkedStream) {
@@ -45,10 +51,14 @@ export class StreamService {
   async getStatus(matchId: string) {
     const { data } = await this.supabase
       .from('score_frames')
-      .select('source, count')
+      .select('id')
       .eq('match_id', matchId)
       .eq('source', 'STREAM_INGEST');
 
-    return { matchId, active: true, framesCaptured: data?.length ?? 0 };
+    return {
+      matchId,
+      active: this.ingestService.isActive(matchId),
+      framesCaptured: data?.length ?? 0,
+    };
   }
 }

@@ -1,8 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:ui' as ui;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../catalog/official_games.dart';
 import '../network/api_client.dart';
+import '../security/anti_fraud_engine.dart';
 import '../storage/app_state.dart';
 import '../../platform_channels/device_bridge.dart';
 
@@ -163,12 +166,19 @@ class LiveMatchState {
 class LiveMatchEngineNotifier extends StateNotifier<LiveMatchState> {
   final Ref _ref;
   Timer? _countdownTimer;
+  Timer? _frameCaptureTimer;
+  Timer? _officialSyncTimer;
+  String? _lastCapturedDHash;
+  bool _frameSyncInFlight = false;
+  bool _officialSyncInFlight = false;
+
+  static bool isOfficialApiGame(String gameId) =>
+      gameId == 'chess' || gameId == 'dota2' || gameId == 'pubgpc';
 
   LiveMatchEngineNotifier(this._ref) : super(const LiveMatchState()) {
     _ref.listen<PlayerSession>(playerSessionProvider, (prev, next) {
       if (prev?.userId != next.userId || !next.isAuthenticated) {
-        _countdownTimer?.cancel();
-        DeviceBridge.stopNativeCapture();
+        _stopVerificationLoops(stopDevice: true);
         state = const LiveMatchState();
       }
     });
@@ -176,8 +186,181 @@ class LiveMatchEngineNotifier extends StateNotifier<LiveMatchState> {
 
   @override
   void dispose() {
-    _countdownTimer?.cancel();
+    _stopVerificationLoops(stopDevice: false);
     super.dispose();
+  }
+
+  void _stopVerificationLoops({bool stopDevice = false}) {
+    _countdownTimer?.cancel();
+    _frameCaptureTimer?.cancel();
+    _frameCaptureTimer = null;
+    _officialSyncTimer?.cancel();
+    _officialSyncTimer = null;
+    _lastCapturedDHash = null;
+    if (stopDevice) {
+      DeviceBridge.stopNativeCapture();
+    }
+  }
+
+  void _startVerificationLoops() {
+    _frameCaptureTimer?.cancel();
+    _officialSyncTimer?.cancel();
+    _lastCapturedDHash = null;
+
+    _frameCaptureTimer = Timer.periodic(
+      const Duration(seconds: 5),
+      (_) => _captureAndVerifyFrameTick(),
+    );
+
+    final g = state.game;
+    if (g != null && isOfficialApiGame(g.id)) {
+      _officialSyncTimer = Timer.periodic(
+        const Duration(seconds: 16),
+        (_) => syncOfficialStatsNow(silent: true),
+      );
+    }
+  }
+
+  Future<String> _computeFrameDHash(Uint8List bytes) async {
+    try {
+      final codec = await ui.instantiateImageCodec(
+        bytes,
+        targetWidth: 9,
+        targetHeight: 8,
+      );
+      final frame = await codec.getNextFrame();
+      final byteData =
+          await frame.image.toByteData(format: ui.ImageByteFormat.rawRgba);
+      frame.image.dispose();
+      codec.dispose();
+      if (byteData != null && byteData.lengthInBytes >= 9 * 8 * 4) {
+        final pixels = Uint8List(9 * 8);
+        for (int i = 0; i < 9 * 8; i++) {
+          final off = i * 4;
+          final r = byteData.getUint8(off);
+          final g = byteData.getUint8(off + 1);
+          final b = byteData.getUint8(off + 2);
+          pixels[i] = ((r * 299 + g * 587 + b * 114) ~/ 1000);
+        }
+        return FrameHasher.computeDHashFromGrayscale(pixels);
+      }
+    } catch (_) {}
+    return FrameHasher.sha256Hex(bytes);
+  }
+
+  Future<void> _captureAndVerifyFrameTick() async {
+    if (!mounted ||
+        state.phase != LiveMatchPhase.liveInGame ||
+        _frameSyncInFlight) {
+      return;
+    }
+    final matchId = state.matchId;
+    final session = _ref.read(playerSessionProvider);
+    if (matchId == null ||
+        !session.isAuthenticated ||
+        (session.accessToken?.isEmpty ?? true)) {
+      return;
+    }
+
+    _frameSyncInFlight = true;
+    try {
+      final b64 = await DeviceBridge.captureLatestFrameBase64();
+      if (b64 == null || b64.isEmpty) return;
+      final bytes = base64Decode(b64);
+      final curHash = await _computeFrameDHash(bytes);
+      if (_lastCapturedDHash != null &&
+          FrameHasher.isPerceptualMatch(
+            _lastCapturedDHash!,
+            curHash,
+            maxHammingDistance: 4,
+          )) {
+        return;
+      }
+      _lastCapturedDHash = curHash;
+
+      final res = await ApiClient.post('/matches/$matchId/frame-ocr', data: {
+        'image': b64,
+      });
+      if (!mounted || res is! Map) return;
+
+      final settled = res['settled'] == true;
+      final matched = res['matched'] == true;
+      final frameMap = res['frame'] is Map ? res['frame'] as Map : null;
+      final parsedMap =
+          frameMap?['parsed'] is Map ? frameMap!['parsed'] as Map : null;
+      final fieldsMap =
+          parsedMap?['fields'] is Map ? parsedMap!['fields'] as Map : null;
+      final sa = (fieldsMap?['a'] as num?)?.toInt() ?? state.scoreA;
+      final sb = (fieldsMap?['b'] as num?)?.toInt() ?? state.scoreB;
+      final confPct = (((res['confidence'] as num?)?.toDouble() ?? 0.9) * 100)
+          .round()
+          .clamp(50, 99);
+
+      if (settled) {
+        await recordVerifiedPoint(
+          scoreA: sa,
+          scoreB: sb,
+          eventTag: 'SERVER OCR',
+          confidencePct: confPct,
+          isFinal: true,
+        );
+      } else if (matched && (sa != state.scoreA || sb != state.scoreB)) {
+        await recordVerifiedPoint(
+          scoreA: sa,
+          scoreB: sb,
+          eventTag: 'LIVE HUD',
+          confidencePct: confPct,
+          isFinal: false,
+        );
+      }
+    } catch (_) {
+      // Resilient background loop: skip transient errors safely
+    } finally {
+      _frameSyncInFlight = false;
+    }
+  }
+
+  Future<Map<String, dynamic>?> syncOfficialStatsNow({
+    bool silent = true,
+  }) async {
+    final matchId = state.matchId;
+    final game = state.game;
+    if (matchId == null || game == null || !isOfficialApiGame(game.id)) {
+      return null;
+    }
+    final session = _ref.read(playerSessionProvider);
+    if (!session.isAuthenticated || (session.accessToken?.isEmpty ?? true)) {
+      return null;
+    }
+    if (_officialSyncInFlight) return null;
+
+    _officialSyncInFlight = true;
+    try {
+      final raw = await ApiClient.post('/matches/$matchId/sync-official');
+      if (raw is! Map) return null;
+      final res = Map<String, dynamic>.from(raw);
+      if (res['settled'] == true && mounted) {
+        final sa = (res['scoreA'] as num?)?.toInt() ??
+            (res['winnerSide'] == 'A' ? 1 : 0);
+        final sb = (res['scoreB'] as num?)?.toInt() ??
+            (res['winnerSide'] == 'B' ? 1 : 0);
+        await recordVerifiedPoint(
+          scoreA: sa,
+          scoreB: sb,
+          eventTag: res['provider']?.toString() ?? 'OFFICIAL API',
+          customDetail: res['rawSummary']?.toString() ??
+              'Official game server verified match outcome.',
+          confidencePct: 100,
+          isFinal: true,
+        );
+      }
+      return res;
+    } catch (_) {
+      if (!silent) rethrow;
+      return null;
+    } finally {
+      _officialSyncInFlight = false;
+    }
   }
 
   /// Attaches a matchroom to the background engine without wiping an already live match.
@@ -199,9 +382,18 @@ class LiveMatchEngineNotifier extends StateNotifier<LiveMatchState> {
         (state.phase == LiveMatchPhase.countdownAutoLaunch ||
             state.phase == LiveMatchPhase.liveInGame ||
             state.phase == LiveMatchPhase.settled)) {
+      if (initialPhase == LiveMatchPhase.settled) {
+        _stopVerificationLoops(stopDevice: true);
+        state = state.copyWith(
+          phase: LiveMatchPhase.settled,
+          scoreA: scoreA,
+          scoreB: scoreB,
+          backgroundActive: false,
+        );
+      }
       return;
     }
-    _countdownTimer?.cancel();
+    _stopVerificationLoops(stopDevice: initialPhase == LiveMatchPhase.settled);
     state = state.copyWith(
       matchId: matchId,
       roomCode: roomCode,
@@ -216,12 +408,15 @@ class LiveMatchEngineNotifier extends StateNotifier<LiveMatchState> {
       countdownSeconds: 0,
       autoLaunched: false,
       autoLaunchChannel: '',
-      backgroundActive: false,
+      backgroundActive: initialPhase == LiveMatchPhase.liveInGame,
       scoreA: scoreA,
       scoreB: scoreB,
       hudConfidence: 0,
       events: const [],
     );
+    if (initialPhase == LiveMatchPhase.liveInGame) {
+      _startVerificationLoops();
+    }
   }
 
   void setOpponentSeated(bool seated, {String? opponentName}) {
@@ -356,6 +551,8 @@ class LiveMatchEngineNotifier extends StateNotifier<LiveMatchState> {
       backgroundActive: true,
     );
 
+    _startVerificationLoops();
+
     await _pushLiveEvent(
       title: 'KICKOFF · ${game.shortName} AUTO-LAUNCHED',
       detail:
@@ -419,7 +616,7 @@ class LiveMatchEngineNotifier extends StateNotifier<LiveMatchState> {
     );
 
     if (isFinal) {
-      await DeviceBridge.stopNativeCapture();
+      _stopVerificationLoops(stopDevice: true);
     }
 
     await _pushLiveEvent(
@@ -437,8 +634,7 @@ class LiveMatchEngineNotifier extends StateNotifier<LiveMatchState> {
   }
 
   void clearBackgroundBar() {
-    _countdownTimer?.cancel();
-    DeviceBridge.stopNativeCapture();
+    _stopVerificationLoops(stopDevice: true);
     state = state.copyWith(backgroundActive: false);
   }
 

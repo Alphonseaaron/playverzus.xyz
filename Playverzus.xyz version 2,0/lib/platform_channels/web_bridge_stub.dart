@@ -8,6 +8,10 @@ Future<bool> requestWebNotificationPermission() async => true;
 
 Future<bool> requestWebDisplayCapturePermission() async => true;
 
+Future<String?> captureWebDisplayFrameBase64() async => null;
+
+void stopWebDisplayCapture() {}
+
 Future<bool> sendWebOsNotification({
   required String title,
   required String body,

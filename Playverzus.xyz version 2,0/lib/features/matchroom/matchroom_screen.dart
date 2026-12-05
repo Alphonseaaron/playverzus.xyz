@@ -36,6 +36,7 @@ class _MatchRoomScreenState extends ConsumerState<MatchRoomScreen> {
   bool _scoreProofFinal = true;
   bool _submittingProof = false;
   bool _settling = false;
+  bool _syncingOfficial = false;
   int _telemetrySeq = 0;
   final List<ScoreFrameSample> _localFrameHistory = [];
   String? _lastAntiFraudSummary;
@@ -338,6 +339,46 @@ class _MatchRoomScreenState extends ConsumerState<MatchRoomScreen> {
       ref.read(toastProvider.notifier).show(e.message, tone: ToastTone.error);
     } finally {
       if (mounted) setState(() => _settling = false);
+    }
+  }
+
+  Future<void> _syncOfficialStats() async {
+    if (_syncingOfficial) return;
+    setState(() => _syncingOfficial = true);
+    try {
+      final res = await ref
+          .read(liveMatchEngineProvider.notifier)
+          .syncOfficialStatsNow(silent: false);
+      if (!mounted) return;
+      if (res == null) {
+        ref.read(toastProvider.notifier).show(
+              'Sign in first to sync official game stats',
+              tone: ToastTone.info,
+            );
+        return;
+      }
+      final settled = res['settled'] == true;
+      final summary = res['rawSummary']?.toString();
+      final reason = res['reason']?.toString();
+      ref.read(toastProvider.notifier).show(
+            settled
+                ? 'Official Game Result Verified'
+                : 'Official Game Sync Checked',
+            body: summary ??
+                reason ??
+                (settled
+                    ? 'Escrow settled automatically from official servers.'
+                    : 'Waiting for match completion on official servers.'),
+            tone: settled ? ToastTone.success : ToastTone.info,
+          );
+      if (settled) {
+        await _loadMatchState(silent: true);
+      }
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ref.read(toastProvider.notifier).show(e.message, tone: ToastTone.error);
+    } finally {
+      if (mounted) setState(() => _syncingOfficial = false);
     }
   }
 
@@ -1020,6 +1061,15 @@ class _MatchRoomScreenState extends ConsumerState<MatchRoomScreen> {
                     variant: HigButtonVariant.secondary,
                     onPressed: () => _copyCs2GsiConfig(roomCode),
                   ),
+                if (LiveMatchEngineNotifier.isOfficialApiGame(game.id))
+                  HigButton(
+                    label: 'Sync Official API',
+                    icon: CupertinoIcons.arrow_2_circlepath,
+                    size: HigButtonSize.small,
+                    variant: HigButtonVariant.primary,
+                    loading: _syncingOfficial,
+                    onPressed: _syncOfficialStats,
+                  ),
               ],
             ),
             const SizedBox(height: 10),
@@ -1199,21 +1249,23 @@ class _MatchRoomScreenState extends ConsumerState<MatchRoomScreen> {
                               size: 26,
                             ),
                             const SizedBox(width: 12),
-                            ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 420),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Open Seat on Side B',
-                                    style: HigTypography.headline(
-                                        color: HigColors.emerald),
-                                  ),
-                                  Text(
-                                    'Accept this challenge to lock your seat against @${live.hostName} in ${game.displayName}.',
-                                    style: HigTypography.footnote(),
-                                  ),
-                                ],
+                            Flexible(
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(maxWidth: 420),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Open Seat on Side B',
+                                      style: HigTypography.headline(
+                                          color: HigColors.emerald),
+                                    ),
+                                    Text(
+                                      'Accept this challenge to lock your seat against @${live.hostName} in ${game.displayName}.',
+                                      style: HigTypography.footnote(),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ],

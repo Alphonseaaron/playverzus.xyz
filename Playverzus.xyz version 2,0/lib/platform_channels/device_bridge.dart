@@ -345,8 +345,26 @@ class DeviceBridge {
     }
   }
 
+  /// Fetches the latest compressed JPEG base64 viewport snapshot from native Android
+  /// MediaProjection or Web getDisplayMedia without re-prompting.
+  static Future<String?> captureLatestFrameBase64() async {
+    if (kIsWeb) {
+      return captureWebDisplayFrameBase64();
+    }
+    try {
+      final raw = await _channel.invokeMethod<String>('getLatestCapturedFrame');
+      if (raw != null && raw.trim().isNotEmpty) {
+        return raw.trim();
+      }
+    } catch (_) {}
+    return null;
+  }
+
   static Future<void> stopNativeCapture() async {
-    if (kIsWeb) return;
+    if (kIsWeb) {
+      stopWebDisplayCapture();
+      return;
+    }
     try {
       await _channel.invokeMethod<void>('stopNativeCapture');
     } catch (_) {}

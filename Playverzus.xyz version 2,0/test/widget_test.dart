@@ -7,7 +7,9 @@ import 'package:playverzus_v2/app.dart';
 import 'package:playverzus_v2/core/catalog/official_games.dart';
 import 'package:playverzus_v2/core/config/app_config.dart';
 import 'package:playverzus_v2/core/data/arena_repository.dart';
+import 'package:playverzus_v2/core/engine/live_match_engine.dart';
 import 'package:playverzus_v2/core/network/friendly_errors.dart';
+import 'package:playverzus_v2/features/matchroom/matchroom_screen.dart';
 import 'package:playverzus_v2/core/security/anti_fraud_engine.dart';
 import 'package:playverzus_v2/core/storage/app_state.dart';
 import 'package:playverzus_v2/core/storage/app_update_provider.dart';
@@ -1128,13 +1130,88 @@ void main() {
     expect(find.text('Standard (USDC 1)'), findsOneWidget);
     expect(find.text('VIP (+USDC 0.50)'), findsOneWidget);
   });
+
+  testWidgets(
+      'Official Game API helper & Chess.com MatchRoom Sync Official API render cleanly at 375x812',
+      (WidgetTester tester) async {
+    expect(AppConfig.appVersion, '2.0.7');
+    expect(AppConfig.appBuildNumber, 8);
+    expect(LiveMatchEngineNotifier.isOfficialApiGame('chess'), isTrue);
+    expect(LiveMatchEngineNotifier.isOfficialApiGame('dota2'), isTrue);
+    expect(LiveMatchEngineNotifier.isOfficialApiGame('pubgpc'), isTrue);
+    expect(LiveMatchEngineNotifier.isOfficialApiGame('cs2'), isFalse);
+    expect(LiveMatchEngineNotifier.isOfficialApiGame('eafc'), isFalse);
+
+    tester.view.physicalSize = const Size(375, 812);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    await tester.runAsync(() async {
+      await container
+          .read(playerSessionProvider.notifier)
+          .signInSandboxRole(asAdmin: false);
+    });
+    final me = container.read(playerSessionProvider).username;
+
+    final customContainer = ProviderContainer(
+      overrides: [
+        arenaDataProvider.overrideWith((ref) => _TestArenaNotifier(ref, hostName: me)),
+      ],
+    );
+    addTearDown(customContainer.dispose);
+    await tester.runAsync(() async {
+      await customContainer
+          .read(playerSessionProvider.notifier)
+          .signInSandboxRole(asAdmin: false);
+    });
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: customContainer,
+        child: const MaterialApp(
+          home: Scaffold(body: MatchRoomScreen(matchId: 'm_chess_qa')),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 250));
+
+    final ex = tester.takeException();
+    expect(ex, isNull, reason: ex?.toString());
+    expect(find.text('Sync Official API'), findsOneWidget);
+    expect(find.text('Chess.com'), findsWidgets);
+
+    // Tear down widget tree and provider timers before test binding invariant check
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    customContainer.dispose();
+  });
 }
 
 class _TestArenaNotifier extends ArenaDataNotifier {
-  _TestArenaNotifier(super.ref) {
-    state = const ArenaDataState(
+  _TestArenaNotifier(super.ref, {String hostName = 'qa_host'}) {
+    state = ArenaDataState(
+      challenges: [
+        ChallengeModel(
+          id: 'm_chess_qa',
+          roomCode: 'CHS88',
+          gameId: 'chess',
+          hostName: hostName,
+          hostElo: 1450,
+          mode: '1V1_OPEN',
+          squadSize: '1v1',
+          format: 'BO1',
+          stakeUsd: 5.0,
+          isCash: true,
+          region: 'KE',
+          opponentName: 'RivalPlayer',
+          status: 'LIVE',
+        ),
+      ],
       tournaments: [
-        TournamentModel(
+        const TournamentModel(
           id: 't_chess_test',
           name: 'Nairobi Chess Blitz Open',
           gameId: 'chess',

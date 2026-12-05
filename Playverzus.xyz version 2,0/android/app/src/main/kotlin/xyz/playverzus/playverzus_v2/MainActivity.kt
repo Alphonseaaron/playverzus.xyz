@@ -28,6 +28,8 @@ class MainActivity : FlutterActivity() {
     private var pendingNotificationResult: MethodChannel.Result? = null
     private var pendingCaptureResult: MethodChannel.Result? = null
     private var captureConsentGrantedInSession = false
+    private var captureResultCode: Int = Activity.RESULT_CANCELED
+    private var captureResultData: Intent? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -151,16 +153,44 @@ class MainActivity : FlutterActivity() {
                     "startNativeCapture" -> {
                         val gameTitle = call.argument<String>("gameTitle") ?: "Live Match"
                         val roomCode = call.argument<String>("roomCode") ?: "LIVE"
-                        postLiveNotification(
-                            id = ongoingNotificationId,
-                            title = "playverzus.xyz Live · $gameTitle ($roomCode)",
-                            body = "Match verification active. Play normally — score updates & payouts run automatically.",
-                            ongoing = true
-                        )
+                        val consentData = captureResultData
+                        if (captureConsentGrantedInSession &&
+                            captureResultCode == Activity.RESULT_OK &&
+                            consentData != null
+                        ) {
+                            val svcIntent = Intent(this, MatchCaptureService::class.java).apply {
+                                putExtra(MatchCaptureService.EXTRA_RESULT_CODE, captureResultCode)
+                                putExtra(MatchCaptureService.EXTRA_RESULT_DATA, consentData)
+                                putExtra(MatchCaptureService.EXTRA_GAME_TITLE, gameTitle)
+                                putExtra(MatchCaptureService.EXTRA_ROOM_CODE, roomCode)
+                            }
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                startForegroundService(svcIntent)
+                            } else {
+                                startService(svcIntent)
+                            }
+                        } else {
+                            postLiveNotification(
+                                id = ongoingNotificationId,
+                                title = "playverzus.xyz Live · $gameTitle ($roomCode)",
+                                body = "Match verification active. Play normally — score updates & payouts run automatically.",
+                                ongoing = true
+                            )
+                        }
                         result.success(true)
                     }
 
+                    "getLatestCapturedFrame" -> {
+                        result.success(MatchCaptureService.latestFrameBase64)
+                    }
+
                     "stopNativeCapture" -> {
+                        try {
+                            stopService(Intent(this, MatchCaptureService::class.java))
+                        } catch (_: Exception) {}
+                        captureResultData = null
+                        captureResultCode = Activity.RESULT_CANCELED
+                        captureConsentGrantedInSession = false
                         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
                         nm.cancel(ongoingNotificationId)
                         result.success(null)
@@ -265,6 +295,8 @@ class MainActivity : FlutterActivity() {
         if (requestCode == captureReqCode) {
             val granted = resultCode == Activity.RESULT_OK && data != null
             captureConsentGrantedInSession = granted
+            captureResultCode = if (granted) resultCode else Activity.RESULT_CANCELED
+            captureResultData = if (granted) data else null
             pendingCaptureResult?.success(granted)
             pendingCaptureResult = null
         }

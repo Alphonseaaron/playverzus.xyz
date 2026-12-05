@@ -16,6 +16,7 @@ export interface StreamIngestConfig {
   twitchClient?: TwitchClient;
   youtubeClient?: YouTubeClient;
   frameGrabber?: FrameGrabber;
+  onMatchSettled?: (matchId: string) => Promise<void>;
 }
 
 export interface LinkedStream {
@@ -25,13 +26,19 @@ export interface LinkedStream {
   channelIdentifier: string;
 }
 
+const MAX_STREAM_LIFETIME_MS = 60 * 60 * 1000;
+const STREAM_POLL_INTERVAL_MS = 5000;
+
 export class StreamIngestService {
   private readonly matchService: MatchService;
   private readonly twitch: TwitchClient;
   private readonly youtube: YouTubeClient;
   private readonly grabber: FrameGrabber;
   private readonly ocrClient: OCRClient;
+  private readonly onMatchSettled?: (matchId: string) => Promise<void>;
   private readonly activePollers = new Map<string, NodeJS.Timeout>();
+  private readonly inFlightKeys = new Set<string>();
+  private readonly lastHashes = new Map<string, string>();
 
   constructor(config: StreamIngestConfig) {
     this.matchService = config.matchService;
@@ -39,6 +46,7 @@ export class StreamIngestService {
     this.youtube = config.youtubeClient ?? new YouTubeClient();
     this.grabber = config.frameGrabber ?? new FrameGrabber();
     this.ocrClient = new OCRClient();
+    this.onMatchSettled = config.onMatchSettled;
   }
 
   /**
@@ -49,8 +57,16 @@ export class StreamIngestService {
     if (this.activePollers.has(key)) return;
 
     log.info({ stream }, 'starting stream ingest');
+    const startedAt = Date.now();
 
     const poller = setInterval(async () => {
+      if (Date.now() - startedAt > MAX_STREAM_LIFETIME_MS) {
+        this.stopIngest(stream.matchId, stream.userId);
+        return;
+      }
+      if (this.inFlightKeys.has(key)) return;
+      this.inFlightKeys.add(key);
+
       try {
         let streamUrl: string | null = null;
         if (stream.platform === 'TWITCH') {
@@ -65,6 +81,8 @@ export class StreamIngestService {
         const preprocessor = new ImagePreprocessor(profile.roi);
         const processedFrame = await preprocessor.process(rawFrame);
         const frameHash = hashFrame(processedFrame);
+        if (this.lastHashes.get(key) === frameHash) return;
+        this.lastHashes.set(key, frameHash);
 
         const ocrResult = await this.ocrClient.recognize(processedFrame);
         if (!ocrResult.text) return;
@@ -84,18 +102,33 @@ export class StreamIngestService {
         });
 
         if (isFinal) {
-          // Wait 15s stream latency buffer, then trigger match settlement
+          // Wait 15s stream latency buffer, then trigger match settlement + escrow payout
           setTimeout(async () => {
-            await this.matchService.settle(stream.matchId);
-            this.stopIngest(stream.matchId, stream.userId);
+            try {
+              await this.matchService.settle(stream.matchId);
+              if (this.onMatchSettled) {
+                await this.onMatchSettled(stream.matchId);
+              }
+            } finally {
+              this.stopIngest(stream.matchId, stream.userId);
+            }
           }, 15000);
         }
       } catch (err) {
         log.warn({ err, matchId: stream.matchId }, 'error during stream ingest cycle');
+      } finally {
+        this.inFlightKeys.delete(key);
       }
-    }, 2000);
+    }, STREAM_POLL_INTERVAL_MS);
 
     this.activePollers.set(key, poller);
+  }
+
+  isActive(matchId: string): boolean {
+    for (const key of this.activePollers.keys()) {
+      if (key.startsWith(`${matchId}:`)) return true;
+    }
+    return false;
   }
 
   stopIngest(matchId: string, userId: string): void {
@@ -104,6 +137,8 @@ export class StreamIngestService {
     if (timer) {
       clearInterval(timer);
       this.activePollers.delete(key);
+      this.inFlightKeys.delete(key);
+      this.lastHashes.delete(key);
       log.info({ matchId, userId }, 'stopped stream ingest');
     }
   }

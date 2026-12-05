@@ -23,6 +23,8 @@ RUN pnpm --filter @playverzus/api build
 FROM node:22-alpine AS runner
 WORKDIR /app
 
+RUN apk add --no-cache ffmpeg
+
 ENV NODE_ENV=production
 ENV PORT=3001
 

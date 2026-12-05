@@ -18,6 +18,8 @@ import { globalGameAccountsCache, resolveGamertagForProfile } from '../profile/p
 import { RedisService } from '../redis/redis.service';
 import { SecurityService } from '../security/security.service';
 import { WalletService } from '../wallet/wallet.service';
+import { OCRService } from '../ocr/ocr.service';
+import { OfficialGameApiService } from './official-game-api.service';
 
 export interface MatchEscrowConfig {
   isRealCash: boolean;
@@ -37,6 +39,8 @@ export class MatchService {
     @Optional() redis?: RedisService,
     @Optional() private readonly securityService?: SecurityService,
     @Optional() private readonly walletService?: WalletService,
+    @Optional() private readonly officialGameApi?: OfficialGameApiService,
+    @Optional() private readonly ocrService?: OCRService,
   ) {
     this.redis =
       redis ??
@@ -620,6 +624,192 @@ export class MatchService {
     }
 
     return this.acceptMatch(match.id, userId);
+  }
+
+  async reconcileSettledMatch(matchId: string): Promise<void> {
+    await this.reconcileMatchPayouts(matchId);
+  }
+
+  async syncOfficialMatch(matchId: string) {
+    const match = await this.getMatch(matchId);
+    if (['SETTLED', 'CANCELLED', 'VOIDED'].includes(match.status)) {
+      return {
+        supported: true,
+        verified: match.status === 'SETTLED',
+        synced: false,
+        settled: match.status === 'SETTLED',
+        match,
+        reason: `Match already ${match.status}`,
+      };
+    }
+
+    if (!this.officialGameApi) {
+      return {
+        supported: false,
+        verified: false,
+        synced: false,
+        settled: false,
+        reason: 'OfficialGameApiService not initialized',
+      };
+    }
+
+    const profile = await this.coreMatchService.getProfile(match.profileId);
+    const apiRes = await this.officialGameApi.syncMatchResult({
+      profileId: match.profileId,
+      gameDisplayName: profile?.displayName,
+      playerAGamertag: match.playerAGamertag,
+      playerBGamertag: match.playerBGamertag,
+      matchStartedAtIso: (match as Record<string, any>).started_at || (match as Record<string, any>).created_at,
+    });
+
+    if (!apiRes.verified || !apiRes.winnerSide || apiRes.winnerSide === 'DRAW') {
+      return { ...apiRes, synced: false, settled: false };
+    }
+
+    let rawTextA: string;
+    let rawTextB: string;
+    if (profile?.gameType === 'BINARY_RESULT') {
+      rawTextA = apiRes.winnerSide === 'A' ? 'VICTORY' : 'DEFEAT';
+      rawTextB = apiRes.winnerSide === 'B' ? 'VICTORY' : 'DEFEAT';
+    } else {
+      let sA = Number(apiRes.scoreA ?? (apiRes.winnerSide === 'A' ? 1 : 0));
+      let sB = Number(apiRes.scoreB ?? (apiRes.winnerSide === 'B' ? 1 : 0));
+      if (
+        !Number.isFinite(sA) ||
+        !Number.isFinite(sB) ||
+        sA === sB ||
+        (apiRes.winnerSide === 'A' && sA < sB) ||
+        (apiRes.winnerSide === 'B' && sB < sA)
+      ) {
+        sA = apiRes.winnerSide === 'A' ? 1 : 0;
+        sB = apiRes.winnerSide === 'B' ? 1 : 0;
+      }
+      rawTextA = `${sA} - ${sB}`;
+      rawTextB = `${sA} - ${sB}`;
+    }
+
+    const hashBase = `official:${apiRes.provider}:${apiRes.externalMatchId || matchId}`;
+    if (match.playerB) {
+      await this.submitScore(
+        matchId,
+        match.playerA,
+        rawTextA,
+        1.0,
+        false,
+        `${hashBase}:a`,
+        'SERVER_OCR',
+      );
+      await this.submitScore(
+        matchId,
+        match.playerB,
+        rawTextB,
+        1.0,
+        true,
+        `${hashBase}:b`,
+        'SERVER_OCR',
+      );
+    } else {
+      await this.submitScore(
+        matchId,
+        match.playerA,
+        rawTextA,
+        1.0,
+        true,
+        `${hashBase}:a`,
+        'SERVER_OCR',
+      );
+    }
+
+    const updated = await this.getMatch(matchId);
+    return {
+      ...apiRes,
+      synced: true,
+      settled: updated.status === 'SETTLED',
+      match: updated,
+    };
+  }
+
+  async submitFrameOcr(
+    matchId: string,
+    userId: string,
+    body: { image: string; isFinal?: boolean },
+  ) {
+    if (!body || typeof body.image !== 'string' || !body.image.trim()) {
+      throw new BadRequestException('Base64 frame image is required');
+    }
+
+    const match = await this.getMatch(matchId);
+    if (match.playerA !== userId && match.playerB !== userId) {
+      throw new ForbiddenException('Only match participants can submit frame captures');
+    }
+    if (['SETTLED', 'CANCELLED', 'VOIDED'].includes(match.status)) {
+      return {
+        matched: false,
+        settled: match.status === 'SETTLED',
+        match,
+        reason: `Match already ${match.status}`,
+      };
+    }
+    if (!this.ocrService) {
+      throw new BadRequestException('Server OCR service is unavailable');
+    }
+
+    const profile = await this.coreMatchService.getProfile(match.profileId);
+    const ocr = await this.ocrService.verifyServerOCR(body.image, profile?.roi);
+    const cleanedText = (ocr.text || '').trim();
+    if (!cleanedText) {
+      return {
+        matched: false,
+        settled: false,
+        text: '',
+        confidence: ocr.confidence,
+        imageHash: ocr.imageHash,
+        reason: 'No HUD text detected in captured frame',
+      };
+    }
+
+    const textLower = cleanedText.toLowerCase();
+    const hasEndKeyword = (profile?.endKeywords || []).some((kw) =>
+      textLower.includes(kw.toLowerCase()),
+    );
+    const isFinal = Boolean(body.isFinal || hasEndKeyword);
+
+    try {
+      const frame = await this.submitScore(
+        matchId,
+        userId,
+        cleanedText,
+        ocr.confidence,
+        isFinal,
+        ocr.imageHash,
+        'SERVER_OCR',
+      );
+      const updated = await this.getMatch(matchId);
+      return {
+        matched: true,
+        settled: updated.status === 'SETTLED',
+        text: cleanedText,
+        confidence: ocr.confidence,
+        imageHash: ocr.imageHash,
+        isFinal,
+        frame,
+        match: updated,
+      };
+    } catch (err) {
+      const message = (err as Error)?.message || '';
+      if (message.toLowerCase().includes('parse')) {
+        return {
+          matched: false,
+          settled: false,
+          text: cleanedText,
+          confidence: ocr.confidence,
+          imageHash: ocr.imageHash,
+          isFinal,
+          reason: 'No scoreboard pattern matched in captured frame yet',
+        };
+      }
+      throw err;
+    }
   }
 
   /**

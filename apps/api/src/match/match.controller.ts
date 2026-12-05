@@ -184,6 +184,29 @@ export class MatchController {
     return this.matchService.handleCs2Gsi(id, user.id, payload);
   }
 
+  @Post(':id/sync-official')
+  async syncOfficial(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    const match = await this.matchService.getMatch(id);
+    if (
+      match.playerA !== user.id &&
+      match.playerB !== user.id &&
+      user.role !== 'ADMIN' &&
+      user.role !== 'SUPER_ADMIN'
+    ) {
+      throw new ForbiddenException('Only match participants or administrators can sync official stats');
+    }
+    return this.matchService.syncOfficialMatch(id);
+  }
+
+  @Post(':id/frame-ocr')
+  async frameOcr(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthUser,
+    @Body() body: { image: string; isFinal?: boolean },
+  ) {
+    return this.matchService.submitFrameOcr(id, user.id, body);
+  }
+
   @Post(':id/settle')
   async settle(@Param('id') id: string, @CurrentUser() user: AuthUser) {
     const match = await this.matchService.getMatch(id);

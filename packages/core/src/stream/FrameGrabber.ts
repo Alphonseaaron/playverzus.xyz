@@ -14,9 +14,10 @@ export class FrameGrabber {
     return new Promise((resolve, reject) => {
       const args = [
         '-y',
-        '-ss', '00:00:01',
+        '-loglevel', 'error',
+        '-rw_timeout', '10000000',
         '-i', streamUrl,
-        '-vframes', '1',
+        '-frames:v', '1',
         '-f', 'image2pipe',
         '-vcodec', 'png',
         'pipe:1',
@@ -25,11 +26,22 @@ export class FrameGrabber {
       const proc = spawn('ffmpeg', args, { stdio: ['ignore', 'pipe', 'pipe'] });
       const chunks: Buffer[] = [];
       const errChunks: Buffer[] = [];
+      let settled = false;
+      const timeout = setTimeout(() => {
+        if (!settled) {
+          settled = true;
+          proc.kill('SIGKILL');
+          reject(new Error('ffmpeg frame grab timed out after 12s'));
+        }
+      }, 12_000);
 
       proc.stdout.on('data', (chunk: Buffer) => chunks.push(chunk));
       proc.stderr.on('data', (chunk: Buffer) => errChunks.push(chunk));
 
       proc.on('close', (code) => {
+        clearTimeout(timeout);
+        if (settled) return;
+        settled = true;
         if (code === 0 && chunks.length > 0) {
           resolve(Buffer.concat(chunks));
         } else {
@@ -40,6 +52,9 @@ export class FrameGrabber {
       });
 
       proc.on('error', (err) => {
+        clearTimeout(timeout);
+        if (settled) return;
+        settled = true;
         log.warn({ err }, 'ffmpeg process error');
         reject(err);
       });
