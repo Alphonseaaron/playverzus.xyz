@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import sharp from 'sharp';
+import { deflateSync } from 'node:zlib';
 import {
   OfficialGameApiService,
   resolveOfficialProvider,
@@ -10,6 +10,43 @@ import {
 } from './official-game-api.service';
 import { OCRService } from '../ocr/ocr.service';
 import { MatchService } from './match.service';
+
+function crc32(buf: Buffer): number {
+  let c = 0xffffffff;
+  for (let i = 0; i < buf.length; i++) {
+    c ^= buf[i]!;
+    for (let k = 0; k < 8; k++) {
+      c = (c >>> 1) ^ (c & 1 ? 0xedb88320 : 0);
+    }
+  }
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function pngChunk(type: string, data: Buffer): Buffer {
+  const typeBuf = Buffer.from(type, 'ascii');
+  const lenBuf = Buffer.alloc(4);
+  lenBuf.writeUInt32BE(data.length, 0);
+  const crcBuf = Buffer.alloc(4);
+  crcBuf.writeUInt32BE(crc32(Buffer.concat([typeBuf, data])), 0);
+  return Buffer.concat([lenBuf, typeBuf, data, crcBuf]);
+}
+
+function createSolidTestPng(width: number, height: number): Buffer {
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 2;
+  const rowSize = 1 + width * 3;
+  const raw = Buffer.alloc(rowSize * height, 24);
+  for (let y = 0; y < height; y++) raw[y * rowSize] = 0;
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    pngChunk('IHDR', ihdr),
+    pngChunk('IDAT', deflateSync(raw)),
+    pngChunk('IEND', Buffer.alloc(0)),
+  ]);
+}
 
 describe('Free Official Game Stats API & Free Local Server OCR', () => {
   const originalFetch = globalThis.fetch;
@@ -181,11 +218,7 @@ describe('Free Official Game Stats API & Free Local Server OCR', () => {
       .spyOn((ocrService as unknown as { ocrClient: { recognize: () => Promise<any> } }).ocrClient, 'recognize')
       .mockResolvedValue({ text: 'VICTORY', confidence: 0.91 });
 
-    const png = await sharp({
-      create: { width: 160, height: 90, channels: 3, background: { r: 15, g: 18, b: 28 } },
-    })
-      .png()
-      .toBuffer();
+    const png = createSolidTestPng(160, 90);
 
     const result = await ocrService.verifyServerOCR(
       `data:image/png;base64,${png.toString('base64')}`,
