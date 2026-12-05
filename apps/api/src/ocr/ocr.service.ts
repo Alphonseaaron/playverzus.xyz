@@ -8,7 +8,7 @@ import {
 import {
   OCRClient,
   OCRServer,
-  ImagePreprocessor,
+  sanitizeImageForOcr,
   hashFrame,
   type ROI,
 } from '@playverzus/core';
@@ -50,13 +50,13 @@ export class OCRService implements OnModuleDestroy {
     }
 
     const imageHash = hashFrame(buffer);
-    let targetBuffer: Buffer = Buffer.from(buffer);
-    if (roi && roi.w > 0 && roi.h > 0) {
-      try {
-        targetBuffer = Buffer.from(await new ImagePreprocessor(roi).process(buffer));
-      } catch (err) {
-        this.logger.warn(`ROI crop fallback to raw image: ${(err as Error).message}`);
-      }
+    let targetBuffer: Buffer;
+    try {
+      targetBuffer = Buffer.from(await sanitizeImageForOcr(buffer, roi));
+    } catch (err) {
+      throw new BadRequestException(
+        `Invalid or corrupted image payload: ${(err as Error).message}`,
+      );
     }
 
     if (process.env.OPTIIC_API_KEY) {

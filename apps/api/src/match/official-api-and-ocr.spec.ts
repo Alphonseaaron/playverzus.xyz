@@ -229,6 +229,12 @@ describe('Free Official Game Stats API & Free Local Server OCR', () => {
     expect(result.text).toBe('VICTORY');
     expect(result.confidence).toBe(0.91);
     expect(result.imageHash).toMatch(/^[a-f0-9]{64}$/);
+
+    // Malformed image bytes must throw 400 BadRequestException BEFORE invoking WASM OCR
+    await expect(ocrService.verifyServerOCR('data:image/png;base64,bm90LWEtcG5n')).rejects.toThrow(
+      /Invalid or corrupted image payload/,
+    );
+    expect(recognizeSpy).toHaveBeenCalledTimes(1);
   });
 
   it('syncOfficialMatch settles Chess.com matches using DUAL SERVER_OCR scores and handles blank mid-game frames gracefully', async () => {

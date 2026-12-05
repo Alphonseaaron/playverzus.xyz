@@ -14,7 +14,15 @@ export class OCRClient {
 
   private async getWorker(): Promise<Tesseract.Worker> {
     if (!this.workerPromise) {
-      this.workerPromise = Tesseract.createWorker('eng');
+      this.workerPromise = Tesseract.createWorker('eng', 1, {
+        logger: () => {},
+        errorHandler: () => {
+          this.workerPromise = null;
+        },
+      }).catch((err) => {
+        this.workerPromise = null;
+        throw err;
+      });
     }
     return this.workerPromise;
   }
@@ -23,15 +31,20 @@ export class OCRClient {
     image: Buffer | string | HTMLCanvasElement,
     options?: { whitelist?: string; psm?: Tesseract.PSM },
   ): Promise<OCRRead> {
-    const worker = await this.getWorker();
-    if (options?.whitelist !== undefined || options?.psm !== undefined) {
-      await worker.setParameters({
-        ...(options?.whitelist ? { tessedit_char_whitelist: options.whitelist } : { tessedit_char_whitelist: '' }),
-        ...(options?.psm ? { tessedit_pageseg_mode: options.psm } : {}),
-      });
+    try {
+      const worker = await this.getWorker();
+      if (options?.whitelist !== undefined || options?.psm !== undefined) {
+        await worker.setParameters({
+          ...(options?.whitelist ? { tessedit_char_whitelist: options.whitelist } : { tessedit_char_whitelist: '' }),
+          ...(options?.psm ? { tessedit_pageseg_mode: options.psm } : {}),
+        });
+      }
+      const { data } = await worker.recognize(image as never);
+      return { text: data.text ?? '', confidence: (data.confidence ?? 0) / 100 };
+    } catch (err) {
+      this.workerPromise = null;
+      throw err;
     }
-    const { data } = await worker.recognize(image as never);
-    return { text: data.text ?? '', confidence: (data.confidence ?? 0) / 100 };
   }
 
   async terminate(): Promise<void> {

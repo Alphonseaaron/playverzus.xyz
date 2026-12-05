@@ -161,3 +161,23 @@ export async function detectOverlayInpainting(buffer: Buffer): Promise<Inpaintin
     return { suspicious: false, variance: 0 };
   }
 }
+
+/**
+ * Validates and normalizes untrusted image bytes into canonical PNG before WASM OCR,
+ * applying optional ROI cropping without passing malformed binary payloads to Tesseract.
+ */
+export async function sanitizeImageForOcr(buffer: Buffer, roi?: ROI): Promise<Buffer> {
+  const meta = await sharp(buffer).metadata();
+  if (!meta.width || !meta.height || meta.width < 4 || meta.height < 4) {
+    throw new Error('Invalid image dimensions for OCR');
+  }
+  const cleanPng = await sharp(buffer).png().toBuffer();
+  if (roi && roi.w > 0 && roi.h > 0) {
+    try {
+      return await new ImagePreprocessor(roi).process(cleanPng);
+    } catch {
+      return cleanPng;
+    }
+  }
+  return cleanPng;
+}
