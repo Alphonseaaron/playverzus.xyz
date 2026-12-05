@@ -43,10 +43,18 @@ class AppConfig {
     defaultValue: 'downloads/playverzus-v2-macos.dmg',
   );
 
+  static const String linuxBundleUrl = String.fromEnvironment(
+    'LINUX_APP_URL',
+    defaultValue: 'downloads/playverzus-v2-linux-x64.tar.gz',
+  );
+
   static const String iosTestFlightUrl = String.fromEnvironment(
     'IOS_APP_URL',
-    defaultValue: 'https://testflight.apple.com/join/playverzus',
+    defaultValue: '',
   );
+
+  static const String githubReleasesApiUrl =
+      'https://api.github.com/repos/Alphonseaaron/playverzus.xyz/releases/latest';
 
   static const String appVersion = '2.0.7';
   static const int appBuildNumber = 8;

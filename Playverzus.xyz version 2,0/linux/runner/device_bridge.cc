@@ -4,6 +4,7 @@
 #include <gdk-pixbuf/gdk-pixbuf.h>
 #include <gio/gio.h>
 #include <glib.h>
+#include <glib/gstdio.h>
 
 #include <algorithm>
 #include <cstring>
@@ -254,8 +255,8 @@ void MethodCallHandler(FlMethodChannel* channel,
   } else if (std::strcmp(method, "requestNotificationPermission") == 0) {
     response = FL_METHOD_RESPONSE(fl_method_success_response_new(fl_value_new_bool(TRUE)));
   } else if (std::strcmp(method, "requestCapturePermission") == 0) {
-    gboolean supported = (gdk_get_default_root_window() != nullptr) ||
-                         (g_find_program_in_path("grim") != nullptr);
+    g_autofree gchar* grim = g_find_program_in_path("grim");
+    gboolean supported = (gdk_get_default_root_window() != nullptr) || (grim != nullptr);
     response = FL_METHOD_RESPONSE(fl_method_success_response_new(fl_value_new_bool(supported)));
   } else if (std::strcmp(method, "sendMatchNotification") == 0) {
     const char* title = "playverzus.xyz Match Update";

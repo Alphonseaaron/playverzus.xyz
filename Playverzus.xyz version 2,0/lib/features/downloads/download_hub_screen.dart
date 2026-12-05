@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -21,6 +22,7 @@ class _PlatformPackageSpec {
   final String summary;
   final String buttonLabel;
   final String url;
+  final String releaseAssetName;
   final IconData icon;
   final bool isAndroid;
 
@@ -31,6 +33,7 @@ class _PlatformPackageSpec {
     required this.summary,
     required this.buttonLabel,
     required this.url,
+    required this.releaseAssetName,
     required this.icon,
     this.isAndroid = false,
   });
@@ -63,16 +66,18 @@ class _DownloadHubScreenState extends ConsumerState<DownloadHubScreen> {
           'Seamless sync for Steam, EA App, Epic & Riot titles, dedicated desktop matchrooms, and instant Ready & settlement alerts.',
       buttonLabel: 'DOWNLOAD FOR WINDOWS',
       url: AppConfig.windowsInstallerUrl,
+      releaseAssetName: 'playverzus-v2-windows-setup.exe',
       icon: Icons.laptop_windows_rounded,
     ),
     'android': _PlatformPackageSpec(
       key: 'android',
       displayTitle: 'PLAYVERZUS.XYZ APP\nFOR ANDROID',
-      targetSubtitle: 'for Android 10+ Direct Signed (.apk) · v${AppConfig.appVersion}',
+      targetSubtitle: 'for Android 10+ Direct (.apk) · v${AppConfig.appVersion}',
       summary:
           'Built for FC Mobile, PUBG Mobile, MLBB, eFootball & 8 Ball Pool with live match notifications and one-tap duel launches.',
       buttonLabel: 'DOWNLOAD ANDROID APK',
       url: AppConfig.androidApkDownloadUrl,
+      releaseAssetName: 'playverzus-v2-android.apk',
       icon: Icons.android_rounded,
       isAndroid: true,
     ),
@@ -84,26 +89,29 @@ class _DownloadHubScreenState extends ConsumerState<DownloadHubScreen> {
           'Clean macOS desktop matchrooms, automatic title sync across supported games, and instant Ready & payout notifications.',
       buttonLabel: 'DOWNLOAD FOR MACOS',
       url: AppConfig.macosDmgUrl,
+      releaseAssetName: 'playverzus-v2-macos.dmg',
       icon: Icons.laptop_mac_rounded,
     ),
     'ios': _PlatformPackageSpec(
       key: 'ios',
       displayTitle: 'PLAYVERZUS.XYZ APP\nFOR IPHONE & IPAD',
-      targetSubtitle: 'for iOS / iPadOS 16+ (TestFlight) · v${AppConfig.appVersion}',
+      targetSubtitle: 'for iOS / iPadOS (ReplayKit IPA / PWA) · v${AppConfig.appVersion}',
       summary:
-          'Fast mobile sync, real-time OS match alerts, and instant Proof of Victory share cards.',
-      buttonLabel: 'OPEN IOS TESTFLIGHT',
+          'Fast mobile sync, real-time OS match alerts, and ReplayKit screen verification.',
+      buttonLabel: 'INSTALL FOR IOS',
       url: AppConfig.iosTestFlightUrl,
+      releaseAssetName: 'playverzus-v2-ios-unsigned.ipa',
       icon: Icons.phone_iphone_rounded,
     ),
     'linux': _PlatformPackageSpec(
       key: 'linux',
       displayTitle: 'PLAYVERZUS.XYZ APP\nFOR LINUX',
-      targetSubtitle: 'for Ubuntu / Fedora / Arch (x64) · v${AppConfig.appVersion}',
+      targetSubtitle: 'for Ubuntu / Fedora / Arch (x64 .tar.gz) · v${AppConfig.appVersion}',
       summary:
-          'Clean Linux desktop matchrooms paired with native Ready notifications and Steam/Lutris library sync.',
+          'Clean Linux desktop matchrooms paired with native Ready notifications and Steam library sync.',
       buttonLabel: 'DOWNLOAD FOR LINUX',
-      url: AppConfig.windowsInstallerUrl,
+      url: AppConfig.linuxBundleUrl,
+      releaseAssetName: 'playverzus-v2-linux-x64.tar.gz',
       icon: Icons.terminal_rounded,
     ),
   };
@@ -131,17 +139,47 @@ class _DownloadHubScreenState extends ConsumerState<DownloadHubScreen> {
     _activeKey = _detectedKey;
   }
 
+  Future<String?> _resolveGitHubReleaseAssetUrl(String assetName) async {
+    try {
+      final res = await Dio(
+        BaseOptions(
+          connectTimeout: const Duration(seconds: 4),
+          receiveTimeout: const Duration(seconds: 4),
+        ),
+      ).get<Map<String, dynamic>>(AppConfig.githubReleasesApiUrl);
+      final assets = res.data?['assets'];
+      if (assets is List) {
+        for (final item in assets) {
+          if (item is Map && item['name']?.toString() == assetName) {
+            final dl = item['browser_download_url']?.toString();
+            if (dl != null && dl.startsWith('https://')) {
+              return dl;
+            }
+          }
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
   Future<void> _launchDownload(_PlatformPackageSpec spec) async {
     if (_launching) return;
     setState(() => _launching = true);
     try {
-      final isExternalUrl =
-          spec.url.startsWith('https://') || spec.url.startsWith('http://');
-      final hasDirectInstaller =
-          isExternalUrl || (kIsWeb && await checkWebAssetAvailable(spec.url));
+      String? resolvedUrl;
+      if (spec.url.startsWith('https://') || spec.url.startsWith('http://')) {
+        resolvedUrl = spec.url;
+      } else if (spec.url.isNotEmpty &&
+          kIsWeb &&
+          await checkWebAssetAvailable(spec.url)) {
+        resolvedUrl = spec.url;
+      } else if (spec.key != 'ios') {
+        resolvedUrl =
+            await _resolveGitHubReleaseAssetUrl(spec.releaseAssetName);
+      }
 
-      if (hasDirectInstaller) {
-        final uri = Uri.parse(spec.url);
+      if (resolvedUrl != null && resolvedUrl.isNotEmpty) {
+        final uri = Uri.parse(resolvedUrl);
         await launchUrl(uri, mode: LaunchMode.externalApplication);
         await ref
             .read(appUpdateProvider.notifier)
@@ -149,12 +187,13 @@ class _DownloadHubScreenState extends ConsumerState<DownloadHubScreen> {
         if (!mounted) return;
         ref.read(toastProvider.notifier).show(
               'Download Started',
-              body: 'Opening ${spec.buttonLabel.toLowerCase()}...',
+              body: 'Downloading ${spec.releaseAssetName}...',
               tone: ToastTone.success,
             );
         return;
       }
 
+      // iOS browsers install cleanly via Home Screen PWA; native IPA builds are published on GitHub Releases for TestFlight/sideloading.
       if (kIsWeb && isWebAppInstallReady()) {
         final accepted = await promptWebAppInstall();
         if (!mounted) return;
