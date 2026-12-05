@@ -45,5 +45,18 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>riotclient</string>
+		<string>com.epicgames.fortnite</string>
+		<string>chess</string>
+		<string>roblox</string>
+		<string>steam</string>
+		<string>efootball</string>
+		<string>pubgmobile</string>
+		<string>mobilelegends</string>
+		<string>subwaysurf</string>
+		<string>eightballpool</string>
+	</array>
 </dict>
 </plist>

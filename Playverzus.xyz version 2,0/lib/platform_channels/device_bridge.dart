@@ -307,8 +307,15 @@ class DeviceBridge {
         if (defaultTargetPlatform == TargetPlatform.android &&
             game.androidPackageId != null) {
           packageMap[game.id] = game.androidPackageId!;
+        } else if (defaultTargetPlatform == TargetPlatform.iOS) {
+          final uri = game.effectiveLaunchUri;
+          if (uri != null) {
+            packageMap[game.id] = uri;
+          }
         } else if (game.windowsProcessName != null) {
           packageMap[game.id] = game.windowsProcessName!;
+        } else if (game.effectiveLaunchUri != null) {
+          packageMap[game.id] = game.effectiveLaunchUri!;
         }
       }
       final result = await _channel.invokeMethod<List<dynamic>>(
