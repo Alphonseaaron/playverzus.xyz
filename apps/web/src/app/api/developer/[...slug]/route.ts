@@ -184,32 +184,36 @@ async function proxyToUpstream(req: Request, pathSuffix: string) {
 
 export async function GET(
   req: Request,
-  context: { params: { slug: string[] } },
+  context: { params: Promise<{ slug?: string[] }> },
 ) {
-  const pathSuffix = (context.params?.slug || []).join('/');
+  const { slug = [] } = await context.params;
+  const pathSuffix = slug.join('/');
   return proxyToUpstream(req, pathSuffix);
 }
 
 export async function POST(
   req: Request,
-  context: { params: { slug: string[] } },
+  context: { params: Promise<{ slug?: string[] }> },
 ) {
-  const pathSuffix = (context.params?.slug || []).join('/');
+  const { slug = [] } = await context.params;
+  const pathSuffix = slug.join('/');
   return proxyToUpstream(req, pathSuffix);
 }
 
 export async function PATCH(
   req: Request,
-  context: { params: { slug: string[] } },
+  context: { params: Promise<{ slug?: string[] }> },
 ) {
-  const pathSuffix = (context.params?.slug || []).join('/');
+  const { slug = [] } = await context.params;
+  const pathSuffix = slug.join('/');
   return proxyToUpstream(req, pathSuffix);
 }
 
 export async function DELETE(
   req: Request,
-  context: { params: { slug: string[] } },
+  context: { params: Promise<{ slug?: string[] }> },
 ) {
-  const pathSuffix = (context.params?.slug || []).join('/');
+  const { slug = [] } = await context.params;
+  const pathSuffix = slug.join('/');
   return proxyToUpstream(req, pathSuffix);
 }

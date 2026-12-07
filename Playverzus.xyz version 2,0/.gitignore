@@ -46,3 +46,8 @@ app.*.map.json
 
 .env
 .playverzus_dev_store.json
+android/key.properties
+*.jks
+*.keystore
+*.p12
+*.pfx

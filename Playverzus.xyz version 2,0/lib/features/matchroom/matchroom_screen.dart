@@ -957,7 +957,7 @@ class _MatchRoomScreenState extends ConsumerState<MatchRoomScreen> {
                     final channel = machine.consoleStreamChannel;
                     if (channel.isEmpty) {
                       ref.read(toastProvider.notifier).show(
-                            'Link your Twitch or YouTube channel in Settings first',
+                            'Link your console channel in Settings first',
                             tone: ToastTone.info,
                           );
                       context.push('/settings');

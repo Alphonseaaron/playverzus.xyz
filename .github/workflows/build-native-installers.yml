@@ -41,7 +41,21 @@ jobs:
 
       - name: Build Android Release APK
         working-directory: ${{ runner.temp }}/pvz_build
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
         run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/release-keystore.jks
+            cat <<EOF > android/key.properties
+          storeFile=release-keystore.jks
+          storePassword=$ANDROID_KEYSTORE_PASS
+          keyAlias=$ANDROID_KEY_ALIAS
+          keyPassword=$ANDROID_KEY_PASS
+          EOF
+          fi
           flutter pub get
           flutter build apk --release
           cp build/app/outputs/flutter-apk/app-release.apk "${GITHUB_WORKSPACE}/playverzus-v2-android.apk"
@@ -71,24 +85,40 @@ jobs:
 
       - name: Build Windows Release Binary
         shell: pwsh
+        env:
+          WINDOWS_CERT_BASE64: ${{ secrets.WINDOWS_CERT_BASE64 }}
+          WINDOWS_CERT_PASS: ${{ secrets.WINDOWS_CERT_PASS }}
         run: |
           Set-Location (Join-Path $env:RUNNER_TEMP "pvz_build")
           flutter pub get
           flutter build windows --release
           $relDir = Join-Path (Get-Location) "build\windows\x64\runner\Release"
+          if ($env:WINDOWS_CERT_BASE64 -and $env:WINDOWS_CERT_PASS) {
+            $pfx = Join-Path $env:RUNNER_TEMP "win_cert.pfx"
+            [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_CERT_BASE64))
+            $signtool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" | Select-Object -Last 1 -ExpandProperty FullName
+            if ($signtool) {
+              & $signtool sign /f $pfx /p $env:WINDOWS_CERT_PASS /tr http://timestamp.digicert.com /td sha256 /fd sha256 "$relDir\playverzus_v2.exe"
+            }
+          }
           Compress-Archive -Path "$relDir\*" -DestinationPath (Join-Path $env:GITHUB_WORKSPACE "playverzus-v2-windows-x64.zip") -Force
 
       - name: Package Windows Setup Installer (.exe)
         shell: pwsh
+        env:
+          WINDOWS_CERT_BASE64: ${{ secrets.WINDOWS_CERT_BASE64 }}
+          WINDOWS_CERT_PASS: ${{ secrets.WINDOWS_CERT_PASS }}
         run: |
           choco install innosetup -y --no-progress | Out-Null
           $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          $pubspec = Get-Content (Join-Path $env:RUNNER_TEMP "pvz_build\pubspec.yaml") -Raw
+          $appVer = if ($pubspec -match '(?m)^version:\s*([^\+\r\n]+)') { $Matches[1].Trim() } else { '2.0.7' }
           $relDir = Join-Path $env:RUNNER_TEMP "pvz_build\build\windows\x64\runner\Release"
           $issPath = Join-Path $env:RUNNER_TEMP "playverzus.iss"
           $iss = @(
             '[Setup]',
             'AppName=playverzus.xyz',
-            'AppVersion=2.0.7',
+            "AppVersion=$appVer",
             'DefaultDirName={localappdata}\Playverzus',
             'DefaultGroupName=playverzus.xyz',
             'PrivilegesRequired=lowest',
@@ -111,6 +141,15 @@ jobs:
           ) -join "`r`n"
           Set-Content -Path $issPath -Value $iss -Encoding ASCII
           & $iscc $issPath
+          if ($env:WINDOWS_CERT_BASE64 -and $env:WINDOWS_CERT_PASS) {
+            $pfx = Join-Path $env:RUNNER_TEMP "win_cert.pfx"
+            if (Test-Path $pfx) {
+              $signtool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" | Select-Object -Last 1 -ExpandProperty FullName
+              if ($signtool) {
+                & $signtool sign /f $pfx /p $env:WINDOWS_CERT_PASS /tr http://timestamp.digicert.com /td sha256 /fd sha256 (Join-Path $env:GITHUB_WORKSPACE "playverzus-v2-windows-setup.exe")
+              }
+            }
+          }
 
       - uses: actions/upload-artifact@v4
         with:
@@ -177,6 +216,17 @@ jobs:
         run: |
           flutter pub get
           flutter build linux --release
+          cp assets/branding/app_icon.png build/linux/x64/release/bundle/playverzus.png
+          cat <<'EOF' > build/linux/x64/release/bundle/playverzus.desktop
+          [Desktop Entry]
+          Name=playverzus.xyz
+          Comment=Competitive Gaming & Tournaments
+          Exec=./playverzus_v2
+          Icon=playverzus
+          Terminal=false
+          Type=Application
+          Categories=Game;
+          EOF
           tar -czf "${GITHUB_WORKSPACE}/playverzus-v2-linux-x64.tar.gz" -C build/linux/x64/release/bundle .
 
       - uses: actions/upload-artifact@v4
@@ -222,15 +272,47 @@ jobs:
     needs: [build_android, build_windows, build_macos, build_linux, build_ios]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+
       - uses: actions/download-artifact@v4
         with:
           path: release_assets
           merge-multiple: true
 
+      - name: Generate Release Manifest
+        run: |
+          APP_VER=$(grep '^version:' "Playverzus.xyz version 2,0/pubspec.yaml" | sed 's/version:\s*//;s/+.*//' | tr -d '\r ')
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          python3 - "$TAG" "$APP_VER" <<'PY'
+          import json, os, sys
+          tag, ver = sys.argv[1], sys.argv[2]
+          assets_dir = 'release_assets'
+          def sz(name):
+              p = os.path.join(assets_dir, name)
+              return os.path.getsize(p) if os.path.exists(p) else 0
+          manifest = {
+              "tag": tag,
+              "version": ver,
+              "baseUrl": "https://github.com/Alphonseaaron/playverzus.xyz/releases/latest/download",
+              "assets": {
+                  "windows": {"file": "playverzus-v2-windows-setup.exe", "bytes": sz("playverzus-v2-windows-setup.exe")},
+                  "windows_zip": {"file": "playverzus-v2-windows-x64.zip", "bytes": sz("playverzus-v2-windows-x64.zip")},
+                  "android": {"file": "playverzus-v2-android.apk", "bytes": sz("playverzus-v2-android.apk")},
+                  "macos": {"file": "playverzus-v2-macos.dmg", "bytes": sz("playverzus-v2-macos.dmg")},
+                  "linux": {"file": "playverzus-v2-linux-x64.tar.gz", "bytes": sz("playverzus-v2-linux-x64.tar.gz")},
+                  "ios_unsigned": {"file": "playverzus-v2-ios-unsigned.ipa", "bytes": sz("playverzus-v2-ios-unsigned.ipa")},
+              },
+          }
+          with open(os.path.join(assets_dir, 'native-manifest.json'), 'w') as f:
+              json.dump(manifest, f, indent=2)
+              f.write('\n')
+          PY
+          echo "APP_VER=$APP_VER" >> "$GITHUB_ENV"
+
       - name: Publish Release Assets
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.inputs.tag || github.ref_name }}
-          name: Playverzus v2.0.7 Native Installers
+          name: Playverzus v${{ env.APP_VER }} Native Installers
           make_latest: true
           files: release_assets/*

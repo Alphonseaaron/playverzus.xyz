@@ -981,7 +981,7 @@ class _Paragraph extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: Text(
+      child: BrandInlineText(
         text,
         style: HigTypography.footnote(color: HigColors.labelSecondary)
             .copyWith(fontSize: 14, height: 1.58),
@@ -1541,7 +1541,7 @@ class _TermsDocument extends StatelessWidget {
           heading: 'Proprietary Match Verification',
           children: const [
             _Paragraph(
-              'To eliminate delayed manual disputes across 21+ PC, console, mobile, and developer Stats API titles, playverzus.xyz uses proprietary automated verification:',
+              'To eliminate delayed manual disputes across 21+ PC, console, mobile, and partner titles, playverzus.xyz uses proprietary automated verification:',
             ),
             _BulletItem(
               lead: 'Zero Video Retention:',
@@ -1551,7 +1551,7 @@ class _TermsDocument extends StatelessWidget {
             _BulletItem(
               lead: 'Proprietary Technology Protections:',
               body:
-                  'All verification engines, integrity checks, and official developer Stats API connectors are confidential proprietary trade secrets of playverzus.xyz.',
+                  'All verification engines, integrity checks, and official game integration connectors are confidential proprietary trade secrets of playverzus.xyz.',
             ),
             _BulletItem(
               lead: 'Fair Display Rules:',
@@ -1691,7 +1691,7 @@ class _TermsDocument extends StatelessWidget {
           heading: 'Match Settlement, Finality & Disputes',
           children: const [
             _Paragraph(
-              'Outcomes certified by dual-player consensus or official Game Developer Stats APIs settle automatically under Consumer Protection Act (2012) fairness standards. Flagged anomalies route automatically to our Review Queue for Human-in-the-Loop adjudication.',
+              'Outcomes confirmed automatically settle immediately under Consumer Protection Act (2012) fairness standards. Contested matches route cleanly to our Player Support Desk for final adjudication.',
             ),
             _Paragraph(
               'Participants have fifteen (15) minutes following match completion to submit an official dispute ticket with accompanying context. Determinations issued by Platform dispute officers are final and binding.',

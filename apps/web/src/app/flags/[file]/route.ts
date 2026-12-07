@@ -5,9 +5,10 @@ const MAX_CACHE = 250;
 
 export async function GET(
   _req: Request,
-  context: { params: { file: string } },
+  context: { params: Promise<{ file: string }> },
 ) {
-  const file = String(context.params?.file || '');
+  const resolved = await context.params;
+  const file = String(resolved?.file || '');
   const match = file.match(/^([a-z]{2})\.png$/i);
   if (!match) {
     return new NextResponse('Not Found', { status: 404 });

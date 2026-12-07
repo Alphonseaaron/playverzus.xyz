@@ -415,9 +415,9 @@ async function proxyAgentsToRender(
 
 export async function GET(
   req: Request,
-  context: { params: { slug?: string[] } },
+  context: { params: Promise<{ slug?: string[] }> },
 ) {
-  const slug = context.params?.slug || [];
+  const { slug = [] } = await context.params;
   const upstream = await proxyAgentsToRender(req, slug);
   if (upstream) {
     const json = await upstream.json().catch(() => ({}));
@@ -462,9 +462,9 @@ export async function GET(
 
 export async function POST(
   req: Request,
-  context: { params: { slug?: string[] } },
+  context: { params: Promise<{ slug?: string[] }> },
 ) {
-  const slug = context.params?.slug || [];
+  const { slug = [] } = await context.params;
   const rawBody = await req.text().catch(() => '');
   const upstream = await proxyAgentsToRender(req, slug, rawBody);
   if (upstream) {

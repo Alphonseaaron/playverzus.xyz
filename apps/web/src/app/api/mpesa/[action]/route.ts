@@ -130,9 +130,10 @@ async function proxyMpesaToRender(
 
 export async function GET(
   req: Request,
-  context: { params: { action: string } },
+  context: { params: Promise<{ action: string }> },
 ) {
-  const action = String(context.params?.action || '');
+  const resolved = await context.params;
+  const action = String(resolved?.action || '');
   const upstream = await proxyMpesaToRender(req, action);
   if (upstream) {
     const json = await upstream.json().catch(() => ({}));
@@ -212,9 +213,10 @@ export async function GET(
 
 export async function POST(
   req: Request,
-  context: { params: { action: string } },
+  context: { params: Promise<{ action: string }> },
 ) {
-  const action = String(context.params?.action || '');
+  const resolved = await context.params;
+  const action = String(resolved?.action || '');
   const rawBody = await req.text().catch(() => '');
   const upstream = await proxyMpesaToRender(req, action, rawBody);
   if (upstream) {

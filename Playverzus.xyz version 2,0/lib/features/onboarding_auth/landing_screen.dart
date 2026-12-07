@@ -951,9 +951,9 @@ class _MoreThanMatchmakingSection extends StatelessWidget {
       _FormatFeatureCard(
         badgeLabel: 'COMPANION & DEVELOPERS',
         badgeTone: HigBadgeTone.indigo,
-        title: 'Verified Cups & Game APIs',
+        title: 'Verified Cups & Blitz',
         description:
-            'Official tournaments and Blitz brackets paired with automated developer Stats APIs.',
+            'Official tournaments and competitive Blitz brackets across PC, console, and mobile.',
         primaryActionLabel: 'DOWNLOAD CLIENT',
         onPrimaryAction: onDownload,
         secondaryActionLabel: 'DEVELOPER API',

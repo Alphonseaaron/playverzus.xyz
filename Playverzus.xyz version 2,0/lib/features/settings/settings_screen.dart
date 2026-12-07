@@ -531,7 +531,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                             );
                                       } else {
                                         ref.read(toastProvider.notifier).show(
-                                              'Up to date · playverzus.xyz v${AppConfig.appVersion}',
+                                              'Up to date · v${AppConfig.appVersion}',
                                               tone: ToastTone.success,
                                             );
                                       }
@@ -576,7 +576,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           groupValue: _streamPlatform,
                           onChanged: (v) => setState(() => _streamPlatform = v),
                           segments: const {
-                            'TWITCH': 'Twitch (PS5 / Xbox)',
+                            'TWITCH': 'PS5 / Xbox (Twitch)',
                             'YOUTUBE': 'YouTube Gaming',
                           },
                         ),
@@ -685,14 +685,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               ? (session.studioName.isNotEmpty
                                   ? session.studioName
                                   : 'Developer Studio Active')
-                              : 'Publish Your Games via Stats APIs',
+                              : 'Publish Your Games',
                           style: HigTypography.title3(),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           session.isDeveloper
-                              ? 'Manage your platform-specific Stats APIs (PC, Console, Mobile, Web) and test live fetches in Developer Studio.'
-                              : 'Building a game? Enable Game Developer Studio on your account to add your titles by connecting your platform Stats APIs.',
+                              ? 'Manage your published titles across PC, Console, Mobile, and Web in Developer Studio.'
+                              : 'Building a game? Enable Game Developer Studio on your account to launch official competitions on our platform.',
                           style: HigTypography.caption(),
                         ),
                         const SizedBox(height: 14),
@@ -747,7 +747,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 ref.read(toastProvider.notifier).show(
                                       'Developer Studio Enabled',
                                       body:
-                                          'You can now add & configure games via platform Stats APIs.',
+                                          'You can now publish and configure your games in Developer Studio.',
                                       tone: ToastTone.success,
                                     );
                                 context.go('/developer');

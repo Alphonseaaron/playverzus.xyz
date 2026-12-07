@@ -9,6 +9,7 @@ import 'package:playverzus_v2/core/config/app_config.dart';
 import 'package:playverzus_v2/core/data/arena_repository.dart';
 import 'package:playverzus_v2/core/engine/live_match_engine.dart';
 import 'package:playverzus_v2/core/network/friendly_errors.dart';
+import 'package:playverzus_v2/core/network/api_client.dart';
 import 'package:playverzus_v2/features/matchroom/matchroom_screen.dart';
 import 'package:playverzus_v2/core/security/anti_fraud_engine.dart';
 import 'package:playverzus_v2/core/storage/app_state.dart';
@@ -558,6 +559,9 @@ void main() {
       'ReplayKit',
       'AltStore',
       'TestFlight',
+      'Stats API',
+      'Human-in-the-Loop',
+      'Review Queue',
     ];
 
     for (final w in <Widget>[
@@ -605,6 +609,20 @@ void main() {
     await tester.pump();
     expect(find.byType(BrandLogo), findsOneWidget);
     expect(find.textContaining('support@playverzus.xyz'), findsOneWidget);
+
+    // LegalScreen paragraphs replace literal playverzus.xyz text with inline BrandLogo
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: MaterialApp(
+          home: Scaffold(body: LegalScreen(docType: LegalDocType.privacy)),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(BrandLogo), findsWidgets);
+
+    // Non-blocking startup warm-up completes safely without throwing in test binding
+    await tester.runAsync(() => ApiClient.warmUp());
   });
 
   testWidgets(

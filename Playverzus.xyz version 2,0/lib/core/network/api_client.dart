@@ -48,12 +48,38 @@ class ApiClient {
 
   static final Dio dio = _createDio();
 
+  static bool _warmedUp = false;
+
+  /// Non-blocking startup wake-up ping so cloud containers spin up before
+  /// the user submits login, cashier, or matchmaking requests.
+  static Future<void> warmUp() async {
+    if (_warmedUp) return;
+    _warmedUp = true;
+    try {
+      await dio.get<dynamic>(
+        '/health',
+        options: Options(receiveTimeout: const Duration(seconds: 45)),
+      );
+    } catch (_) {}
+  }
+
+  static bool _isTransientColdStartError(Object err) {
+    if (err is! DioException) return false;
+    final code = err.response?.statusCode;
+    return err.type == DioExceptionType.connectionTimeout ||
+        err.type == DioExceptionType.receiveTimeout ||
+        err.type == DioExceptionType.connectionError ||
+        code == 502 ||
+        code == 503 ||
+        code == 504;
+  }
+
   static Dio _createDio() {
     final client = Dio(
       BaseOptions(
         baseUrl: AppConfig.apiBaseUrl,
-        connectTimeout: const Duration(seconds: 12),
-        receiveTimeout: const Duration(seconds: 15),
+        connectTimeout: const Duration(seconds: 20),
+        receiveTimeout: const Duration(seconds: 30),
         headers: const {'Content-Type': 'application/json'},
       ),
     );
@@ -171,8 +197,16 @@ class ApiClient {
 
     final future = () async {
       try {
-        final res =
-            await dio.get<dynamic>(path, queryParameters: queryParameters);
+        Response<dynamic> res;
+        try {
+          res = await dio.get<dynamic>(path, queryParameters: queryParameters);
+        } catch (e) {
+          if (_isTransientColdStartError(e)) {
+            res = await dio.get<dynamic>(path, queryParameters: queryParameters);
+          } else {
+            rethrow;
+          }
+        }
         if (ttl > Duration.zero) {
           _getCache[key] = _CacheEntry(res.data, DateTime.now().add(ttl));
         }

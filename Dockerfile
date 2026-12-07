@@ -12,7 +12,6 @@ COPY pnpm-lock.yaml pnpm-workspace.yaml package.json turbo.json ./
 COPY packages ./packages
 COPY apps/api ./apps/api
 COPY apps/web/package.json ./apps/web/package.json
-COPY apps/mobile/package.json ./apps/mobile/package.json
 
 # Install dependencies and build db, core, and API packages
 RUN pnpm install --frozen-lockfile
