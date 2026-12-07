@@ -671,7 +671,7 @@ class _LegalScreenState extends ConsumerState<LegalScreen> {
                     alignment: WrapAlignment.spaceBetween,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Text(
+                      BrandInlineText(
                         'Playverzus Technologies Inc. · playverzus.xyz · Nairobi · Delaware · London',
                         style: HigTypography.caption(
                           color: HigColors.labelTertiary,
@@ -849,7 +849,7 @@ class _LegalHeader extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          Text(
+          BrandInlineText(
             subtitle,
             style: HigTypography.body(color: HigColors.labelSecondary)
                 .copyWith(fontSize: 14.5, height: 1.5),
@@ -949,8 +949,8 @@ class _BulletItem extends StatelessWidget {
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: RichText(
-              text: TextSpan(
+            child: Text.rich(
+              TextSpan(
                 style: HigTypography.footnote(color: HigColors.labelSecondary)
                     .copyWith(fontSize: 14, height: 1.56),
                 children: [
@@ -962,7 +962,7 @@ class _BulletItem extends StatelessWidget {
                         color: HigColors.labelPrimary,
                       ),
                     ),
-                  TextSpan(text: body),
+                  ...BrandInlineText.buildSpans(body, fontSize: 14),
                 ],
               ),
             ),
@@ -1887,7 +1887,7 @@ class _ResponsibleGamingDocument extends StatelessWidget {
             _BulletItem(
               lead: 'Consumer Protection Act (2012):',
               body:
-                  'Automated verification, transparent upfront gateway fee disclosures, and formal 15-minute Human-in-the-Loop dispute resolution satisfy fairness standards.',
+                  'Automated verification, transparent upfront gateway fee disclosures, and formal 15-minute referee dispute resolution satisfy fairness standards.',
               dotColor: HigColors.indigo,
             ),
           ],

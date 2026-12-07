@@ -578,6 +578,17 @@ void main() {
         expect(find.textContaining(term), findsNothing,
             reason: '$w must not display "$term"');
       }
+      if (w is LegalScreen) {
+        final scroll = find.byKey(const ValueKey('legal_doc_scroll'));
+        if (scroll.evaluate().isNotEmpty) {
+          await tester.drag(scroll, const Offset(0, -1400));
+          await tester.pump(const Duration(milliseconds: 50));
+          for (final term in forbiddenTerms) {
+            expect(find.textContaining(term), findsNothing,
+                reason: '$w scrolled content must not display "$term"');
+          }
+        }
+      }
     }
 
     // Verify all DownloadHub platform tabs also keep implementation jargon hidden

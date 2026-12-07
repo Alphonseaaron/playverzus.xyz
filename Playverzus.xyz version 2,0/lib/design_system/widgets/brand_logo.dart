@@ -189,23 +189,19 @@ class BrandInlineText extends StatelessWidget {
     caseSensitive: false,
   );
 
-  @override
-  Widget build(BuildContext context) {
+  /// Splits [text] into plain [TextSpan]s and inline [BrandLogo.full] badges
+  /// wherever standalone `playverzus.xyz` appears.
+  static List<InlineSpan> buildSpans(
+    String text, {
+    required double fontSize,
+    double? logoHeight,
+  }) {
     final matches = _brandTokenRegex.allMatches(text).toList();
     if (matches.isEmpty) {
-      return Text(
-        text,
-        style: style,
-        textAlign: textAlign,
-        maxLines: maxLines,
-        overflow: overflow,
-      );
+      return [TextSpan(text: text)];
     }
 
-    final resolvedStyle = style ?? DefaultTextStyle.of(context).style;
-    final fontSize = resolvedStyle.fontSize ?? 14.0;
     final h = logoHeight ?? (fontSize * 1.18);
-
     final spans = <InlineSpan>[];
     var cursor = 0;
     for (final m in matches) {
@@ -226,6 +222,24 @@ class BrandInlineText extends StatelessWidget {
     if (cursor < text.length) {
       spans.add(TextSpan(text: text.substring(cursor)));
     }
+    return spans;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_brandTokenRegex.hasMatch(text)) {
+      return Text(
+        text,
+        style: style,
+        textAlign: textAlign,
+        maxLines: maxLines,
+        overflow: overflow,
+      );
+    }
+
+    final resolvedStyle = style ?? DefaultTextStyle.of(context).style;
+    final fontSize = resolvedStyle.fontSize ?? 14.0;
+    final spans = buildSpans(text, fontSize: fontSize, logoHeight: logoHeight);
 
     return Text.rich(
       TextSpan(style: resolvedStyle, children: spans),

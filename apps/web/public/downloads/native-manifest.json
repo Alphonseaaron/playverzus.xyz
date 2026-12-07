@@ -5,11 +5,11 @@
   "assets": {
     "windows": {
       "file": "playverzus-v2-windows-setup.exe",
-      "bytes": 21640812
+      "bytes": 21643299
     },
     "windows_zip": {
       "file": "playverzus-v2-windows-x64.zip",
-      "bytes": 24459687
+      "bytes": 24461343
     },
     "android": {
       "file": "playverzus-v2-android.apk",
@@ -17,15 +17,15 @@
     },
     "macos": {
       "file": "playverzus-v2-macos.dmg",
-      "bytes": 34281578
+      "bytes": 34278964
     },
     "linux": {
       "file": "playverzus-v2-linux-x64.tar.gz",
-      "bytes": 28024307
+      "bytes": 28060012
     },
     "ios_unsigned": {
       "file": "playverzus-v2-ios-unsigned.ipa",
-      "bytes": 19621268
+      "bytes": 19627937
     }
   }
 }
