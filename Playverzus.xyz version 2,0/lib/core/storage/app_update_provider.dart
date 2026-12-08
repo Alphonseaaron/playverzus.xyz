@@ -2,6 +2,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../platform_channels/device_bridge.dart';
 import '../../platform_channels/web_bridge.dart';
 import '../config/app_config.dart';
 import '../network/api_client.dart';
@@ -47,6 +49,7 @@ class AppUpdateState {
   final bool swUpdateReady;
   final bool checking;
   final DateTime? lastCheckedAt;
+  final String directUpdateUrl;
 
   const AppUpdateState({
     this.currentVersion = AppConfig.appVersion,
@@ -63,6 +66,7 @@ class AppUpdateState {
     this.swUpdateReady = false,
     this.checking = false,
     this.lastCheckedAt,
+    this.directUpdateUrl = '',
   });
 
   /// True when the player is inside the installed native/standalone app OR
@@ -123,6 +127,7 @@ class AppUpdateState {
     bool? swUpdateReady,
     bool? checking,
     DateTime? lastCheckedAt,
+    String? directUpdateUrl,
   }) {
     return AppUpdateState(
       currentVersion: currentVersion ?? this.currentVersion,
@@ -139,6 +144,7 @@ class AppUpdateState {
       swUpdateReady: swUpdateReady ?? this.swUpdateReady,
       checking: checking ?? this.checking,
       lastCheckedAt: lastCheckedAt ?? this.lastCheckedAt,
+      directUpdateUrl: directUpdateUrl ?? this.directUpdateUrl,
     );
   }
 }
@@ -242,6 +248,8 @@ class AppUpdateNotifier extends StateNotifier<AppUpdateState> {
     var bestBuild = state.latestBuildNumber;
     var minVer = state.minSupportedVersion;
     var notes = state.releaseNotes;
+    final osKey = DeviceBridge.detectVisitorPlatformKey();
+    var directUrl = resolvePlatformDownloadUrl(osKey) ?? '';
 
     // 1. Check backend /api/health version metadata (works for APK, Desktop & Web)
     try {
@@ -294,16 +302,89 @@ class AppUpdateNotifier extends StateNotifier<AppUpdateState> {
       } catch (_) {}
     }
 
+    // 3. Check native-manifest.json on native installs (and resolve exact installer URL)
+    try {
+      final manifestBase = kIsWeb ? Uri.base.origin : AppConfig.webOrigin;
+      final nativeManifestUrl =
+          '$manifestBase/${AppConfig.nativeManifestPath}?_ts=${DateTime.now().millisecondsSinceEpoch}';
+      final res = await ApiClient.dio.getUri<dynamic>(
+        Uri.parse(nativeManifestUrl),
+        options: Options(receiveTimeout: const Duration(seconds: 6)),
+      );
+      final data = res.data;
+      if (data is Map) {
+        final v = (data['version'] ?? '').toString().trim();
+        if (!kIsWeb &&
+            v.isNotEmpty &&
+            isNewerAppVersion(
+              currentVersion: bestVer,
+              currentBuild: bestBuild,
+              remoteVersion: v,
+              remoteBuild: 0,
+            )) {
+          bestVer = v;
+        }
+        final resolved = resolvePlatformDownloadUrl(
+          osKey,
+          manifestBaseUrl: data['baseUrl']?.toString(),
+          manifestAssets: data['assets'] is Map ? data['assets'] as Map : null,
+        );
+        if (resolved != null && resolved.isNotEmpty) {
+          directUrl = resolved;
+        }
+      }
+    } catch (_) {}
+
     state = state.copyWith(
       latestVersion: bestVer,
       latestBuildNumber: bestBuild,
       minSupportedVersion: minVer,
       releaseNotes: notes,
       swUpdateReady: hasPendingWebUpdate(),
+      directUpdateUrl: directUrl,
       checking: false,
       lastCheckedAt: DateTime.now(),
     );
     return state;
+  }
+
+  /// Resolves the canonical native installer URL for [osKey], preferring live
+  /// `native-manifest.json` metadata and falling back to GitHub Releases.
+  static String? resolvePlatformDownloadUrl(
+    String osKey, {
+    String? manifestBaseUrl,
+    Map<dynamic, dynamic>? manifestAssets,
+  }) {
+    final assetLookupKey = osKey == 'ios' ? 'ios_unsigned' : osKey;
+    final entry = manifestAssets?[assetLookupKey];
+    final manifestFile = entry is Map ? entry['file']?.toString().trim() : null;
+    if (manifestBaseUrl != null &&
+        manifestBaseUrl.startsWith('https://') &&
+        manifestFile != null &&
+        manifestFile.isNotEmpty) {
+      return '$manifestBaseUrl/$manifestFile';
+    }
+    final fallbackFile = AppConfig.nativeInstallerAssetByOs[osKey];
+    if (fallbackFile == null || fallbackFile.isEmpty) return null;
+    return '${AppConfig.githubReleasesDownloadBaseUrl}/$fallbackFile';
+  }
+
+  /// Downloads the updated platform installer directly when running as an
+  /// installed native app (preserving existing local config & login state).
+  Future<bool> launchDirectUpdate() async {
+    if (kIsWeb) return false;
+    final url = state.directUpdateUrl.isNotEmpty
+        ? state.directUpdateUrl
+        : resolvePlatformDownloadUrl(DeviceBridge.detectVisitorPlatformKey());
+    if (url == null || url.isEmpty) return false;
+    try {
+      return await launchUrl(
+        Uri.parse(url),
+        mode: LaunchMode.externalApplication,
+      );
+    } catch (_) {
+      return false;
+    }
   }
 }
 

@@ -53,7 +53,17 @@ class AppConfig {
     defaultValue: '',
   );
 
+  static const String webOrigin = 'https://playverzus.xyz';
+
   static const String nativeManifestPath = 'downloads/native-manifest.json';
+
+  static const Map<String, String> nativeInstallerAssetByOs = {
+    'windows': 'playverzus-v2-windows-setup.exe',
+    'android': 'playverzus-v2-android.apk',
+    'macos': 'playverzus-v2-macos.dmg',
+    'linux': 'playverzus-v2-linux-x64.tar.gz',
+    'ios': 'playverzus-v2-ios-unsigned.ipa',
+  };
 
   static const String githubReleasesDownloadBaseUrl =
       'https://github.com/Alphonseaaron/playverzus.xyz/releases/latest/download';

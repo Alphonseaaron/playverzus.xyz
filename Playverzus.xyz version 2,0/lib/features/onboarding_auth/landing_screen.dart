@@ -615,7 +615,7 @@ class _HeroCopyColumn extends StatelessWidget {
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 460),
           child: BrandInlineText(
-            'Players come to playverzus.xyz for competitive gaming at its best. Queue 1v1 duels, Blitz pools, or team rankings with zero ceiling.',
+            'Players come to playverzus.xyz for competitive gaming at its best. Enter 1v1 brackets, 5-player Blitz divisions, or squad rankings with zero ceiling.',
             style: HigTypography.body(color: HigColors.labelSecondary)
                 .copyWith(fontSize: compact ? 14.5 : 15.5, height: 1.5),
           ),
@@ -646,7 +646,7 @@ class _HeroCopyColumn extends StatelessWidget {
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(
-                    'Kenya Phase 1 (M-PESA) · Ready Worldwide',
+                    'Kenya Launch · Compete Worldwide',
                     style: HigTypography.footnote(color: HigColors.labelPrimary)
                         .copyWith(fontWeight: FontWeight.w600),
                   ),
@@ -926,25 +926,25 @@ class _MoreThanMatchmakingSection extends StatelessWidget {
         badgeDot: true,
         title: '1v1 & Squad Matchmaking',
         description:
-            'Solo duels or squad lobbies in ${selectedGame.shortName} with fast automated settlement.',
+            'Head-to-head matches or squad lobbies in ${selectedGame.shortName} with automated score verification and ELO tracking.',
         primaryActionLabel: 'PLAY NOW',
         onPrimaryAction: onPlayNow,
       ),
       _FormatFeatureCard(
-        badgeLabel: '5-PLAYER PODS',
+        badgeLabel: '5-PLAYER BRACKETS',
         badgeTone: HigBadgeTone.copper,
-        title: 'Blitz Instant Pools',
+        title: 'Blitz Division Cups',
         description:
-            'Fill a 5-player sit-and-go bracket for ${selectedGame.shortName} and win 1st & 2nd cash payouts.',
+            'Compete in 5-player skill brackets for ${selectedGame.shortName} with verified 1st & 2nd podium finishes.',
         primaryActionLabel: 'JOIN BLITZ',
         onPrimaryAction: onPlayNow,
       ),
       _FormatFeatureCard(
-        badgeLabel: 'KENYA FIRST · GLOBAL READY',
+        badgeLabel: 'PRACTICE & PRIZES',
         badgeTone: HigBadgeTone.emerald,
-        title: 'M-PESA & Global USDC',
+        title: 'Sponsored & Regional Cups',
         description:
-            'Testing first in Kenya with instant M-PESA STK & withdrawals, ready worldwide via Visa, Apple Pay & USDC.',
+            'Start free with Practice Points, enter regional cups via M-PESA, or join global brackets via Visa, Apple Pay & USDC.',
         primaryActionLabel: 'Create Account',
         onPrimaryAction: onPlayNow,
       ),
@@ -1742,7 +1742,7 @@ class _BiggerThanOneTitleSection extends StatelessWidget {
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 580),
             child: BrandInlineText(
-              'Every game on playverzus.xyz carries its own competitive formats: 1v1 duels, 5-player Blitz pools, and Cups across ${games.length}+ PC, console, and mobile titles — rolling out first in Kenya with M-PESA and ready for the world.',
+              'Every game on playverzus.xyz supports its own competitive formats: 1v1 matches, 5-player Blitz brackets, and Cups across ${games.length}+ PC, console, and mobile titles — launching first in Kenya & East Africa and built for the world.',
               textAlign: TextAlign.center,
               style: HigTypography.footnote(color: HigColors.labelSecondary)
                   .copyWith(fontSize: 14, height: 1.55),
@@ -1966,8 +1966,10 @@ class _LandingFooter extends StatelessWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             CountryFlag(code: 'KE', width: 20, height: 14),
-            BrandLogo.kopokopo(height: 20),
-            BrandLogo.crossmintMark(height: 18),
+            HigBadge(
+              label: 'SKILL ESPORTS ARENA',
+              tone: HigBadgeTone.neutral,
+            ),
           ],
         ),
       ],
@@ -1976,7 +1978,7 @@ class _LandingFooter extends StatelessWidget {
     final platformLinks = _FooterLinkColumn(
       heading: 'Platform',
       items: [
-        _FooterLinkItem('Play 1v1 & Blitz', onPlayNow),
+        _FooterLinkItem('1v1 & Blitz Brackets', onPlayNow),
         _FooterLinkItem('Leaderboards', onSignIn),
         _FooterLinkItem('Download Client', onDownload),
         _FooterLinkItem('Sign In', onSignIn),
@@ -1986,9 +1988,9 @@ class _LandingFooter extends StatelessWidget {
       heading: 'Ecosystem',
       items: [
         _FooterLinkItem('Game Developers', onDeveloper),
-        _FooterLinkItem('Ground Agents', onSignIn),
+        _FooterLinkItem('Tournament Organizers', onSignIn),
         _FooterLinkItem('Fair Play & Rules', onTerms),
-        _FooterLinkItem('Cashier & Payouts', onSignIn),
+        _FooterLinkItem('Tournament Wallet', onSignIn),
       ],
     );
     final legalLinks = _FooterLinkColumn(
@@ -1996,8 +1998,8 @@ class _LandingFooter extends StatelessWidget {
       items: [
         _FooterLinkItem('Privacy Policy', onPrivacy),
         _FooterLinkItem('Terms of Service', onTerms),
-        _FooterLinkItem('Responsible Gaming', onResponsibleGaming),
-        _FooterLinkItem('Compliance & Licensing', onResponsibleGaming),
+        _FooterLinkItem('Player Safety & Fair Play', onResponsibleGaming),
+        _FooterLinkItem('Eligibility & Compliance', onResponsibleGaming),
         _FooterLinkItem('Cookie & Permissions', onCookieSettings),
       ],
     );

@@ -353,7 +353,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                appUpdate.releaseNotes,
+                                '${appUpdate.releaseNotes} Your login, linked accounts & setup stay preserved.',
                                 style: HigTypography.caption(),
                               ),
                             ],
@@ -371,11 +371,16 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                                   : 'Download Update',
                               size: HigButtonSize.small,
                               variant: HigButtonVariant.emerald,
-                              onPressed: () {
+                              onPressed: () async {
                                 if (appUpdate.swUpdateReady &&
                                     isRunningStandaloneApp()) {
                                   applyWebAppUpdate();
-                                } else {
+                                  return;
+                                }
+                                final launched = await ref
+                                    .read(appUpdateProvider.notifier)
+                                    .launchDirectUpdate();
+                                if (!launched && context.mounted) {
                                   context.push('/download');
                                 }
                               },

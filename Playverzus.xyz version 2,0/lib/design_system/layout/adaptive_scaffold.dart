@@ -372,7 +372,8 @@ class _AdaptiveScaffoldState extends ConsumerState<AdaptiveScaffold> {
                             ? 'App Update Ready (v${appUpdate.latestVersion})'
                             : 'Update Available · playverzus.xyz v${appUpdate.latestVersion}',
                         plainTitle: !canInstantReload,
-                        detail: appUpdate.releaseNotes,
+                        detail:
+                            '${appUpdate.releaseNotes} Your login, linked accounts & setup stay preserved.',
                         primaryLabel: canInstantReload
                             ? 'Reload to Update'
                             : 'Download Update',
@@ -381,6 +382,10 @@ class _AdaptiveScaffoldState extends ConsumerState<AdaptiveScaffold> {
                             applyWebAppUpdate();
                             return;
                           }
+                          final launched = await sheetRef
+                              .read(appUpdateProvider.notifier)
+                              .launchDirectUpdate();
+                          if (launched) return;
                           if (ctx.mounted) Navigator.of(ctx).pop();
                           if (rootContext.mounted) {
                             rootContext.go('/download');

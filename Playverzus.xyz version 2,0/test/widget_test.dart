@@ -154,6 +154,10 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('GET STARTED NOW'), findsOneWidget);
+    expect(find.text('Blitz Division Cups'), findsOneWidget);
+    expect(find.text('Blitz Instant Pools'), findsNothing);
+    expect(find.text('Cashier & Payouts'), findsNothing);
+    expect(find.text('Ground Agents'), findsNothing);
   });
 
   test('Game Developer role & platform-aware Stats API model conversion', () {
@@ -928,6 +932,25 @@ void main() {
       latestBuildNumber: 100,
     );
     expect(container.read(appUpdateProvider).hasPendingUpdate, isTrue);
+
+    expect(
+      AppUpdateNotifier.resolvePlatformDownloadUrl('android'),
+      endsWith('/playverzus-v2-android.apk'),
+    );
+    expect(
+      AppUpdateNotifier.resolvePlatformDownloadUrl('windows'),
+      endsWith('/playverzus-v2-windows-setup.exe'),
+    );
+    expect(
+      AppUpdateNotifier.resolvePlatformDownloadUrl(
+        'ios',
+        manifestBaseUrl: 'https://cdn.example.com',
+        manifestAssets: {
+          'ios_unsigned': {'file': 'custom.ipa'}
+        },
+      ),
+      'https://cdn.example.com/custom.ipa',
+    );
   });
 
   testWidgets(

@@ -150,25 +150,22 @@ class _DownloadHubScreenState extends ConsumerState<DownloadHubScreen> {
       ),
     );
 
-    // Tier 1: Same-origin CDN manifest (never hits GitHub's 60 req/hr IP quota)
-    if (kIsWeb) {
-      try {
-        final manifest = await dio.get<Map<String, dynamic>>(
-          AppConfig.nativeManifestPath,
-        );
-        final data = manifest.data;
-        final baseUrl = data?['baseUrl']?.toString();
-        final assets = data?['assets'];
-        final entry = assets is Map ? assets[specKey] : null;
-        final file = entry is Map ? entry['file']?.toString() : null;
-        if (baseUrl != null &&
-            baseUrl.startsWith('https://') &&
-            file != null &&
-            file.isNotEmpty) {
-          return '$baseUrl/$file';
-        }
-      } catch (_) {}
-    }
+    // Tier 1: Same-origin or canonical CDN manifest (never hits GitHub's 60 req/hr IP quota)
+    try {
+      final manifestUrl = kIsWeb
+          ? AppConfig.nativeManifestPath
+          : '${AppConfig.webOrigin}/${AppConfig.nativeManifestPath}';
+      final manifest = await dio.get<Map<String, dynamic>>(manifestUrl);
+      final data = manifest.data;
+      final resolved = AppUpdateNotifier.resolvePlatformDownloadUrl(
+        specKey,
+        manifestBaseUrl: data?['baseUrl']?.toString(),
+        manifestAssets: data?['assets'] is Map ? data!['assets'] as Map : null,
+      );
+      if (resolved != null && resolved.isNotEmpty) {
+        return resolved;
+      }
+    } catch (_) {}
 
     // Tier 2: GitHub Releases API (live dynamic lookup if quota available)
     try {
@@ -189,10 +186,7 @@ class _DownloadHubScreenState extends ConsumerState<DownloadHubScreen> {
     } catch (_) {}
 
     // Tier 3: Un-rate-limited direct GitHub Releases CDN redirect
-    if (assetName.isNotEmpty) {
-      return '${AppConfig.githubReleasesDownloadBaseUrl}/$assetName';
-    }
-    return null;
+    return AppUpdateNotifier.resolvePlatformDownloadUrl(specKey);
   }
 
   Future<void> _launchDownload(_PlatformPackageSpec spec) async {
@@ -421,7 +415,7 @@ class _DownloadHubScreenState extends ConsumerState<DownloadHubScreen> {
                               const SizedBox(width: 10),
                               Expanded(
                                 child: Text(
-                                  'New version v${appUpdate.latestVersion} is ready (your device has v${appUpdate.downloadedAppVersion.isEmpty ? AppConfig.appVersion : appUpdate.downloadedAppVersion}). ${appUpdate.releaseNotes}',
+                                  'New version v${appUpdate.latestVersion} is ready (your device has v${appUpdate.downloadedAppVersion.isEmpty ? AppConfig.appVersion : appUpdate.downloadedAppVersion}). ${appUpdate.releaseNotes} Settings, login & installed games stay preserved.',
                                   style: HigTypography.footnote(
                                     color: HigColors.labelPrimary,
                                   ),

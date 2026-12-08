@@ -470,7 +470,7 @@ const List<OfficialGame> officialGames = [
     uuid: '00000000-0000-0000-0000-000000000020',
     displayName: '8 Ball Pool',
     shortName: '8BP',
-    tagline: 'Instant 1v1 Billiards Cash Matches',
+    tagline: 'Competitive 1v1 Billiards Championships',
     primaryPlatform: 'MOBILE',
     platforms: ['MOBILE', 'ANDROID', 'IOS', 'WEB'],
     gameType: 'BINARY_RESULT',

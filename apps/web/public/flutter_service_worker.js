@@ -67,14 +67,14 @@ const RESOURCES = {"assets/AssetManifest.bin": "76af58883a1b415f74ee6443c6209b96
 "downloads/playverzus-v2-revenue-model.pdf": "bf424bcfec9f066424b00fdf319d2581",
 "favicon.png": "c020eae8ee9b442e587d4c4957598039",
 "flutter.js": "24bc71911b75b5f8135c949e27a2984e",
-"flutter_bootstrap.js": "53bfad5bc22691c803bfd5011ca2a0ce",
+"flutter_bootstrap.js": "ee4f5b022b17a8f829e65e08aadab06e",
 "icons/Icon-192.png": "05a5d95de285c415b1421211179ace6d",
 "icons/Icon-512.png": "6b657576b06d3b09a21efcdccddeb546",
 "icons/Icon-maskable-192.png": "e8042da600fb4ab51350948771e0b983",
 "icons/Icon-maskable-512.png": "98f6cb788f0a7fd33f4d59880d1da132",
 "index.html": "587d6710f37344bec7198dc85bc0ddf1",
 "/": "587d6710f37344bec7198dc85bc0ddf1",
-"main.dart.js": "0322d4a6bfba339fc99d98c9ad22d34b",
+"main.dart.js": "efe3713dfcd5a9bf708773d4ea91360c",
 "manifest.json": "2d0e9fa2297a7540024e81053bbf83ff",
 "version.json": "c90b081b4f0366ca0d89d5642ef73156"};
 // The application shell files that are downloaded before a service worker can
