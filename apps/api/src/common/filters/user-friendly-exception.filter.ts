@@ -97,11 +97,14 @@ export function humanizeApiErrorMessage(raw: unknown, statusCode?: number): stri
     return fallbackMessageForStatus(statusCode);
   }
 
-  // 1. JSON / Request Syntax
+  // 1. JSON / Request Syntax (including Node 22 V8 phrasing)
   if (
     lower.includes('unexpected token') ||
     lower.includes('is not valid json') ||
     lower.includes('unexpected end of json') ||
+    lower.includes('in json at position') ||
+    lower.includes('expected property name') ||
+    lower.includes('unterminated string in json') ||
     lower.includes('syntaxerror')
   ) {
     return 'Some details in that request could not be read. Refresh the page and try again.';
@@ -296,6 +299,12 @@ export class UserFriendlyExceptionFilter implements ExceptionFilter {
       } else if (lower.includes('duplicate key') || lower.includes('23505')) {
         status = HttpStatus.CONFLICT;
         errorLabel = 'Conflict';
+      } else {
+        const httpLike = exception as Error & { status?: number; statusCode?: number };
+        const candidate = httpLike.status ?? httpLike.statusCode;
+        if (typeof candidate === 'number' && candidate >= 400 && candidate < 600) {
+          status = candidate;
+        }
       }
       rawMessage = exception.message;
     }

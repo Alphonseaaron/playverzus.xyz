@@ -56,6 +56,13 @@ describe('UserFriendlyExceptionFilter & Error Humanizer', () => {
       }),
     );
 
+    expect(
+      humanizeApiErrorMessage(
+        "Expected property name or '}' in JSON at position 1 (line 1 column 2)",
+        400,
+      ),
+    ).toBe('Some details in that request could not be read. Refresh the page and try again.');
+
     jsonSpy.mockClear();
     statusSpy.mockClear();
     filter.catch(new Error('duplicate key value violates unique constraint "profiles_username_key"'), mockHost);

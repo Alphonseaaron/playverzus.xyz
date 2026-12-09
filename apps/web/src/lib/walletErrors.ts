@@ -111,6 +111,9 @@ export function toUserFriendlyErrorMessage(
   if (
     lower.includes('unexpected token') ||
     lower.includes('is not valid json') ||
+    lower.includes('in json at position') ||
+    lower.includes('expected property name') ||
+    lower.includes('unterminated string in json') ||
     lower.includes('syntaxerror') ||
     lower.includes('invalid input syntax') ||
     lower.includes('22p02')

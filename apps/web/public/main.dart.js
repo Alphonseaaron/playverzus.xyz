@@ -30157,7 +30157,7 @@ if(c===401||A.d2(s,A.a(["jwt expired","session expired","unauthorized","invalid 
 return u.i}if(c===403||A.d2(s,A.a(["forbidden","do not have permission","row-level security","42501"],r)))return u.y
 if(A.d2(s,A.a(["invalid input syntax","22p02","type uuid","foreign key","23503"],r)))return"That link or item looks incomplete or no longer available. Go back and select it again."
 if(A.d2(s,A.a(["not-null constraint","23502"],r)))return"Some required details were missing. Fill in every required box and try again."
-if(A.d2(s,A.a(["unexpected token","is not valid json","unexpected end of json","syntaxerror","formatexception","invalid regex","pgrst"],r)))return"Some details entered could not be read cleanly. Check for unsupported characters and try again."
+if(A.d2(s,A.a(["unexpected token","is not valid json","unexpected end of json","in json at position","expected property name","unterminated string in json","syntaxerror","formatexception","invalid regex","pgrst"],r)))return"Some details entered could not be read cleanly. Check for unsupported characters and try again."
 if(A.d2(s,A.a(["null check operator","nosuchmethoderror","lateinitializationerror","rangeerror","typeerror","referenceerror","cannot read propert","bad state"],r)))return"Something unexpected interrupted that action. Refresh or go back and try again."
 q=A.b9("^([a-zA-Z0-9_.-]+)\\s+should not be empty",!1,!1,!1).e5(j)
 if(q!=null){r=q.b[1]

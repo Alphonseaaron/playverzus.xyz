@@ -525,6 +525,13 @@ void main() {
     expect(jsonErr.contains('FormatException'), isFalse);
     expect(jsonErr, contains('Check for unsupported characters'));
 
+    final nodeJsonErr = FriendlyError.fromText(
+      "Expected property name or '}' in JSON at position 1 (line 1 column 2)",
+      statusCode: 400,
+    );
+    expect(nodeJsonErr.contains('JSON'), isFalse);
+    expect(nodeJsonErr, contains('unsupported characters'));
+
     final phoneErr = FriendlyError.fromText(
       'Enter a valid Kenyan M-PESA phone number (+2547XXXXXXXX).',
       statusCode: 400,
