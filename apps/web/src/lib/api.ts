@@ -1,4 +1,5 @@
 import { getSupabaseClient } from './supabase';
+import { toUserFriendlyErrorMessage } from './walletErrors';
 
 const ACTIVE_API_URL = 'https://playverzus-api.onrender.com/api';
 
@@ -39,14 +40,19 @@ export async function apiClient<T>(
 
   if (!res.ok) {
     const errorText = await res.text();
-    let errorMessage = `HTTP Error ${res.status}`;
+    let rawMessage = '';
     try {
       const parsed = JSON.parse(errorText);
-      errorMessage = parsed.message || errorMessage;
+      rawMessage = parsed.message || parsed.error || '';
     } catch {
-      // ignore
+      rawMessage = errorText;
     }
-    throw new Error(errorMessage);
+    throw new Error(
+      toUserFriendlyErrorMessage(
+        rawMessage,
+        'Something went wrong on our side. Please wait a moment and try again.',
+      ),
+    );
   }
 
   return res.json() as Promise<T>;

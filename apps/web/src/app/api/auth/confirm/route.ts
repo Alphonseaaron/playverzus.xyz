@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createServiceClient } from '@playverzus/db';
 import { ACTIVE_SUPABASE_URL } from '../../../../lib/supabase';
+import { toUserFriendlyErrorMessage } from '../../../../lib/walletErrors';
 
 const RENDER_API_URL = 'https://playverzus-api.onrender.com/api';
 
@@ -64,7 +65,10 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ ok: true, userId: targetUser.id });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Unexpected confirmation error';
+    const message = toUserFriendlyErrorMessage(
+      err,
+      'We could not confirm your email right now. Try signing in or request a new link.',
+    );
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

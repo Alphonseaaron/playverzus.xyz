@@ -80,3 +80,67 @@ export function toUserFriendlyWalletError(error: unknown): string {
   // 10. Default friendly fallback
   return 'We could not complete your transaction at this time. Please check your details and try again.';
 }
+
+/**
+ * Translates any general web/API/network/syntax exception into a concise
+ * explanation telling the user what went wrong and what to try next.
+ */
+export function toUserFriendlyErrorMessage(
+  error: unknown,
+  fallback = 'Something went wrong on our side. Please wait a moment and try again.',
+): string {
+  if (!error) return fallback;
+  const rawText = Array.isArray(error)
+    ? error.map((e) => String(e ?? '')).filter(Boolean).join('; ')
+    : error instanceof Error
+      ? error.message
+      : String(error);
+  const trimmed = rawText.trim();
+  if (!trimmed) return fallback;
+  const lower = trimmed.toLowerCase();
+
+  if (
+    lower.includes('failed to fetch') ||
+    lower.includes('network') ||
+    lower.includes('econnrefused') ||
+    lower.includes('etimedout') ||
+    lower.includes('timeout')
+  ) {
+    return 'We could not connect right now. Check your internet connection and try again.';
+  }
+  if (
+    lower.includes('unexpected token') ||
+    lower.includes('is not valid json') ||
+    lower.includes('syntaxerror') ||
+    lower.includes('invalid input syntax') ||
+    lower.includes('22p02')
+  ) {
+    return 'Some details in that request could not be read cleanly. Refresh the page and try again.';
+  }
+  if (lower.includes('unauthorized') || lower.includes('jwt') || lower.includes('session expired')) {
+    return 'Your login timed out for security. Please sign in again.';
+  }
+  if (lower.includes('forbidden') || lower.includes('row-level security')) {
+    return 'You do not have permission to do that right now.';
+  }
+  if (lower.includes('duplicate key') || lower.includes('already exists') || lower.includes('already registered')) {
+    return 'An account or entry with those details already exists. Try signing in or using another one.';
+  }
+  if (lower.includes('kopokopo') || lower.includes('kopo kopo') || lower.includes('oauth')) {
+    return 'We could not reach M-PESA right now. Check your Safaricom phone number and try again shortly.';
+  }
+  if (lower.includes('crossmint') || lower.includes('wallets')) {
+    return 'Card and wallet checkout is temporarily unavailable right now. Use Direct USDC on Base or M-PESA instead.';
+  }
+  if (
+    trimmed.startsWith('{') ||
+    trimmed.startsWith('[') ||
+    lower.includes('typeerror') ||
+    lower.includes('referenceerror') ||
+    lower.includes('stack') ||
+    trimmed.length > 240
+  ) {
+    return fallback;
+  }
+  return trimmed;
+}

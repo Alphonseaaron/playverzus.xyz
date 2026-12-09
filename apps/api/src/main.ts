@@ -33,6 +33,7 @@ import { ValidationPipe } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
+import { UserFriendlyExceptionFilter } from './common/filters/user-friendly-exception.filter';
 import { namedLogger } from '@playverzus/core';
 
 const log = namedLogger('NestMain');
@@ -50,6 +51,9 @@ async function bootstrap() {
       crossOriginEmbedderPolicy: false,
     }),
   );
+
+  // Global User-Friendly Exception & Syntax Sanitization
+  app.useGlobalFilters(new UserFriendlyExceptionFilter());
 
   // Global Input Validation & Mass-Assignment / Prototype Pollution Protection
   app.useGlobalPipes(

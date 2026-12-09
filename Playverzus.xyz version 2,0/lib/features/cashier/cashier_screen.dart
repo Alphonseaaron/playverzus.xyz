@@ -477,13 +477,13 @@ class _CashierScreenState extends ConsumerState<CashierScreen> {
         : _walletAddrCtrl.text.trim();
     if (dest.isEmpty || (isMpesa && dest.length < 9)) {
       setState(() => _destErr = isMpesa
-          ? 'Enter your M-PESA phone number (e.g. +254 712 345 678).'
-          : 'Paste your Base / EVM wallet address starting with 0x.');
+          ? 'Enter your Safaricom M-PESA number (for example, 0712 345 678).'
+          : 'Paste the Base wallet address where you want to receive USDC (starts with 0x).');
       return;
     }
     if (!isMpesa && !RegExp(r'^0x[a-fA-F0-9]{40}$').hasMatch(dest)) {
       setState(() => _destErr =
-          'Enter a valid Base / EVM USDC address starting with 0x (42 characters).');
+          'That wallet address looks incomplete. Open your wallet app, copy your full Base address (starts with 0x), and paste it again.');
       return;
     }
 

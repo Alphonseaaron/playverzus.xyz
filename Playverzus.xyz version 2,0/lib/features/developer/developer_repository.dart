@@ -180,7 +180,7 @@ class DeveloperGamesNotifier extends StateNotifier<DeveloperGamesState> {
         extractedStats: const {},
         isJson: false,
         rawPreview: '',
-        error: '$e',
+        error: FriendlyError.humanize(e),
       );
     }
   }

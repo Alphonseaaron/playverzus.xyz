@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createServiceClient } from '@playverzus/db';
 import { ACTIVE_SUPABASE_URL } from '../../../../lib/supabase';
+import { toUserFriendlyErrorMessage } from '../../../../lib/walletErrors';
 
 const RENDER_API_URL = 'https://playverzus-api.onrender.com/api';
 
@@ -124,7 +125,10 @@ export async function POST(request: Request) {
         );
       }
 
-      return NextResponse.json({ error: errMsg || 'Registration failed.' }, { status: 400 });
+      return NextResponse.json(
+        { error: toUserFriendlyErrorMessage(errMsg, 'Could not create your account right now. Check your details and try again.') },
+        { status: 400 },
+      );
     }
 
     const userId = created.user?.id;
@@ -137,7 +141,10 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ ok: true, userId });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Unexpected registration error';
+    const message = toUserFriendlyErrorMessage(
+      err,
+      'We could not complete your sign-up right now. Please try again.',
+    );
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

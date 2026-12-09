@@ -107,7 +107,7 @@ export class MatchController {
     },
   ) {
     if (!body || typeof body.rawText !== 'string' || body.rawText.trim() === '') {
-      throw new BadRequestException('Valid OCR rawText is required');
+      throw new BadRequestException('Enter or capture your final match score before submitting.');
     }
     if (body.rawText.length > 2000) {
       this.securityService?.logEvent({
@@ -117,7 +117,7 @@ export class MatchController {
         matchId: id,
         description: `Blocked oversized OCR rawText payload (${body.rawText.length} chars)`,
       });
-      throw new BadRequestException('OCR payload exceeds maximum allowed size (2000 characters)');
+      throw new BadRequestException('That match score note is too long. Enter only the final scoreline and winner.');
     }
 
     const match = await this.matchService.getMatch(id);
@@ -129,10 +129,10 @@ export class MatchController {
         matchId: id,
         description: `Unauthorized score submission: non-participant user attempted to submit score for match #${id}`,
       });
-      throw new ForbiddenException('Only verified participants in this match can submit score proofs');
+      throw new ForbiddenException('Only players competing in this match can submit score proofs.');
     }
     if (['CANCELLED', 'VOIDED'].includes(match.status)) {
-      throw new BadRequestException(`Cannot submit score to a match with status ${match.status}`);
+      throw new BadRequestException('This match is closed and can no longer accept score updates.');
     }
 
     const clampedConfidence = typeof body.confidence === 'number'
@@ -158,7 +158,7 @@ export class MatchController {
     @Body() payload: any,
   ) {
     if (!payload || typeof payload !== 'object') {
-      throw new BadRequestException('Valid CS2 GSI payload is required');
+      throw new BadRequestException('Live game updates could not be read. Re-check your match integration setup and try again.');
     }
 
     const match = await this.matchService.getMatch(id);
@@ -174,11 +174,11 @@ export class MatchController {
         description: `Rejected unauthorized CS2 GSI telemetry submission: invalid token and non-participant`,
         metadata: { tokenProvided: Boolean(payload.auth?.token) },
       });
-      throw new ForbiddenException('Unauthorized: You must be a match participant or provide a valid match GSI security token');
+      throw new ForbiddenException('Only players competing in this match can send live updates for it.');
     }
 
     if (['SETTLED', 'CANCELLED', 'VOIDED'].includes(match.status)) {
-      throw new BadRequestException(`Cannot submit GSI telemetry to a match with status ${match.status}`);
+      throw new BadRequestException('This match is finished and is no longer recording live updates.');
     }
 
     return this.matchService.handleCs2Gsi(id, user.id, payload);

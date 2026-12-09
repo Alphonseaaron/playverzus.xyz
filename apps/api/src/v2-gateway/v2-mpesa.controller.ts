@@ -280,7 +280,7 @@ export class V2MpesaController {
       throw new BadRequestException('Maximum single M-PESA deposit is KES 250,000.');
     }
     if (!/^\+254\d{9}$/.test(phone)) {
-      throw new BadRequestException('Enter a valid Kenyan M-PESA phone number (+2547XXXXXXXX).');
+      throw new BadRequestException('Enter a valid Safaricom M-PESA number (for example, 0712345678 or +254712345678).');
     }
 
     const cfg = this.getKopoConfig();
@@ -361,7 +361,7 @@ export class V2MpesaController {
       throw new BadRequestException('Maximum single M-PESA withdrawal is KES 70,000 (~538.46 USDC).');
     }
     if (!/^\+254\d{9}$/.test(phone)) {
-      throw new BadRequestException('Enter a valid Kenyan M-PESA phone number (+2547XXXXXXXX).');
+      throw new BadRequestException('Enter a valid Safaricom M-PESA number (for example, 0712345678 or +254712345678).');
     }
 
     const userId = String(body?.userId || '').trim();

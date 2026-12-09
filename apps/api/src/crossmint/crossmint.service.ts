@@ -364,7 +364,7 @@ export class CrossmintService {
       );
       if (prov.isAuthError) {
         throw new ServiceUnavailableException(
-          'Crossmint Wallets permissions (wallets.create, wallets.read, wallets:transactions.read) are not enabled yet on the server API key. Enable Wallets scopes in Crossmint Console or use M-PESA.',
+          'Card and wallet deposit addresses are temporarily unavailable right now. Use M-PESA instead or try again shortly.',
         );
       }
       throw new BadRequestException(
@@ -414,7 +414,7 @@ export class CrossmintService {
         txRes?.status === 403
       ) {
         throw new ServiceUnavailableException(
-          'Crossmint server key needs wallets:transactions.read scope to sync deposits manually.',
+          'Automatic Base USDC balance sync is temporarily paused. Try again shortly or contact support@playverzus.xyz.',
         );
       }
       throw new BadRequestException(
@@ -826,14 +826,14 @@ export class CrossmintService {
       const recipient = (params.destinationAddress || '').trim();
       if (!/^0x[a-fA-F0-9]{40}$/.test(recipient)) {
         throw new BadRequestException(
-          'A valid Base/EVM destination wallet address (0x...) is required for on-chain USDC transfer.',
+          'Enter your 42-character Base wallet address starting with 0x (copy it directly from your wallet app).',
         );
       }
 
       const activeTreasury = await this.ensureTreasuryAddress(true);
       if (!this.serverApiKey || !activeTreasury) {
         throw new ServiceUnavailableException(
-          'Crossmint Treasury Wallet is not configured yet (set CROSSMINT_SERVER_API_KEY with Wallets scopes and CROSSMINT_TREASURY_ADDRESS).',
+          'USDC treasury payouts are temporarily unavailable while the payout wallet reconnects. Try again shortly.',
         );
       }
 

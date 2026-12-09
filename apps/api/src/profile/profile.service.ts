@@ -84,7 +84,7 @@ export class ProfileService {
     const cleanGameId = (gameId || '').trim().toLowerCase();
     const cleanTag = (gamertag || '').trim();
     if (!cleanGameId || !cleanTag) {
-      throw new BadRequestException('Both gameId and gamertag are required');
+      throw new BadRequestException('Choose a game and enter your in-game username first.');
     }
 
     const normTarget = normalizeHandle(cleanTag);

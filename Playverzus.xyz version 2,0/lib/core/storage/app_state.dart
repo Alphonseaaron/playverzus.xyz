@@ -1033,12 +1033,12 @@ class PlayerSessionNotifier extends StateNotifier<PlayerSession> {
               role = (usr?['role'] ?? retry['role'] ?? 'PLAYER').toString();
             }
           } catch (_) {
-            return e.message;
+            return FriendlyError.fromText(e.message, statusCode: e.statusCode);
           }
         } else if (e.statusCode != null &&
             e.statusCode! >= 400 &&
             e.statusCode! < 500) {
-          return e.message;
+          return FriendlyError.fromText(e.message, statusCode: e.statusCode);
         } else {
           final supa = await Supabase.instance.client.auth.signInWithPassword(
             email: targetEmail,
@@ -1052,7 +1052,7 @@ class PlayerSessionNotifier extends StateNotifier<PlayerSession> {
       }
 
       if (userId.isEmpty && (token == null || token.isEmpty)) {
-        return 'Invalid email/username or password.';
+        return 'Your email, username, or password does not match. Double-check your details and try again.';
       }
 
       ApiClient.setAccessToken(token);

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { kvGetJson, kvSetJson } from '@/lib/upstash-kv';
+import { toUserFriendlyErrorMessage } from '@/lib/walletErrors';
 
 const GATEWAY_KV_KEY = 'platform:payment_gateway';
 let cachedOAuthToken: string | null = null;
@@ -202,7 +203,12 @@ export async function GET(
       );
     } catch (e) {
       return NextResponse.json(
-        { message: e instanceof Error ? e.message : 'Status query failed' },
+        {
+          message: toUserFriendlyErrorMessage(
+            e,
+            'We could not verify that M-PESA payment status right now. Try refreshing in a moment.',
+          ),
+        },
         { status: 502 },
       );
     }
@@ -295,7 +301,7 @@ function checkAndRecordDailyWithdrawal(userKey: string, amountKes: number) {
       }
       if (!/^\+254\d{9}$/.test(phone)) {
         return NextResponse.json(
-          { message: 'Enter a valid Kenyan M-PESA phone number (+2547XXXXXXXX).' },
+          { message: 'Enter a valid Safaricom M-PESA number (for example, 0712345678 or +254712345678).' },
           { status: 400 },
         );
       }
@@ -372,7 +378,12 @@ function checkAndRecordDailyWithdrawal(userKey: string, amountKes: number) {
       );
     } catch (e) {
       return NextResponse.json(
-        { message: e instanceof Error ? e.message : 'M-PESA gateway error' },
+        {
+          message: toUserFriendlyErrorMessage(
+            e,
+            'We could not reach M-PESA right now. Check your Safaricom phone number and try again shortly.',
+          ),
+        },
         { status: 502 },
       );
     }
@@ -398,7 +409,7 @@ function checkAndRecordDailyWithdrawal(userKey: string, amountKes: number) {
       }
       if (!/^\+254\d{9}$/.test(phone)) {
         return NextResponse.json(
-          { message: 'Enter a valid Kenyan M-PESA phone number (+2547XXXXXXXX).' },
+          { message: 'Enter a valid Safaricom M-PESA number (for example, 0712345678 or +254712345678).' },
           { status: 400 },
         );
       }
@@ -495,7 +506,12 @@ function checkAndRecordDailyWithdrawal(userKey: string, amountKes: number) {
       );
     } catch (e) {
       return NextResponse.json(
-        { message: e instanceof Error ? e.message : 'M-PESA payout error' },
+        {
+          message: toUserFriendlyErrorMessage(
+            e,
+            'We could not start that M-PESA withdrawal right now. Check your phone number and balance, then try again.',
+          ),
+        },
         { status: 502 },
       );
     }

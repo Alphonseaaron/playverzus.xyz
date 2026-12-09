@@ -506,6 +506,36 @@ void main() {
       'Player not found',
     );
 
+    // Raw SQL, JSON, validation, and Dart runtime syntax never leaks to users
+    final uuidErr = FriendlyError.fromText(
+      'invalid input syntax for type uuid: "not-a-uuid"',
+      statusCode: 500,
+    );
+    expect(uuidErr.contains('uuid'), isFalse);
+    expect(uuidErr.contains('syntax'), isFalse);
+    expect(uuidErr, contains('Go back and select it again'));
+
+    final dtoErr = FriendlyError.fromText('stakeUsd must not be less than 5', statusCode: 400);
+    expect(dtoErr.contains('stakeUsd'), isFalse);
+    expect(dtoErr, 'Enter a match stake of at least 5.');
+
+    final jsonErr = FriendlyError.fromText(
+      'FormatException: Unexpected character (at character 1)',
+    );
+    expect(jsonErr.contains('FormatException'), isFalse);
+    expect(jsonErr, contains('Check for unsupported characters'));
+
+    final phoneErr = FriendlyError.fromText(
+      'Enter a valid Kenyan M-PESA phone number (+2547XXXXXXXX).',
+      statusCode: 400,
+    );
+    expect(phoneErr.contains('XXXX'), isFalse);
+    expect(phoneErr, contains('0712 345 678'));
+
+    final ocrErr = FriendlyError.fromText('Valid OCR rawText is required', statusCode: 400);
+    expect(ocrErr.contains('OCR'), isFalse);
+    expect(ocrErr.contains('rawText'), isFalse);
+
     // 2. AuthScreen highlights exact fields where issues are when submitted empty
     tester.view.physicalSize = const Size(390, 900);
     tester.view.devicePixelRatio = 1.0;
@@ -1131,7 +1161,7 @@ void main() {
         'Crossmint Wallets permissions are not enabled yet on the server API key.',
         statusCode: 503,
       ),
-      contains('Crossmint Wallets permissions'),
+      contains('Card and wallet checkout is temporarily unavailable'),
     );
 
     await tester.pumpWidget(
