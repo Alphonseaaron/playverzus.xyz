@@ -26,6 +26,8 @@ import 'package:playverzus_v2/features/games/installed_games_sheet.dart';
 import 'package:playverzus_v2/features/legal/legal_screen.dart';
 import 'package:playverzus_v2/features/matchroom/pre_match_permissions_sheet.dart';
 import 'package:playverzus_v2/features/onboarding_auth/auth_screen.dart';
+import 'package:playverzus_v2/features/onboarding_auth/onboarding_setup_screen.dart';
+import 'package:playverzus_v2/platform_channels/device_bridge.dart';
 import 'package:playverzus_v2/features/tournaments/tournament_detail_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -1309,6 +1311,157 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
     customContainer.dispose();
+  });
+
+  testWidgets(
+      'First-time Player onboarding enforces non-dismissable Priority Permissions Popup then Device-First Cross-Matched Games page',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    const channel = MethodChannel('xyz.playverzus.v2/device_bridge');
+    var osNotifAllow = false;
+
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+      switch (call.method) {
+        case 'getNotificationPermissionState':
+          return osNotifAllow ? 'granted' : 'denied';
+        case 'requestNotificationPermission':
+          return osNotifAllow;
+        case 'requestCapturePermission':
+          return true;
+        case 'scanInstalledAppsDetailed':
+          return <Map<String, dynamic>>[
+            {
+              'name': 'Counter-Strike 2',
+              'source': 'Steam',
+              'identifier': 'cs2.exe',
+            },
+            {
+              'name': 'Hades II',
+              'source': 'Steam',
+              'identifier': 'hades2.exe',
+            },
+            {
+              'name': 'RocketLeague.exe',
+              'source': 'Epic Games',
+              'identifier': 'RocketLeague.exe',
+            },
+            {
+              'name': 'Spotify',
+              'source': 'Windows Apps',
+              'identifier': 'Spotify.exe',
+            },
+          ];
+        case 'scanInstalledGames':
+          return <String>['cs2', 'rl'];
+        case 'getDeviceFingerprint':
+          return <String, dynamic>{
+            'fingerprint': 'PVZ-WIN-ONBOARDTEST',
+            'deviceModel': 'Windows Gaming PC',
+            'osVersion': 'Windows 11',
+            'hardwareAttested': true,
+          };
+      }
+      return null;
+    });
+    addTearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null);
+    });
+
+    // 1. Cross-matching preserves detected device apps FIRST and returns ONLY Device ∩ Platform IDs
+    final crossMatched = DeviceBridge.crossMatchDeviceApps(
+      const [
+        DetectedDeviceApp(name: 'Counter-Strike 2', source: 'Steam'),
+        DetectedDeviceApp(name: 'Hades II', source: 'Steam'),
+        DetectedDeviceApp(name: 'RocketLeague.exe', source: 'Epic Games'),
+      ],
+      officialGames,
+    );
+    expect(crossMatched.annotatedApps.length, 3);
+    expect(crossMatched.matchedPlatformIds, unorderedEquals(['cs2', 'rl']));
+
+    // 2. First-time sign-in routes Player directly to OnboardingSetupScreen (/onboarding), NOT Dashboard Home
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    await tester.runAsync(() async {
+      await container
+          .read(playerSessionProvider.notifier)
+          .signInSandboxRole(asAdmin: false);
+    });
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const PlayverzusV2App(),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 250));
+
+    expect(find.byType(OnboardingSetupScreen), findsOneWidget);
+    expect(find.byType(DashboardScreen), findsNothing);
+
+    // Phase 1: Non-dismissable Priority Permissions Popup (NO Not Now / Skip / Cancel)
+    expect(find.text('Required Device Access'), findsOneWidget);
+    expect(find.text('Not Now'), findsNothing);
+    expect(find.text('Skip'), findsNothing);
+    expect(find.text('Cancel'), findsNothing);
+    expect(find.text('Verify Access Again'), findsOneWidget);
+
+    // Grant notification permission on OS & verify -> unlocks directly into Phase 2 (Installed Games Scan)
+    osNotifAllow = true;
+    await tester.tap(find.text('Verify Access Again'));
+    await tester.pump(const Duration(milliseconds: 250));
+
+    expect(find.text('Detect & Cross-Match Installed Games'), findsOneWidget);
+    expect(find.text('1. Detected on This Device'), findsOneWidget);
+    expect(find.text('2. Cross-Matched on playverzus.xyz'), findsOneWidget);
+    expect(find.text('Auto-Sync'), findsOneWidget);
+    expect(find.text('4 FOUND'), findsOneWidget);
+    expect(find.text('2 MATCHED'), findsOneWidget);
+
+    // Cross-matched titles appear, while non-installed platform games (e.g. Subway Surfers / 8 Ball Pool) are hidden!
+    expect(find.text('Counter-Strike 2'), findsWidgets);
+    expect(find.text('Rocket League'), findsOneWidget);
+    expect(find.text('Hades II'), findsOneWidget);
+    expect(find.text('Subway Surfers'), findsNothing);
+    expect(find.text('8 Ball Pool'), findsNothing);
+
+    // Toggle Auto-Sync off & back on cleanly
+    await tester.tap(find.byType(CupertinoSwitch).first);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(container.read(machineAuthProvider).autoSyncGamesEnabled, isFalse);
+    await tester.tap(find.byType(CupertinoSwitch).first);
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(container.read(machineAuthProvider).autoSyncGamesEnabled, isTrue);
+
+    // Compact iPhone viewport (375x812) renders onboarding cleanly with zero overflow
+    tester.view.physicalSize = const Size(375, 812);
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(tester.takeException(), isNull);
+    expect(find.text('Enter Arena (2 Synced)'), findsOneWidget);
+
+    // Confirm & Enter Arena -> routes straight into Dashboard Home!
+    final enterBtn = find.text('Enter Arena (2 Synced)');
+    await tester.ensureVisible(enterBtn);
+    await tester.pump();
+    await tester.tap(enterBtn);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(container.read(machineAuthProvider).gamesConfirmed, isTrue);
+    expect(container.read(machineAuthProvider).isFirstTimeOnboardingComplete, isTrue);
+    expect(find.byType(DashboardScreen), findsOneWidget);
+
+    // Drain any 4s FrostedToast timers cleanly
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
   });
 }
 

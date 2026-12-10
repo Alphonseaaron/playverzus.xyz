@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -80,8 +81,10 @@ class _InstalledGamesSetupSheetState
 
   Future<void> _autoScan() async {
     setState(() => _scanning = true);
-    final foundCount =
-        await ref.read(machineAuthProvider.notifier).rescanInstalledGames();
+    final allGames = ref.read(allCatalogGamesProvider);
+    final res = await ref
+        .read(machineAuthProvider.notifier)
+        .syncDeviceGamesWithPlatform(allGames);
     if (!mounted) return;
     final updated = ref.read(machineAuthProvider);
     setState(() {
@@ -89,10 +92,34 @@ class _InstalledGamesSetupSheetState
       _scanning = false;
     });
     ref.read(toastProvider.notifier).show(
-          foundCount > 0
-              ? 'Synced $foundCount installed game(s) from this device'
-              : 'Device scan finished — confirm any remaining titles below',
-          tone: foundCount > 0 ? ToastTone.success : ToastTone.info,
+          res.matchedPlatformGameIds.isNotEmpty
+              ? 'Detected ${res.detectedOnDevice.length} app(s) · ${res.matchedPlatformGameIds.length} matched playverzus.xyz'
+              : 'Device scan finished — ${updated.installedGameIds.length} synced game(s)',
+          tone: res.matchedPlatformGameIds.isNotEmpty
+              ? ToastTone.success
+              : ToastTone.info,
+        );
+  }
+
+  Future<void> _scanFolderOnWeb() async {
+    setState(() => _scanning = true);
+    final allGames = ref.read(allCatalogGamesProvider);
+    final res = await ref
+        .read(machineAuthProvider.notifier)
+        .scanWebGameFolderWithPlatform(allGames);
+    if (!mounted) return;
+    setState(() {
+      _selectedIds.addAll(ref.read(machineAuthProvider).installedGameIds);
+      _scanning = false;
+    });
+    if (res.wasCancelled) return;
+    ref.read(toastProvider.notifier).show(
+          res.matchedPlatformGameIds.isNotEmpty
+              ? 'Scanned ${res.detectedOnDevice.length} items · ${res.matchedPlatformGameIds.length} matched playverzus.xyz'
+              : 'No matching playverzus.xyz games found in that folder yet',
+          tone: res.matchedPlatformGameIds.isNotEmpty
+              ? ToastTone.success
+              : ToastTone.info,
         );
   }
 
@@ -136,10 +163,27 @@ class _InstalledGamesSetupSheetState
     final machine = ref.watch(machineAuthProvider);
     final allGames = ref.watch(allCatalogGamesProvider);
     final handles = ref.watch(gameAccountsProvider);
+    final deviceApps = machine.lastDeviceApps;
 
-    final filtered = allGames.where((g) {
+    final matchedIdSet = {
+      ...deviceApps
+          .map((e) => e.matchedGameId)
+          .whereType<String>()
+          .where((id) => id.isNotEmpty),
+      ..._selectedIds,
+      if (widget.highlightGameId != null) widget.highlightGameId!,
+    };
+
+    // By default show ONLY cross-matched / synced device titles (`Device ∩ Platform`),
+    // never dumping the whole 21-game catalog unless the user explicitly types a search.
+    final searching = _query.trim().isNotEmpty;
+    final sourcePool = searching
+        ? allGames
+        : allGames.where((g) => matchedIdSet.contains(g.id)).toList();
+
+    final filtered = sourcePool.where((g) {
       if (!g.matchesPlatformFilter(_filter)) return false;
-      if (_query.trim().isEmpty) return true;
+      if (!searching) return true;
       final q = _query.trim().toLowerCase();
       return g.displayName.toLowerCase().contains(q) ||
           g.shortName.toLowerCase().contains(q) ||
@@ -244,7 +288,7 @@ class _InstalledGamesSetupSheetState
                 ),
               ),
 
-              // Auto-Sync vs Manual Confirmation Banner
+              // Auto-Sync vs Device Detection Card
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: GlassCard(
@@ -256,38 +300,130 @@ class _InstalledGamesSetupSheetState
                   borderColor: machine.canAutoScanGames
                       ? HigColors.emerald.withValues(alpha: 0.28)
                       : HigColors.indigo.withValues(alpha: 0.28),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Icon(
-                        machine.canAutoScanGames
-                            ? CupertinoIcons.checkmark_shield_fill
-                            : CupertinoIcons.hand_draw_fill,
-                        size: 20,
-                        color: machine.canAutoScanGames
-                            ? HigColors.emerald
-                            : HigColors.indigo,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          machine.canAutoScanGames
-                              ? 'This app can scan your installed games automatically or let you toggle titles manually for Duels & Tournaments.'
-                              : 'Browsers block automatic local app scans for privacy. Confirm the featured games installed on this device or console so Duels & Tournaments launch in one tap.',
-                          style: HigTypography.footnote(
-                            color: HigColors.labelPrimary,
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Icon(
+                            machine.canAutoScanGames
+                                ? CupertinoIcons.checkmark_shield_fill
+                                : CupertinoIcons.hand_draw_fill,
+                            size: 20,
+                            color: machine.canAutoScanGames
+                                ? HigColors.emerald
+                                : HigColors.indigo,
                           ),
-                        ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              machine.canAutoScanGames
+                                  ? 'Detects installed games on ${machine.capabilities.osLabel} first, then cross-matches against playverzus.xyz.'
+                                  : 'Browsers block reading installed apps automatically. Search a title below or install the native app for automatic game scanning.',
+                              style: HigTypography.footnote(
+                                color: HigColors.labelPrimary,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          if (kIsWeb && DeviceBridge.hasWebFolderScanner)
+                            HigButton(
+                              label: 'Scan Folder',
+                              icon: CupertinoIcons.folder_fill,
+                              size: HigButtonSize.small,
+                              variant: HigButtonVariant.emerald,
+                              loading: _scanning,
+                              onPressed: _scanning ? null : _scanFolderOnWeb,
+                            )
+                          else if (machine.canAutoScanGames)
+                            HigButton(
+                              label: 'Auto-Scan',
+                              icon: CupertinoIcons.arrow_2_circlepath,
+                              size: HigButtonSize.small,
+                              variant: HigButtonVariant.emerald,
+                              loading: _scanning,
+                              onPressed: _scanning ? null : _autoScan,
+                            ),
+                        ],
                       ),
-                      if (machine.canAutoScanGames) ...[
-                        const SizedBox(width: 10),
-                        HigButton(
-                          label: 'Auto-Scan',
-                          icon: CupertinoIcons.arrow_2_circlepath,
-                          size: HigButtonSize.small,
-                          variant: HigButtonVariant.emerald,
-                          loading: _scanning,
-                          onPressed: _scanning ? null : _autoScan,
+                      const SizedBox(height: 10),
+                      const Divider(height: 1),
+                      const SizedBox(height: 8),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              deviceApps.isNotEmpty
+                                  ? 'Detected ${deviceApps.length} device app(s) · ${matchedIdSet.length} matched on platform'
+                                  : 'Auto-Sync Installed Games',
+                              style: HigTypography.caption(
+                                color: HigColors.labelSecondary,
+                              ),
+                            ),
+                          ),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'Auto-Sync',
+                                style: HigTypography.caption(
+                                  color: machine.autoSyncGamesEnabled
+                                      ? HigColors.emerald
+                                      : HigColors.labelTertiary,
+                                ).copyWith(fontWeight: FontWeight.w700),
+                              ),
+                              const SizedBox(width: 6),
+                              CupertinoSwitch(
+                                value: machine.autoSyncGamesEnabled,
+                                activeTrackColor: HigColors.emerald,
+                                onChanged: (val) {
+                                  ref
+                                      .read(machineAuthProvider.notifier)
+                                      .setAutoSyncGamesEnabled(val);
+                                  if (val && machine.canAutoScanGames) {
+                                    _autoScan();
+                                  }
+                                },
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                      if (deviceApps.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: deviceApps.take(10).map((app) {
+                            final matched = app.isMatchedOnPlatform;
+                            return Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: matched
+                                    ? HigColors.emerald.withValues(alpha: 0.14)
+                                    : HigColors.surfaceGrouped,
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(
+                                  color: matched
+                                      ? HigColors.emerald.withValues(alpha: 0.45)
+                                      : HigColors.separator,
+                                ),
+                              ),
+                              child: Text(
+                                app.name,
+                                style: HigTypography.caption(
+                                  color: matched
+                                      ? HigColors.emerald
+                                      : HigColors.labelTertiary,
+                                ).copyWith(fontSize: 11),
+                              ),
+                            );
+                          }).toList(),
                         ),
                       ],
                     ],
@@ -324,15 +460,23 @@ class _InstalledGamesSetupSheetState
               const SizedBox(height: 12),
               const Divider(height: 1),
 
-              // Checklist of Featured Titles
+              // Cross-Matched Titles (or Search Matches when typing)
               Expanded(
                 child: filtered.isEmpty
-                    ? const Center(
-                        child: HigEmptyState(
-                          icon: CupertinoIcons.game_controller,
-                          title: 'No matching games',
-                          subtitle:
-                              'Clear your search or switch the platform filter.',
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: HigEmptyState(
+                            icon: CupertinoIcons.game_controller,
+                            title: searching
+                                ? 'No matching platform games'
+                                : 'No cross-matched games yet',
+                            subtitle: searching
+                                ? 'Try another game name or clear your search filter.'
+                                : (machine.canAutoScanGames
+                                    ? 'Tap Auto-Scan or Scan Folder above to detect games on this device first, or search a title to add manually.'
+                                    : 'Type the name of an installed or console game above to confirm it without scrolling the full list.'),
+                          ),
                         ),
                       )
                     : ListView.separated(

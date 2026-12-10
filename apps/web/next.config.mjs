@@ -60,6 +60,7 @@ const nextConfig = {
       '/',
       '/login',
       '/signup',
+      '/onboarding',
       '/dashboard',
       '/challenges',
       '/games',

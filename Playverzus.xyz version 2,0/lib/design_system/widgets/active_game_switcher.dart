@@ -47,20 +47,22 @@ class ActiveGameSwitcherPill extends ConsumerWidget {
             borderRadius: BorderRadius.circular(compact ? 10 : 13),
             border: Border.all(color: HigColors.glassBorder, width: 0.75),
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox(
-                width: compact ? 20 : 24,
-                height: compact ? 26 : 30,
-                child: GamePosterView(
-                  game: activeGame,
-                  borderRadius: compact ? 4 : 6,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  width: compact ? 20 : 24,
+                  height: compact ? 26 : 30,
+                  child: GamePosterView(
+                    game: activeGame,
+                    borderRadius: compact ? 4 : 6,
+                  ),
                 ),
-              ),
-              SizedBox(width: compact ? 6 : 9),
-              Flexible(
-                child: ConstrainedBox(
+                SizedBox(width: compact ? 6 : 9),
+                ConstrainedBox(
                   constraints: BoxConstraints(maxWidth: compact ? 76 : 155),
                   child: compact
                       ? Text(
@@ -94,14 +96,14 @@ class ActiveGameSwitcherPill extends ConsumerWidget {
                           ],
                         ),
                 ),
-              ),
-              SizedBox(width: compact ? 4 : 6),
-              Icon(
-                CupertinoIcons.chevron_up_chevron_down,
-                size: compact ? 11 : 13,
-                color: HigColors.labelSecondary,
-              ),
-            ],
+                SizedBox(width: compact ? 4 : 6),
+                Icon(
+                  CupertinoIcons.chevron_up_chevron_down,
+                  size: compact ? 11 : 13,
+                  color: HigColors.labelSecondary,
+                ),
+              ],
+            ),
           ),
         ),
       ),

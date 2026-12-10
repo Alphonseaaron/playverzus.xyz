@@ -16,6 +16,8 @@
 #include <filesystem>
 #include <fstream>
 #include <set>
+#include <sstream>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -279,6 +281,163 @@ std::vector<std::string> DetectInstalledGamesOnWindows(
   return found;
 }
 
+struct DetailedDetectedApp {
+  std::string name;
+  std::string source;
+  std::string identifier;
+};
+
+std::string ExtractJsonStringField(const std::string& json_text,
+                                   const std::string& key) {
+  std::string needle = "\"" + key + "\"";
+  auto pos = json_text.find(needle);
+  if (pos == std::string::npos) return "";
+  auto colon = json_text.find(':', pos + needle.size());
+  if (colon == std::string::npos) return "";
+  auto q1 = json_text.find('"', colon + 1);
+  if (q1 == std::string::npos) return "";
+  auto q2 = json_text.find('"', q1 + 1);
+  if (q2 == std::string::npos || q2 <= q1 + 1) return "";
+  return json_text.substr(q1 + 1, q2 - q1 - 1);
+}
+
+std::string ExtractAcfValue(const std::string& acf_text,
+                            const std::string& key) {
+  std::string needle = "\"" + key + "\"";
+  std::istringstream iss(acf_text);
+  std::string line;
+  while (std::getline(iss, line)) {
+    std::string lower = ToLowerAscii(line);
+    auto pos = lower.find(needle);
+    if (pos == std::string::npos) continue;
+    auto q1 = line.find('"', pos + needle.size());
+    if (q1 == std::string::npos) continue;
+    auto q2 = line.find('"', q1 + 1);
+    if (q2 == std::string::npos || q2 <= q1 + 1) continue;
+    return line.substr(q1 + 1, q2 - q1 - 1);
+  }
+  return "";
+}
+
+std::vector<DetailedDetectedApp> DetectInstalledAppsDetailedOnWindows() {
+  std::vector<DetailedDetectedApp> items;
+  std::set<std::string> seen;
+
+  auto push_item = [&](const std::string& name, const std::string& source,
+                       const std::string& id = "") {
+    if (name.empty() || items.size() >= 150) return;
+    std::string lower = ToLowerAscii(name);
+    if (lower == "steamworks shared" ||
+        lower == "steam controller configs" ||
+        lower.rfind("steamlinuxruntime", 0) == 0 ||
+        lower == "." || lower == "..") {
+      return;
+    }
+    std::string key = lower + "|" + source;
+    if (seen.insert(key).second) {
+      items.push_back({name, source, id.empty() ? name : id});
+    }
+  };
+
+  auto scan_steam_dir = [&](const std::filesystem::path& steamapps) {
+    std::error_code ec;
+    if (std::filesystem::exists(steamapps, ec) &&
+        std::filesystem::is_directory(steamapps, ec)) {
+      for (const auto& entry : std::filesystem::directory_iterator(steamapps, ec)) {
+        if (ec) break;
+        std::string fname = WideToLowerAscii(entry.path().filename().wstring());
+        if (fname.rfind("appmanifest_", 0) == 0 &&
+            entry.path().extension() == L".acf") {
+          std::ifstream acf(entry.path());
+          std::string txt((std::istreambuf_iterator<char>(acf)),
+                          std::istreambuf_iterator<char>());
+          std::string name = ExtractAcfValue(txt, "name");
+          if (!name.empty()) {
+            push_item(name, "Steam", fname);
+          }
+        }
+      }
+      auto common = steamapps / L"common";
+      if (std::filesystem::exists(common, ec) &&
+          std::filesystem::is_directory(common, ec)) {
+        for (const auto& entry : std::filesystem::directory_iterator(common, ec)) {
+          if (ec) break;
+          if (entry.is_directory(ec)) {
+            std::wstring wname = entry.path().filename().wstring();
+            std::string utf8(wname.begin(), wname.end());
+            push_item(utf8, "Steam");
+          }
+        }
+      }
+    }
+  };
+
+  std::wstring steam_path = ReadRegistryString(
+      HKEY_CURRENT_USER, L"Software\\Valve\\Steam", L"SteamPath");
+  if (steam_path.empty()) {
+    steam_path = ReadRegistryString(
+        HKEY_LOCAL_MACHINE, L"SOFTWARE\\WOW6432Node\\Valve\\Steam",
+        L"InstallPath");
+  }
+  if (!steam_path.empty()) {
+    std::filesystem::path root(steam_path);
+    scan_steam_dir(root / L"steamapps");
+    std::ifstream vdf(root / L"steamapps" / L"libraryfolders.vdf");
+    std::string line;
+    while (std::getline(vdf, line)) {
+      auto pos = line.find("\"path\"");
+      if (pos != std::string::npos) {
+        auto q1 = line.find('"', pos + 6);
+        if (q1 != std::string::npos) {
+          auto q2 = line.find('"', q1 + 1);
+          if (q2 != std::string::npos && q2 > q1 + 1) {
+            std::string lib = line.substr(q1 + 1, q2 - q1 - 1);
+            scan_steam_dir(std::filesystem::path(Utf8ToWide(lib)) / L"steamapps");
+          }
+        }
+      }
+    }
+  }
+
+  std::error_code ec;
+  std::filesystem::path epic_dir(
+      L"C:\\ProgramData\\Epic\\EpicGamesLauncher\\Data\\Manifests");
+  if (std::filesystem::exists(epic_dir, ec)) {
+    for (const auto& entry : std::filesystem::directory_iterator(epic_dir, ec)) {
+      if (ec) break;
+      if (entry.path().extension() == L".item") {
+        std::ifstream item_file(entry.path());
+        std::string txt((std::istreambuf_iterator<char>(item_file)),
+                        std::istreambuf_iterator<char>());
+        std::string disp = ExtractJsonStringField(txt, "DisplayName");
+        if (!disp.empty()) {
+          push_item(disp, "Epic Games");
+        }
+      }
+    }
+  }
+
+  for (const auto& dir_pair : std::vector<std::pair<std::wstring, std::string>>{
+           {L"C:\\Riot Games", "Riot Games"},
+           {L"C:\\Program Files\\EA Games", "EA App"},
+           {L"C:\\Program Files (x86)\\Origin Games", "EA / Origin"},
+       }) {
+    std::filesystem::path p(dir_pair.first);
+    if (std::filesystem::exists(p, ec) && std::filesystem::is_directory(p, ec)) {
+      for (const auto& entry : std::filesystem::directory_iterator(p, ec)) {
+        if (ec) break;
+        if (entry.is_directory(ec)) {
+          std::wstring wname = entry.path().filename().wstring();
+          std::string utf8(wname.begin(), wname.end());
+          push_item(utf8, dir_pair.second);
+        }
+      }
+    }
+  }
+
+  return items;
+}
+
 }  // namespace
 
 WinDeviceBridge::WinDeviceBridge(HWND hwnd, flutter::BinaryMessenger* messenger)
@@ -394,6 +553,22 @@ void WinDeviceBridge::HandleMethodCall(
       list.push_back(flutter::EncodableValue(id));
     }
     result->Success(flutter::EncodableValue(list));
+    return;
+  }
+
+  if (method == "scanInstalledAppsDetailed") {
+    auto detected = DetectInstalledAppsDetailedOnWindows();
+    flutter::EncodableList list;
+    list.reserve(detected.size());
+    for (const auto& item : detected) {
+      flutter::EncodableMap m;
+      m[flutter::EncodableValue("name")] = flutter::EncodableValue(item.name);
+      m[flutter::EncodableValue("source")] = flutter::EncodableValue(item.source);
+      m[flutter::EncodableValue("identifier")] =
+          flutter::EncodableValue(item.identifier);
+      list.push_back(flutter::EncodableValue(std::move(m)));
+    }
+    result->Success(flutter::EncodableValue(std::move(list)));
     return;
   }
 

@@ -16,7 +16,6 @@ import '../../design_system/widgets/hig_primitives.dart';
 import '../../platform_channels/device_bridge.dart';
 import '../../platform_channels/web_bridge.dart';
 import '../games/installed_games_sheet.dart';
-import '../matchroom/pre_match_permissions_sheet.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
@@ -26,7 +25,6 @@ class DashboardScreen extends ConsumerStatefulWidget {
 }
 
 class _DashboardScreenState extends ConsumerState<DashboardScreen> {
-  static String? _promptedNotifsForUserId;
   static String? _announcedUpdateForVersion;
 
   double _selectedStakeUsd = 5.0;
@@ -65,21 +63,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   Future<void> _syncPermissionsAndMaybeAskNative() async {
     if (!mounted) return;
     await ref.read(machineAuthProvider.notifier).syncLivePermissionStates();
-    if (!mounted) return;
-    final session = ref.read(playerSessionProvider);
-    final machine = ref.read(machineAuthProvider);
-    if (!session.isAuthenticated || session.userId.isEmpty) return;
-    if (_promptedNotifsForUserId == session.userId) return;
-    _promptedNotifsForUserId = session.userId;
-
-    // On native mobile/desktop builds, ask OS notification permission directly
-    // once after sign-in if still ungranted. On Web, browsers require a tap
-    // gesture so the slim inline prompt bar asks without blocking home content.
-    if (!machine.capabilities.isWeb && !machine.alertsAuthorized) {
-      await ref
-          .read(machineAuthProvider.notifier)
-          .promptNotificationPermission();
-    }
   }
 
   @override
@@ -233,63 +216,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     );
   }
 
-  Widget _buildNotificationAskBar(
-    BuildContext context,
-    MachineAuthState machine,
-  ) {
-    final blocked = DeviceBridge.getNotificationPermissionState() == 'denied';
-    return _buildResponsiveBannerStrip(
-      accentColor: blocked ? HigColors.amber : HigColors.copper,
-      icon: CupertinoIcons.bell_fill,
-      iconColor: blocked ? HigColors.amber : HigColors.copperBright,
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          BrandInlineText(
-            blocked
-                ? 'Notifications blocked on ${machine.capabilities.osLabel}'
-                : 'Enable playverzus.xyz match alerts',
-            style: HigTypography.headline().copyWith(fontSize: 13.5),
-          ),
-          BrandInlineText(
-            blocked
-                ? 'Allow Notifications for playverzus.xyz in browser settings to receive Ready and payout pings.'
-                : 'Let your device alert you when opponents Ready up or matches settle.',
-            style: HigTypography.caption(),
-          ),
-        ],
-      ),
-      actions: [
-        HigButton(
-          label: blocked ? 'Retry' : 'Allow Alerts',
-          size: HigButtonSize.small,
-          onPressed: () async {
-            final ok = await ref
-                .read(machineAuthProvider.notifier)
-                .promptNotificationPermission();
-            final live = await DeviceBridge.fetchNotificationPermissionState();
-            if (!mounted) return;
-            ref.read(toastProvider.notifier).show(
-                  ok
-                      ? 'Match alerts enabled'
-                      : (live == 'denied'
-                          ? 'Blocked in browser settings — allow notifications and retry'
-                          : 'Notification prompt dismissed — we will ask again when joining a match'),
-                  tone: ok ? ToastTone.success : ToastTone.warning,
-                );
-          },
-        ),
-        HigButton(
-          label: 'Not Now',
-          size: HigButtonSize.small,
-          variant: HigButtonVariant.secondary,
-          onPressed: () =>
-              ref.read(machineAuthProvider.notifier).dismissOnboarding(),
-        ),
-      ],
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final activeGame = ref.watch(activeGameProvider);
@@ -402,15 +328,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   const SizedBox(height: 16),
                 ],
 
-                // 0. CLEAN DEVICE APP BANNER & NATURAL PERMISSION PROMPT (Zero robotic checklists)
+                // 0. CLEAN DEVICE APP BANNER (Permissions are enforced up-front in /onboarding before Home)
                 if (machine.needsAppDownloadPrompt) ...[
                   _buildAppDownloadStrip(context, machine),
-                  const SizedBox(height: 12),
-                ],
-                if (machine.capabilities.isWeb &&
-                    !machine.alertsAuthorized &&
-                    !machine.onboardingDismissed) ...[
-                  _buildNotificationAskBar(context, machine),
                   const SizedBox(height: 16),
                 ],
 
@@ -599,29 +519,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         spacing: 8,
                         runSpacing: 8,
                         children: [
-                          if (!machine.isFullyReady)
-                            HigButton(
-                              label: 'Grant Permissions',
-                              icon: CupertinoIcons.bell,
-                              size: HigButtonSize.small,
-                              onPressed: () async {
-                                final ok = await PreMatchPermissionsDialog
-                                    .ensureAuthorized(
-                                  context,
-                                  ref,
-                                  gameName: activeGame.shortName,
-                                );
-                                if (ok && mounted) {
-                                  ref.read(toastProvider.notifier).show(
-                                        'Device permissions ready',
-                                        tone: ToastTone.success,
-                                      );
-                                }
-                              },
-                            ),
                           HigButton(
                             label:
-                                'Setup / Sync Games (${machine.featuredInstalledGames.length})',
+                                'Sync Installed Games (${machine.featuredInstalledGames.length})',
                             icon: CupertinoIcons.game_controller,
                             size: HigButtonSize.small,
                             variant: machine.needsGameSetup
@@ -632,7 +532,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                           ),
                           if (machine.canAutoScanGames)
                             HigButton(
-                              label: 'Re-Scan Device',
+                              label: 'Sync Now',
                               icon: CupertinoIcons.refresh,
                               size: HigButtonSize.small,
                               variant: HigButtonVariant.secondary,
@@ -642,7 +542,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                                     .rescanInstalledGames();
                                 if (mounted) {
                                   ref.read(toastProvider.notifier).show(
-                                        'Synced $count featured installed game(s)',
+                                        'Synced $count cross-matched installed game(s)',
                                         tone: ToastTone.success,
                                       );
                                 }

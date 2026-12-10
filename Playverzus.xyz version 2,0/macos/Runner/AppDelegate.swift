@@ -161,6 +161,14 @@ final class MacDeviceBridge {
         }
       }
 
+    case "scanInstalledAppsDetailed":
+      captureQueue.async {
+        let items = self.detectInstalledAppsDetailed()
+        DispatchQueue.main.async {
+          result(items)
+        }
+      }
+
     case "launchGame":
       let args = call.arguments as? [String: Any]
       let launchUri = args?["launchUri"] as? String
@@ -347,6 +355,97 @@ final class MacDeviceBridge {
       }
     }
     return found
+  }
+
+  private func detectInstalledAppsDetailed() -> [[String: String]] {
+    let fm = FileManager.default
+    var seen = Set<String>()
+    var items: [[String: String]] = []
+
+    func pushItem(_ rawName: String, source: String, identifier: String = "") {
+      let clean = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
+      let lower = clean.lowercased()
+      guard !clean.isEmpty,
+            !lower.hasPrefix("."),
+            lower != "steamworks shared",
+            lower != "steam controller configs",
+            seen.insert("\(lower)|\(source)").inserted else {
+        return
+      }
+      items.append([
+        "name": clean,
+        "source": source,
+        "identifier": identifier.isEmpty ? clean : identifier,
+      ])
+    }
+
+    let steamAppsDir = fm.homeDirectoryForCurrentUser
+      .appendingPathComponent("Library/Application Support/Steam/steamapps")
+    if let acfs = try? fm.contentsOfDirectory(atPath: steamAppsDir.path) {
+      for f in acfs where f.hasPrefix("appmanifest_") && f.hasSuffix(".acf") {
+        let full = steamAppsDir.appendingPathComponent(f).path
+        if let txt = try? String(contentsOfFile: full, encoding: .utf8),
+           let name = extractAcfField(txt, key: "name") {
+          pushItem(name, source: "Steam", identifier: f)
+        }
+      }
+    }
+    let steamCommon = steamAppsDir.appendingPathComponent("common").path
+    if let steamDirs = try? fm.contentsOfDirectory(atPath: steamCommon) {
+      for dir in steamDirs {
+        pushItem(dir, source: "Steam")
+      }
+    }
+
+    let appDirs = [
+      "/Applications",
+      fm.homeDirectoryForCurrentUser.appendingPathComponent("Applications").path,
+    ]
+    for dir in appDirs {
+      if let entries = try? fm.contentsOfDirectory(atPath: dir) {
+        for entry in entries where entry.hasSuffix(".app") {
+          let stripped = String(entry.dropLast(4))
+          let lower = stripped.lowercased()
+          // Include games & game launchers while keeping OS clutter out
+          let knownGameKeywords = [
+            "steam", "epic", "riot", "league", "valorant", "counter-strike",
+            "dota", "rocket", "fortnite", "apex", "roblox", "chess", "minecraft",
+            "battle.net", "ea app", "origin", "ea sports", "efootball", "tekken",
+            "mortal kombat", "pubg", "call of duty", "marvel", "8 ball", "subway",
+            "game", "play"
+          ]
+          if knownGameKeywords.contains(where: { lower.contains($0) }) {
+            pushItem(stripped, source: "macOS Applications")
+          }
+        }
+      }
+    }
+
+    let bundleNames: [(String, String)] = [
+      ("com.riotgames.LeagueofLegends.GameClient", "League of Legends"),
+      ("com.riotgames.RiotGames.RiotClient", "Riot Client"),
+      ("com.valvesoftware.steam", "Steam"),
+      ("com.roblox.RobloxPlayer", "Roblox"),
+    ]
+    for (bid, title) in bundleNames {
+      if NSWorkspace.shared.urlForApplication(withBundleIdentifier: bid) != nil {
+        pushItem(title, source: "macOS Bundle", identifier: bid)
+      }
+    }
+    return items
+  }
+
+  private func extractAcfField(_ text: String, key: String) -> String? {
+    for line in text.components(separatedBy: .newlines) {
+      let trimmed = line.trimmingCharacters(in: .whitespaces)
+      if trimmed.lowercased().hasPrefix("\"\(key.lowercased())\"") {
+        let parts = trimmed.components(separatedBy: "\"")
+        if parts.count >= 4 {
+          return parts[3]
+        }
+      }
+    }
+    return nil
   }
 
   private func readPlatformUUID() -> String? {

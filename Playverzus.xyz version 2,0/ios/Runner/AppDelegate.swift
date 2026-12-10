@@ -144,6 +144,60 @@ import UserNotifications
                 result(installed)
             }
 
+        case "scanInstalledAppsDetailed":
+            let args = call.arguments as? [String: Any]
+            let targets = (args?["targets"] as? [String: String]) ?? [:]
+            DispatchQueue.main.async {
+                var seen = Set<String>()
+                var items: [[String: String]] = []
+                let schemeLabels: [String: (String, String?)] = [
+                    "com.epicgames.fortnite": ("Fortnite", "fortnite"),
+                    "chess": ("Chess.com", "chess"),
+                    "efootball": ("eFootball Mobile", "efootballm"),
+                    "pubgmobile": ("PUBG Mobile", "pubgm"),
+                    "mobilelegends": ("Mobile Legends: Bang Bang", "mlbb"),
+                    "subwaysurf": ("Subway Surfers", "subway"),
+                    "eightballpool": ("8 Ball Pool", "8ballpool"),
+                    "steam": ("Steam", nil),
+                    "riotclient": ("Riot Mobile / Client", "val"),
+                    "roblox": ("Roblox", nil),
+                ]
+                for (gameId, target) in targets {
+                    guard !target.hasPrefix("http"),
+                          let url = URL(string: target),
+                          UIApplication.shared.canOpenURL(url) else {
+                        continue
+                    }
+                    let schemeKey = (url.scheme ?? target).lowercased()
+                    if seen.insert(schemeKey).inserted {
+                        let meta = schemeLabels[schemeKey]
+                        items.append([
+                            "name": meta?.0 ?? gameId.uppercased(),
+                            "identifier": target,
+                            "source": "iPhone / iPad App",
+                            "matchedGameId": gameId,
+                        ])
+                    }
+                }
+                for (scheme, meta) in schemeLabels {
+                    guard seen.insert(scheme).inserted,
+                          let url = URL(string: "\(scheme)://"),
+                          UIApplication.shared.canOpenURL(url) else {
+                        continue
+                    }
+                    var item: [String: String] = [
+                        "name": meta.0,
+                        "identifier": "\(scheme)://",
+                        "source": "iPhone / iPad App",
+                    ]
+                    if let gid = meta.1 {
+                        item["matchedGameId"] = gid
+                    }
+                    items.append(item)
+                }
+                result(items)
+            }
+
         case "launchGame":
             let args = call.arguments as? [String: Any]
             let launchUri = args?["launchUri"] as? String

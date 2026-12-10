@@ -27,6 +27,7 @@ import '../../features/matchroom/join_room_code_screen.dart';
 import '../../features/matchroom/matchroom_screen.dart';
 import '../../features/onboarding_auth/auth_screen.dart';
 import '../../features/onboarding_auth/landing_screen.dart';
+import '../../features/onboarding_auth/onboarding_setup_screen.dart';
 import '../../features/profile/profile_screen.dart';
 import '../../features/ratings/ratings_screen.dart';
 import '../../features/settings/settings_screen.dart';
@@ -51,6 +52,14 @@ const Set<String> _publicRoutes = {
   '/',
   '/login',
   '/signup',
+  '/download',
+  '/privacy',
+  '/terms',
+  '/responsible-gaming',
+};
+
+const Set<String> _onboardingAllowedRoutes = {
+  '/onboarding',
   '/download',
   '/privacy',
   '/terms',
@@ -155,6 +164,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   ref.listen<PlayerSession>(playerSessionProvider, (_, __) {
     refreshNotifier.trigger();
   });
+  ref.listen<MachineAuthState>(machineAuthProvider, (_, __) {
+    refreshNotifier.trigger();
+  });
   ref.onDispose(refreshNotifier.dispose);
 
   return GoRouter(
@@ -162,6 +174,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     refreshListenable: refreshNotifier,
     redirect: (context, state) {
       final session = ref.read(playerSessionProvider);
+      final machine = ref.read(machineAuthProvider);
       final path = state.uri.path;
 
       // 1. GUEST (UNAUTHENTICATED): Can ONLY visit public routes
@@ -173,7 +186,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       // 2. ADMIN / STAFF ROLE: Granular per-role RBAC — zero Player routes, zero unauthorized desks!
       if (session.isAdmin) {
         final home = defaultAdminRouteForRole(session.role);
-        if (path == '/' || path == '/login' || path == '/signup') {
+        if (path == '/' ||
+            path == '/login' ||
+            path == '/signup' ||
+            path == '/onboarding') {
           return home;
         }
         if (canRoleAccessAdminPath(session.role, path)) {
@@ -184,7 +200,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
       // 3. GAME DEVELOPER: Default home `/developer`, full Developer Studio + Arena catalog access, ZERO Admin routes!
       if (session.isDeveloper) {
-        if (path == '/' || path == '/login' || path == '/signup') {
+        if (path == '/' ||
+            path == '/login' ||
+            path == '/signup' ||
+            path == '/onboarding') {
           return '/developer';
         }
         if (_isAdminOnlyRoute(path)) {
@@ -193,8 +212,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         return null;
       }
 
-      // 4. PLAYER: Strictly isolated to Player workspace — zero Admin routes, zero Developer portal, zero guest landing/auth!
-      if (path == '/' || path == '/login' || path == '/signup') {
+      // 4. PLAYER FIRST-TIME ONBOARDING GATE (Permissions Popup + Installed Games Sync BEFORE Home!)
+      if (!machine.isFirstTimeOnboardingComplete) {
+        if (_onboardingAllowedRoutes.contains(path)) return null;
+        return '/onboarding';
+      }
+
+      // 5. PLAYER: Strictly isolated to Player workspace — zero Admin routes, zero Developer portal, zero guest landing/auth!
+      if (path == '/' ||
+          path == '/login' ||
+          path == '/signup' ||
+          path == '/onboarding') {
         return '/dashboard';
       }
       if (_isAdminOnlyRoute(path) || _isDeveloperOnlyRoute(path)) {
@@ -207,6 +235,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/',
         pageBuilder: (context, state) => _subtlePage(state, const LandingScreen()),
+      ),
+      GoRoute(
+        path: '/onboarding',
+        pageBuilder: (context, state) =>
+            _subtlePage(state, const OnboardingSetupScreen()),
       ),
       GoRoute(
         path: '/login',

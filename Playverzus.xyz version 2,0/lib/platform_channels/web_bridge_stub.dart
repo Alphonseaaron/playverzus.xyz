@@ -31,3 +31,8 @@ bool hasPendingWebUpdate() => false;
 void checkWebServiceWorkerUpdate() {}
 
 void applyWebAppUpdate() {}
+
+bool hasWebDirectoryScanner() => false;
+
+Future<String> pickAndScanWebGameDirectory() async =>
+    '{"ok":false,"reason":"unsupported","items":[]}';

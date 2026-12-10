@@ -45,6 +45,12 @@
         <package android:name="com.kiloo.subwaysurf" />
         <package android:name="com.epicgames.fortnite" />
         <package android:name="com.chess" />
+        <package android:name="com.roblox.client" />
+        <package android:name="com.activision.callofduty.shooter" />
+        <package android:name="com.dts.freefireth" />
+        <package android:name="com.riotgames.league.wildrift" />
+        <package android:name="com.supercell.clashroyale" />
+        <package android:name="com.supercell.brawlstars" />
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>

@@ -8,6 +8,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.media.projection.MediaProjectionManager
 import android.net.Uri
@@ -120,6 +121,65 @@ class MainActivity : FlutterActivity() {
                             }
                         }
                         result.success(installed)
+                    }
+
+                    "scanInstalledAppsDetailed" -> {
+                        val targets = call.argument<Map<String, String>>("targets") ?: emptyMap()
+                        val reverseTargets = mutableMapOf<String, String>()
+                        for ((gid, pkg) in targets) {
+                            reverseTargets[pkg.lowercase()] = gid
+                        }
+                        val pm = packageManager
+                        val seenPkgs = mutableSetOf<String>()
+                        val items = mutableListOf<Map<String, String>>()
+
+                        fun addPackageEntry(pkg: String, appInfo: ApplicationInfo?) {
+                            val key = pkg.lowercase()
+                            if (pkg == packageName || !seenPkgs.add(key)) return
+                            val label = if (appInfo != null) {
+                                pm.getApplicationLabel(appInfo)?.toString()?.trim() ?: pkg
+                            } else {
+                                pkg
+                            }
+                            val entry = mutableMapOf(
+                                "name" to label,
+                                "identifier" to pkg,
+                                "source" to "Android Device",
+                            )
+                            val matchedId = reverseTargets[key]
+                            if (matchedId != null) {
+                                entry["matchedGameId"] = matchedId
+                            }
+                            items.add(entry)
+                        }
+
+                        // 1. Check all declared visible game/app packages via getInstalledApplications
+                        try {
+                            val visibleApps = pm.getInstalledApplications(PackageManager.GET_META_DATA)
+                            for (appInfo in visibleApps) {
+                                val pkg = appInfo.packageName ?: continue
+                                val isTarget = reverseTargets.containsKey(pkg.lowercase())
+                                val isGameCat = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                                    appInfo.category == ApplicationInfo.CATEGORY_GAME
+                                val isUserApp = (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) == 0
+                                if (isTarget || isGameCat || isUserApp) {
+                                    addPackageEntry(pkg, appInfo)
+                                }
+                            }
+                        } catch (_: Exception) {}
+
+                        // 2. Directly probe every platform target packageId in <queries>
+                        for ((_, pkg) in targets) {
+                            if (pkg.isBlank() || seenPkgs.contains(pkg.lowercase())) continue
+                            try {
+                                val info = pm.getApplicationInfo(pkg, 0)
+                                addPackageEntry(pkg, info)
+                            } catch (_: PackageManager.NameNotFoundException) {
+                                // Not installed on device
+                            }
+                        }
+
+                        result.success(items)
                     }
 
                     "launchGame" -> {

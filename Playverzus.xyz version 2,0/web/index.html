@@ -81,6 +81,87 @@
       return !!window.__pvzSwUpdateReady;
     };
     setTimeout(function () { window.__pvzCheckSwUpdate(); }, 1500);
+    window.__pvzHasDirectoryPicker = function () {
+      return typeof window.showDirectoryPicker === 'function';
+    };
+    window.__pvzScanDirectory = async function () {
+      try {
+        if (typeof window.showDirectoryPicker !== 'function') {
+          return JSON.stringify({ ok: false, reason: 'unsupported', items: [] });
+        }
+        var rootHandle = await window.showDirectoryPicker({ mode: 'read' });
+        var items = [];
+        var seen = new Set();
+        async function pushItem(rawName, source) {
+          var clean = String(rawName || '').trim();
+          if (!clean) return;
+          var lower = clean.toLowerCase();
+          if (
+            lower.startsWith('.') ||
+            lower === 'steamworks shared' ||
+            lower === 'steam controller configs' ||
+            lower === 'downloading' ||
+            lower === 'temp' ||
+            lower === 'shadercache' ||
+            lower === 'compatdata'
+          ) {
+            return;
+          }
+          var key = lower + '|' + source;
+          if (!seen.has(key)) {
+            seen.add(key);
+            items.push({ name: clean, source: source });
+          }
+        }
+        for await (var entry of rootHandle.entries()) {
+          if (items.length >= 250) break;
+          var name = entry[0];
+          var handle = entry[1];
+          if (handle.kind === 'directory') {
+            var lowerDir = name.toLowerCase();
+            if (lowerDir === 'steamapps') {
+              try {
+                var common = await handle.getDirectoryHandle('common');
+                for await (var sub of common.entries()) {
+                  if (items.length >= 250) break;
+                  if (sub[1].kind === 'directory') {
+                    await pushItem(sub[0], 'Selected Steam Folder');
+                  }
+                }
+              } catch (_) {}
+            } else if (lowerDir === 'common') {
+              for await (var subCommon of handle.entries()) {
+                if (items.length >= 250) break;
+                if (subCommon[1].kind === 'directory') {
+                  await pushItem(subCommon[0], 'Selected Game Folder');
+                }
+              }
+            } else {
+              await pushItem(
+                name.replace(/\.app$/i, ''),
+                'Selected Folder (' + rootHandle.name + ')'
+              );
+            }
+          } else if (/\.exe$/i.test(name) || /\.url$/i.test(name)) {
+            await pushItem(
+              name.replace(/\.(exe|url)$/i, ''),
+              'Selected Folder (' + rootHandle.name + ')'
+            );
+          }
+        }
+        return JSON.stringify({
+          ok: true,
+          folderName: rootHandle.name || 'Game Folder',
+          items: items
+        });
+      } catch (err) {
+        var msg = String((err && err.name) || err || '');
+        if (msg === 'AbortError') {
+          return JSON.stringify({ ok: false, reason: 'cancelled', items: [] });
+        }
+        return JSON.stringify({ ok: false, reason: 'error', items: [] });
+      }
+    };
   </script>
 </head>
 <body>

@@ -229,6 +229,11 @@ class MachineAuthState {
   final bool captureAuthorized;
   final bool autoEscrowEnabled;
   final List<String> installedGameIds;
+  final List<DetectedDeviceApp> lastDeviceApps;
+  final String lastScanSourceLabel;
+  final bool autoSyncGamesEnabled;
+  final bool permissionsCompleted;
+  final bool unsupportedAlertsAcknowledged;
   final bool gamesConfirmed;
   final bool dismissedDownloadBanner;
   final bool onboardingDismissed;
@@ -249,6 +254,11 @@ class MachineAuthState {
     required this.captureAuthorized,
     required this.autoEscrowEnabled,
     required this.installedGameIds,
+    this.lastDeviceApps = const [],
+    this.lastScanSourceLabel = '',
+    this.autoSyncGamesEnabled = true,
+    this.permissionsCompleted = false,
+    this.unsupportedAlertsAcknowledged = false,
     this.gamesConfirmed = false,
     this.dismissedDownloadBanner = false,
     this.onboardingDismissed = false,
@@ -256,7 +266,8 @@ class MachineAuthState {
     required this.consoleStreamChannel,
   });
 
-  bool get canAutoScanGames => capabilities.supportsNativeGameScan;
+  bool get canAutoScanGames =>
+      capabilities.supportsNativeGameScan || DeviceBridge.hasWebFolderScanner;
 
   bool get isRunningInstalledApp =>
       !capabilities.isWeb || DeviceBridge.isRunningInstalledApp();
@@ -264,13 +275,22 @@ class MachineAuthState {
   bool get needsAppDownloadPrompt =>
       !isRunningInstalledApp && !dismissedDownloadBanner;
 
+  bool get hasNotificationClearance =>
+      alertsAuthorized || (capabilities.isWeb && unsupportedAlertsAcknowledged);
+
+  bool get needsPriorityPermissions =>
+      !permissionsCompleted || !hasNotificationClearance;
+
   bool get needsFirstTimePermissions => !alertsAuthorized || !captureAuthorized;
 
-  bool get needsGameSetup => !gamesConfirmed && installedGameIds.isEmpty;
+  bool get needsGameSetup => !gamesConfirmed;
+
+  bool get isFirstTimeOnboardingComplete =>
+      !needsPriorityPermissions && gamesConfirmed;
 
   int get onboardingStepsDone =>
       (!needsAppDownloadPrompt ? 1 : 0) +
-      (!needsFirstTimePermissions ? 1 : 0) +
+      (!needsPriorityPermissions ? 1 : 0) +
       (!needsGameSetup ? 1 : 0);
 
   bool get needsOnboardingGuide =>
@@ -283,7 +303,7 @@ class MachineAuthState {
       alertsAuthorized &&
       captureAuthorized;
 
-  /// Only returns installed games that belong to the official 21-game catalog.
+  /// Only returns installed games that belong to the official catalog.
   List<OfficialGame> get featuredInstalledGames =>
       officialGames.where((g) => installedGameIds.contains(g.id)).toList();
 
@@ -310,6 +330,11 @@ class MachineAuthState {
     bool? captureAuthorized,
     bool? autoEscrowEnabled,
     List<String>? installedGameIds,
+    List<DetectedDeviceApp>? lastDeviceApps,
+    String? lastScanSourceLabel,
+    bool? autoSyncGamesEnabled,
+    bool? permissionsCompleted,
+    bool? unsupportedAlertsAcknowledged,
     bool? gamesConfirmed,
     bool? dismissedDownloadBanner,
     bool? onboardingDismissed,
@@ -331,6 +356,12 @@ class MachineAuthState {
       captureAuthorized: captureAuthorized ?? this.captureAuthorized,
       autoEscrowEnabled: autoEscrowEnabled ?? this.autoEscrowEnabled,
       installedGameIds: installedGameIds ?? this.installedGameIds,
+      lastDeviceApps: lastDeviceApps ?? this.lastDeviceApps,
+      lastScanSourceLabel: lastScanSourceLabel ?? this.lastScanSourceLabel,
+      autoSyncGamesEnabled: autoSyncGamesEnabled ?? this.autoSyncGamesEnabled,
+      permissionsCompleted: permissionsCompleted ?? this.permissionsCompleted,
+      unsupportedAlertsAcknowledged:
+          unsupportedAlertsAcknowledged ?? this.unsupportedAlertsAcknowledged,
       gamesConfirmed: gamesConfirmed ?? this.gamesConfirmed,
       dismissedDownloadBanner:
           dismissedDownloadBanner ?? this.dismissedDownloadBanner,
@@ -360,6 +391,11 @@ class MachineAuthNotifier extends StateNotifier<MachineAuthState> {
       captureAuthorized: false,
       autoEscrowEnabled: true,
       installedGameIds: const [],
+      lastDeviceApps: const [],
+      lastScanSourceLabel: '',
+      autoSyncGamesEnabled: true,
+      permissionsCompleted: false,
+      unsupportedAlertsAcknowledged: false,
       gamesConfirmed: false,
       dismissedDownloadBanner: false,
       onboardingDismissed: false,
@@ -386,12 +422,18 @@ class MachineAuthNotifier extends StateNotifier<MachineAuthState> {
 
     // 1. Hydrate any prior device settings specifically for THIS userId
     List<String> userPinnedGames = const [];
+    List<DetectedDeviceApp> savedDeviceApps = const [];
+    String savedScanSourceLabel = '';
+    bool savedAutoSyncGames = true;
+    bool savedPermissionsCompleted = false;
+    bool savedUnsupportedAcknowledged = false;
     String savedStreamPlatform = 'TWITCH';
     String savedStreamChannel = '';
     bool savedGamesConfirmed = false;
     bool savedDismissedDownload = false;
     bool savedOnboardingDismissed = false;
     bool savedCaptureAuthorized = false;
+    bool hasExplicitPermissionsKey = false;
     try {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(_storageKeyFor(userId));
@@ -401,6 +443,19 @@ class MachineAuthNotifier extends StateNotifier<MachineAuthState> {
                 ?.map((e) => e.toString())
                 .toList() ??
             const [];
+        savedDeviceApps = (map['lastDeviceApps'] as List<dynamic>?)
+                ?.whereType<Map>()
+                .map((e) => DetectedDeviceApp.fromJson(
+                      Map<String, dynamic>.from(e),
+                    ))
+                .toList() ??
+            const [];
+        savedScanSourceLabel = (map['lastScanSourceLabel'] as String?) ?? '';
+        savedAutoSyncGames = map['autoSyncGamesEnabled'] != false;
+        hasExplicitPermissionsKey = map.containsKey('permissionsCompleted');
+        savedPermissionsCompleted = map['permissionsCompleted'] == true;
+        savedUnsupportedAcknowledged =
+            map['unsupportedAlertsAcknowledged'] == true;
         savedStreamPlatform =
             (map['consoleStreamPlatform'] as String?) ?? 'TWITCH';
         savedStreamChannel =
@@ -416,16 +471,30 @@ class MachineAuthNotifier extends StateNotifier<MachineAuthState> {
     final fp = await DeviceBridge.collectDeviceFingerprint();
     final notifState = await DeviceBridge.fetchNotificationPermissionState();
     final osNotifOk = notifState == 'granted';
+    final effectivePermissionsCompleted = savedPermissionsCompleted ||
+        (!hasExplicitPermissionsKey && osNotifOk && savedGamesConfirmed);
     final runningInstalledApp =
         !state.capabilities.isWeb || DeviceBridge.isRunningInstalledApp();
 
-    // 3. Scan installed games ONLY when running on a native OS that supports it
+    // 3. Scan installed games automatically on native builds when Auto-Sync is enabled
     final officialIds = officialGames.map((g) => g.id).toSet();
-    List<String> verifiedGames = [...userPinnedGames.where(officialIds.contains)];
-    if (!kIsWeb && state.capabilities.supportsNativeGameScan) {
-      final scanned = await DeviceBridge.scanInstalledGames();
-      final validScanned = scanned.where(officialIds.contains).toList();
-      verifiedGames = {...validScanned, ...verifiedGames}.toList();
+    List<String> verifiedGames = [...userPinnedGames];
+    List<DetectedDeviceApp> scannedApps = savedDeviceApps;
+    String scanLabel = savedScanSourceLabel;
+    if (!kIsWeb &&
+        savedAutoSyncGames &&
+        state.capabilities.supportsNativeGameScan) {
+      final scan = await DeviceBridge.scanDeviceAndCrossMatch(officialGames);
+      scannedApps = scan.detectedOnDevice;
+      scanLabel = scan.scanMethodLabel;
+      verifiedGames = {
+        ...scan.matchedPlatformGameIds,
+        ...verifiedGames,
+      }.toList();
+    } else if (verifiedGames.isNotEmpty) {
+      verifiedGames = verifiedGames
+          .where((id) => officialIds.contains(id) || id.isNotEmpty)
+          .toList();
     }
 
     state = state.copyWith(
@@ -440,7 +509,13 @@ class MachineAuthNotifier extends StateNotifier<MachineAuthState> {
           (savedCaptureAuthorized && !DeviceBridge.supportsLiveScreenShare()),
       autoEscrowEnabled: true,
       installedGameIds: verifiedGames,
-      gamesConfirmed: savedGamesConfirmed || verifiedGames.isNotEmpty,
+      lastDeviceApps: scannedApps,
+      lastScanSourceLabel: scanLabel,
+      autoSyncGamesEnabled: savedAutoSyncGames,
+      permissionsCompleted: effectivePermissionsCompleted,
+      unsupportedAlertsAcknowledged:
+          notifState == 'unsupported' && savedUnsupportedAcknowledged,
+      gamesConfirmed: savedGamesConfirmed,
       dismissedDownloadBanner: runningInstalledApp || savedDismissedDownload,
       onboardingDismissed: savedOnboardingDismissed,
       consoleStreamPlatform: savedStreamPlatform,
@@ -453,26 +528,92 @@ class MachineAuthNotifier extends StateNotifier<MachineAuthState> {
     return state;
   }
 
-  /// Re-scans installed games on native Android / Desktop.
-  /// On Web, returns current user-confirmed games honestly without faking OS detection.
-  Future<int> rescanInstalledGames() async {
+  /// Scans installed games on the device FIRST, then cross-matches against [platformGames].
+  Future<DeviceGameScanResult> syncDeviceGamesWithPlatform(
+    List<OfficialGame> platformGames, {
+    bool mergeExisting = true,
+  }) async {
     HapticFeedback.selectionClick();
     if (kIsWeb || !state.capabilities.supportsNativeGameScan) {
-      state = state.copyWith(lastGameScanAt: DateTime.now());
+      // On web, re-evaluate any already-detected folder apps against updated platform catalog
+      final reMatched = state.lastDeviceApps.isNotEmpty
+          ? DeviceBridge.crossMatchDeviceApps(state.lastDeviceApps, platformGames)
+          : null;
+      final mergedIds = reMatched != null
+          ? {
+              if (mergeExisting) ...state.installedGameIds,
+              ...reMatched.matchedPlatformIds,
+            }.toList()
+          : state.installedGameIds;
+      state = state.copyWith(
+        installedGameIds: mergedIds,
+        lastDeviceApps: reMatched?.annotatedApps ?? state.lastDeviceApps,
+        lastGameScanAt: DateTime.now(),
+      );
       await _persist();
-      return state.installedGameIds.length;
+      return DeviceGameScanResult(
+        detectedOnDevice: state.lastDeviceApps,
+        matchedPlatformGameIds: mergedIds,
+        scanMethodLabel: state.lastScanSourceLabel.isNotEmpty
+            ? state.lastScanSourceLabel
+            : (DeviceBridge.hasWebFolderScanner
+                ? 'Browser Game Folder Scan'
+                : 'Browser Session'),
+        supportedOnRuntime: DeviceBridge.hasWebFolderScanner,
+      );
     }
-    final scanned = await DeviceBridge.scanInstalledGames();
-    final officialIds = officialGames.map((g) => g.id).toSet();
-    final matched = scanned.where(officialIds.contains).toList();
-    final merged = {...matched, ...state.installedGameIds}.toList();
+
+    final result = await DeviceBridge.scanDeviceAndCrossMatch(platformGames);
+    final merged = {
+      ...result.matchedPlatformGameIds,
+      if (mergeExisting) ...state.installedGameIds,
+    }.toList();
     state = state.copyWith(
       installedGameIds: merged,
-      gamesConfirmed: matched.isNotEmpty || state.gamesConfirmed,
+      lastDeviceApps: result.detectedOnDevice,
+      lastScanSourceLabel: result.scanMethodLabel,
       lastGameScanAt: DateTime.now(),
     );
     await _persist();
-    return merged.length;
+    return DeviceGameScanResult(
+      detectedOnDevice: result.detectedOnDevice,
+      matchedPlatformGameIds: result.matchedPlatformGameIds,
+      scanMethodLabel: result.scanMethodLabel,
+      supportedOnRuntime: result.supportedOnRuntime,
+    );
+  }
+
+  /// Opens browser Game Folder picker (Chrome/Edge) and cross-matches found folders against [platformGames].
+  Future<DeviceGameScanResult> scanWebGameFolderWithPlatform(
+    List<OfficialGame> platformGames,
+  ) async {
+    HapticFeedback.selectionClick();
+    final result = await DeviceBridge.pickWebFolderAndCrossMatch(platformGames);
+    if (!result.wasCancelled && result.supportedOnRuntime) {
+      final merged = {
+        ...result.matchedPlatformGameIds,
+        ...state.installedGameIds,
+      }.toList();
+      state = state.copyWith(
+        installedGameIds: merged,
+        lastDeviceApps: result.detectedOnDevice,
+        lastScanSourceLabel: result.scanMethodLabel,
+        lastGameScanAt: DateTime.now(),
+      );
+      await _persist();
+    }
+    return result;
+  }
+
+  /// Re-scans installed games on native Android / Desktop.
+  /// On Web, returns current user-confirmed games honestly without faking OS detection.
+  Future<int> rescanInstalledGames({List<OfficialGame>? platformGames}) async {
+    final res = await syncDeviceGamesWithPlatform(
+      platformGames ?? officialGames,
+    );
+    return res.matchedPlatformGameIds.isNotEmpty
+        ? state.installedGameIds.length
+        : state.installedGameIds.length;
   }
 
   Future<void> _persist() async {
@@ -492,6 +633,12 @@ class MachineAuthNotifier extends StateNotifier<MachineAuthState> {
           'captureAuthorized': state.captureAuthorized,
           'autoEscrowEnabled': state.autoEscrowEnabled,
           'installedGameIds': state.installedGameIds,
+          'lastDeviceApps':
+              state.lastDeviceApps.map((e) => e.toJson()).toList(),
+          'lastScanSourceLabel': state.lastScanSourceLabel,
+          'autoSyncGamesEnabled': state.autoSyncGamesEnabled,
+          'permissionsCompleted': state.permissionsCompleted,
+          'unsupportedAlertsAcknowledged': state.unsupportedAlertsAcknowledged,
           'gamesConfirmed': state.gamesConfirmed,
           'dismissedDownloadBanner': state.dismissedDownloadBanner,
           'onboardingDismissed': state.onboardingDismissed,
@@ -512,9 +659,30 @@ class MachineAuthNotifier extends StateNotifier<MachineAuthState> {
     await _persist();
   }
 
-  Future<void> markGamesSetupConfirmed({List<String>? gameIds}) async {
+  Future<void> setAutoSyncGamesEnabled(bool enabled) async {
+    HapticFeedback.selectionClick();
+    state = state.copyWith(autoSyncGamesEnabled: enabled);
+    await _persist();
+  }
+
+  Future<void> completePriorityPermissions({
+    bool unsupportedAcknowledged = false,
+  }) async {
+    state = state.copyWith(
+      permissionsCompleted: true,
+      unsupportedAlertsAcknowledged:
+          unsupportedAcknowledged || state.unsupportedAlertsAcknowledged,
+    );
+    await _persist();
+  }
+
+  Future<void> markGamesSetupConfirmed({
+    List<String>? gameIds,
+    bool? autoSyncEnabled,
+  }) async {
     state = state.copyWith(
       installedGameIds: gameIds ?? state.installedGameIds,
+      autoSyncGamesEnabled: autoSyncEnabled ?? state.autoSyncGamesEnabled,
       gamesConfirmed: true,
     );
     await _persist();
@@ -524,12 +692,18 @@ class MachineAuthNotifier extends StateNotifier<MachineAuthState> {
   Future<void> syncLivePermissionStates() async {
     final notifState = await DeviceBridge.fetchNotificationPermissionState();
     final granted = notifState == 'granted';
+    final resetUnsupported =
+        notifState != 'unsupported' && state.unsupportedAlertsAcknowledged;
     if (granted != state.osNotificationsGranted ||
-        granted != state.alertsAuthorized) {
+        granted != state.alertsAuthorized ||
+        resetUnsupported) {
       state = state.copyWith(
         osNotificationsGranted: granted,
         alertsAuthorized: granted,
+        unsupportedAlertsAcknowledged:
+            resetUnsupported ? false : state.unsupportedAlertsAcknowledged,
       );
+      await _persist();
     }
   }
 
@@ -540,6 +714,7 @@ class MachineAuthNotifier extends StateNotifier<MachineAuthState> {
     state = state.copyWith(
       osNotificationsGranted: granted,
       alertsAuthorized: granted,
+      permissionsCompleted: granted ? true : state.permissionsCompleted,
     );
     await _persist();
     return granted;

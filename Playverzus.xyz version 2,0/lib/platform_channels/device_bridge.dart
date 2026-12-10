@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -62,6 +63,55 @@ class AutoLaunchResult {
     required this.launched,
     required this.channelLabel,
     this.targetUri,
+  });
+}
+
+class DetectedDeviceApp {
+  final String name;
+  final String source;
+  final String identifier;
+  final String? matchedGameId;
+
+  const DetectedDeviceApp({
+    required this.name,
+    required this.source,
+    this.identifier = '',
+    this.matchedGameId,
+  });
+
+  bool get isMatchedOnPlatform =>
+      matchedGameId != null && matchedGameId!.isNotEmpty;
+
+  Map<String, dynamic> toJson() => {
+        'name': name,
+        'source': source,
+        if (identifier.isNotEmpty) 'identifier': identifier,
+        if (matchedGameId != null) 'matchedGameId': matchedGameId,
+      };
+
+  factory DetectedDeviceApp.fromJson(Map<String, dynamic> json) {
+    return DetectedDeviceApp(
+      name: (json['name'] ?? '').toString(),
+      source: (json['source'] ?? 'Device').toString(),
+      identifier: (json['identifier'] ?? '').toString(),
+      matchedGameId: json['matchedGameId']?.toString(),
+    );
+  }
+}
+
+class DeviceGameScanResult {
+  final List<DetectedDeviceApp> detectedOnDevice;
+  final List<String> matchedPlatformGameIds;
+  final String scanMethodLabel;
+  final bool supportedOnRuntime;
+  final bool wasCancelled;
+
+  const DeviceGameScanResult({
+    required this.detectedOnDevice,
+    required this.matchedPlatformGameIds,
+    required this.scanMethodLabel,
+    this.supportedOnRuntime = true,
+    this.wasCancelled = false,
   });
 }
 
@@ -297,27 +347,311 @@ class DeviceBridge {
     }
   }
 
+  static bool get hasWebFolderScanner => kIsWeb && hasWebDirectoryScanner();
+
+  static const Map<String, List<String>> _aliasKeywordsByGameId = {
+    'cs2': ['counter-strike 2', 'counter strike 2', 'counter-strike global offensive', 'cs2'],
+    'eafc': ['ea sports fc 27', 'ea sports fc 26', 'ea sports fc 25', 'ea sports fc 24', 'fc 27', 'fc 26', 'fc 25'],
+    'eafcm': ['fc mobile', 'ea sports fc mobile', 'fifa mobile', 'com.ea.gp.fifamobile'],
+    'rl': ['rocket league', 'rocketleague'],
+    'val': ['valorant'],
+    'dota2': ['dota 2', 'dota2'],
+    'cod': ['call of duty', 'warzone', 'modern warfare'],
+    'fortnite': ['fortnite', 'com.epicgames.fortnite'],
+    'tekken8': ['tekken 8', 'tekken8', 'polaris-win64'],
+    'mk11': ['mortal kombat 11', 'mk11'],
+    'chess': ['chess.com', 'com.chess'],
+    'apex': ['apex legends', 'r5apex'],
+    'marvelrivals': ['marvel rivals', 'marvelrivals'],
+    'lol': ['league of legends', 'leagueoflegends'],
+    'mlbb': ['mobile legends', 'bang bang', 'com.mobile.legends'],
+    'subway': ['subway surfers', 'subwaysurf', 'com.kiloo.subwaysurf'],
+    'pubgm': ['pubg mobile', 'com.tencent.ig'],
+    'pubgpc': ['pubg: battlegrounds', 'pubg battlegrounds', 'playerunknown', 'tslgame'],
+    'efootballm': ['efootball mobile', 'pes mobile', 'jp.konami.pesam'],
+    'efootball': ['efootball'],
+    '8ballpool': ['8 ball pool', 'eightballpool', 'com.miniclip.eightballpool'],
+  };
+
+  static String _normalizeForMatch(String raw) {
+    return raw
+        .toLowerCase()
+        .replaceAll(RegExp(r'\.(exe|app|acf|apk)$'), '')
+        .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
+        .trim();
+  }
+
+  static String? _matchAppToPlatformGame(
+    String rawName,
+    String rawId,
+    String? preMatchedId,
+    List<OfficialGame> platformGames,
+  ) {
+    final validIds = platformGames.map((g) => g.id).toSet();
+    if (preMatchedId != null && validIds.contains(preMatchedId)) {
+      return preMatchedId;
+    }
+
+    final normName = _normalizeForMatch(rawName);
+    final rawLower = rawName.toLowerCase().trim();
+    final idLower = rawId.toLowerCase().trim();
+    final normId = _normalizeForMatch(rawId);
+
+    for (final g in platformGames) {
+      final pkg = g.androidPackageId?.toLowerCase().trim();
+      if (pkg != null && pkg.isNotEmpty && (idLower == pkg || rawLower == pkg)) {
+        return g.id;
+      }
+
+      final proc = g.windowsProcessName?.toLowerCase().trim();
+      if (proc != null && proc.isNotEmpty) {
+        final procStem = proc.replaceAll(RegExp(r'\.exe$'), '');
+        if (rawLower == proc ||
+            rawLower == procStem ||
+            idLower == proc ||
+            normName == _normalizeForMatch(procStem)) {
+          return g.id;
+        }
+      }
+
+      final gDisplay = _normalizeForMatch(g.displayName);
+      final gShort = _normalizeForMatch(g.shortName);
+      if (gDisplay.isNotEmpty &&
+          (normName == gDisplay ||
+              normName.contains(gDisplay) ||
+              (normName.length >= 4 && gDisplay == normName))) {
+        return g.id;
+      }
+      if (gShort.length >= 3 && (normName == gShort || normId == gShort)) {
+        return g.id;
+      }
+
+      // Skip false positive matching "efootball" against "efootball mobile" unless platform matches
+      final aliases = _aliasKeywordsByGameId[g.id];
+      if (aliases != null) {
+        for (final kw in aliases) {
+          if (kw == 'efootball' && normName.contains('mobile')) continue;
+          final kwNorm = _normalizeForMatch(kw);
+          if (rawLower == kw ||
+              idLower == kw ||
+              (kwNorm.isNotEmpty &&
+                  (normName == kwNorm ||
+                      (kwNorm.length >= 5 && normName.contains(kwNorm))))) {
+            return g.id;
+          }
+        }
+      }
+
+      // Check developer launch URIs or package schemes
+      final uri = g.effectiveLaunchUri?.toLowerCase() ?? '';
+      if (idLower.isNotEmpty && uri.contains(idLower)) {
+        return g.id;
+      }
+    }
+    return null;
+  }
+
+  /// Cross-matches an arbitrary list of device-detected games against the platform catalog,
+  /// returning annotated device apps plus the unique matched platform game IDs (`Device ∩ Platform`).
+  static ({
+    List<DetectedDeviceApp> annotatedApps,
+    List<String> matchedPlatformIds,
+  }) crossMatchDeviceApps(
+    List<DetectedDeviceApp> rawApps,
+    List<OfficialGame> platformGames,
+  ) {
+    final annotated = <DetectedDeviceApp>[];
+    final matchedSet = <String>{};
+
+    for (final app in rawApps) {
+      final matchedId = _matchAppToPlatformGame(
+        app.name,
+        app.identifier,
+        app.matchedGameId,
+        platformGames,
+      );
+      if (matchedId != null) {
+        matchedSet.add(matchedId);
+      }
+      annotated.add(
+        DetectedDeviceApp(
+          name: app.name,
+          source: app.source,
+          identifier: app.identifier,
+          matchedGameId: matchedId,
+        ),
+      );
+    }
+
+    // Put cross-matched titles first inside the detected-on-device list
+    annotated.sort((a, b) {
+      final am = a.isMatchedOnPlatform ? 0 : 1;
+      final bm = b.isMatchedOnPlatform ? 0 : 1;
+      if (am != bm) return am.compareTo(bm);
+      return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+    });
+
+    return (
+      annotatedApps: annotated,
+      matchedPlatformIds: matchedSet.toList(),
+    );
+  }
+
+  static Map<String, String> _buildTargetPackageMap(List<OfficialGame> games) {
+    final packageMap = <String, String>{};
+    for (final game in games) {
+      if (!kIsWeb &&
+          defaultTargetPlatform == TargetPlatform.android &&
+          game.androidPackageId != null) {
+        packageMap[game.id] = game.androidPackageId!;
+      } else if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+        final uri = game.effectiveLaunchUri;
+        if (uri != null) {
+          packageMap[game.id] = uri;
+        }
+      } else if (game.windowsProcessName != null) {
+        packageMap[game.id] = game.windowsProcessName!;
+      } else if (game.effectiveLaunchUri != null) {
+        packageMap[game.id] = game.effectiveLaunchUri!;
+      }
+    }
+    return packageMap;
+  }
+
+  /// Scans installed games on the device FIRST, then cross-matches against [platformGames]
+  /// so ONLY games installed on BOTH the device and Playverzus remain in [matchedPlatformGameIds].
+  static Future<DeviceGameScanResult> scanDeviceAndCrossMatch(
+    List<OfficialGame> platformGames,
+  ) async {
+    final caps = detectCapabilities();
+    if (kIsWeb) {
+      return DeviceGameScanResult(
+        detectedOnDevice: const [],
+        matchedPlatformGameIds: const [],
+        scanMethodLabel: hasWebFolderScanner
+            ? 'Browser Game Folder Scan'
+            : 'Browser Session',
+        supportedOnRuntime: hasWebFolderScanner,
+      );
+    }
+
+    final targets = _buildTargetPackageMap(platformGames);
+    final rawApps = <DetectedDeviceApp>[];
+
+    try {
+      final detailed = await _channel.invokeListMethod<dynamic>(
+        'scanInstalledAppsDetailed',
+        {'targets': targets},
+      );
+      if (detailed != null) {
+        for (final entry in detailed) {
+          if (entry is Map) {
+            final name = (entry['name'] ?? '').toString().trim();
+            if (name.isEmpty) continue;
+            rawApps.add(
+              DetectedDeviceApp(
+                name: name,
+                source: (entry['source'] ?? caps.osLabel).toString(),
+                identifier: (entry['identifier'] ?? '').toString(),
+                matchedGameId: entry['matchedGameId']?.toString(),
+              ),
+            );
+          }
+        }
+      }
+    } catch (_) {}
+
+    // Fallback to legacy scanInstalledGames if detailed channel returned nothing
+    if (rawApps.isEmpty) {
+      final legacyIds = await scanInstalledGames();
+      for (final id in legacyIds) {
+        final game = platformGames.cast<OfficialGame?>().firstWhere(
+              (g) => g?.id == id,
+              orElse: () => null,
+            );
+        rawApps.add(
+          DetectedDeviceApp(
+            name: game?.displayName ?? id.toUpperCase(),
+            source: caps.osLabel,
+            identifier: game?.androidPackageId ?? game?.windowsProcessName ?? id,
+            matchedGameId: id,
+          ),
+        );
+      }
+    }
+
+    final matched = crossMatchDeviceApps(rawApps, platformGames);
+    return DeviceGameScanResult(
+      detectedOnDevice: matched.annotatedApps,
+      matchedPlatformGameIds: matched.matchedPlatformIds,
+      scanMethodLabel: '${caps.osLabel} Auto-Scan',
+      supportedOnRuntime: true,
+    );
+  }
+
+  /// Desktop Browser Game Folder Scan (`showDirectoryPicker`) followed by cross-matching
+  /// against [platformGames].
+  static Future<DeviceGameScanResult> pickWebFolderAndCrossMatch(
+    List<OfficialGame> platformGames,
+  ) async {
+    if (!kIsWeb || !hasWebDirectoryScanner()) {
+      return const DeviceGameScanResult(
+        detectedOnDevice: [],
+        matchedPlatformGameIds: [],
+        scanMethodLabel: 'Browser Folder Picker Unavailable',
+        supportedOnRuntime: false,
+      );
+    }
+    try {
+      final rawJson = await pickAndScanWebGameDirectory();
+      final decoded = jsonDecode(rawJson) as Map<String, dynamic>;
+      if (decoded['ok'] != true) {
+        final reason = (decoded['reason'] ?? '').toString();
+        return DeviceGameScanResult(
+          detectedOnDevice: const [],
+          matchedPlatformGameIds: const [],
+          scanMethodLabel: 'Selected Folder Scan',
+          supportedOnRuntime: reason != 'unsupported',
+          wasCancelled: reason == 'cancelled',
+        );
+      }
+
+      final rawItems = (decoded['items'] as List<dynamic>? ?? const []);
+      final rawApps = rawItems
+          .whereType<Map>()
+          .map(
+            (m) => DetectedDeviceApp(
+              name: (m['name'] ?? '').toString(),
+              source: (m['source'] ?? 'Selected Folder').toString(),
+            ),
+          )
+          .where((a) => a.name.trim().isNotEmpty)
+          .toList();
+
+      final matched = crossMatchDeviceApps(rawApps, platformGames);
+      final folderName = (decoded['folderName'] ?? 'Game Folder').toString();
+      return DeviceGameScanResult(
+        detectedOnDevice: matched.annotatedApps,
+        matchedPlatformGameIds: matched.matchedPlatformIds,
+        scanMethodLabel: 'Folder: $folderName',
+        supportedOnRuntime: true,
+      );
+    } catch (_) {
+      return const DeviceGameScanResult(
+        detectedOnDevice: [],
+        matchedPlatformGameIds: [],
+        scanMethodLabel: 'Selected Folder Scan',
+        supportedOnRuntime: true,
+      );
+    }
+  }
+
   /// Queries native OS for installed Playverzus-supported featured games.
   /// Returns matching canonical game IDs (e.g., ['eafcm', 'pubgm', '8ballpool']).
   static Future<List<String>> scanInstalledGames() async {
     if (kIsWeb) return const [];
     try {
-      final packageMap = <String, String>{};
-      for (final game in officialGames) {
-        if (defaultTargetPlatform == TargetPlatform.android &&
-            game.androidPackageId != null) {
-          packageMap[game.id] = game.androidPackageId!;
-        } else if (defaultTargetPlatform == TargetPlatform.iOS) {
-          final uri = game.effectiveLaunchUri;
-          if (uri != null) {
-            packageMap[game.id] = uri;
-          }
-        } else if (game.windowsProcessName != null) {
-          packageMap[game.id] = game.windowsProcessName!;
-        } else if (game.effectiveLaunchUri != null) {
-          packageMap[game.id] = game.effectiveLaunchUri!;
-        }
-      }
+      final packageMap = _buildTargetPackageMap(officialGames);
       final result = await _channel.invokeMethod<List<dynamic>>(
         'scanInstalledGames',
         {'targets': packageMap},

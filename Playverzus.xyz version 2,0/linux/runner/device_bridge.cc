@@ -10,6 +10,7 @@
 #include <cstring>
 #include <fstream>
 #include <set>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -221,6 +222,80 @@ FlValue* DetectInstalledLinuxGames(FlValue* targets) {
   return fl_value_ref(result);
 }
 
+std::string ExtractLinuxAcfField(const std::string& text, const std::string& key) {
+  std::string needle = "\"" + key + "\"";
+  std::istringstream iss(text);
+  std::string line;
+  while (std::getline(iss, line)) {
+    std::string lower = ToLowerAscii(line);
+    auto pos = lower.find(needle);
+    if (pos == std::string::npos) continue;
+    auto q1 = line.find('"', pos + needle.size());
+    if (q1 == std::string::npos) continue;
+    auto q2 = line.find('"', q1 + 1);
+    if (q2 == std::string::npos || q2 <= q1 + 1) continue;
+    return line.substr(q1 + 1, q2 - q1 - 1);
+  }
+  return "";
+}
+
+FlValue* DetectInstalledLinuxAppsDetailed() {
+  g_autoptr(FlValue) result = fl_value_new_list();
+  std::set<std::string> seen;
+
+  auto push_item = [&](const std::string& name, const std::string& source) {
+    if (name.empty()) return;
+    std::string lower = ToLowerAscii(name);
+    if (lower == "steamworks shared" ||
+        lower == "steam controller configs" ||
+        lower.rfind("steamlinuxruntime", 0) == 0 ||
+        lower.rfind("proton", 0) == 0) {
+      return;
+    }
+    if (seen.insert(lower + "|" + source).second) {
+      g_autoptr(FlValue) m = fl_value_new_map();
+      fl_value_set_string_take(m, "name", fl_value_new_string(name.c_str()));
+      fl_value_set_string_take(m, "source", fl_value_new_string(source.c_str()));
+      fl_value_set_string_take(m, "identifier", fl_value_new_string(name.c_str()));
+      fl_value_append(result, m);
+    }
+  };
+
+  const gchar* home = g_get_home_dir();
+  if (home != nullptr) {
+    std::string h(home);
+    const std::vector<std::string> steam_roots = {
+        h + "/.local/share/Steam/steamapps",
+        h + "/.steam/steam/steamapps",
+        h + "/.var/app/com.valvesoftware.Steam/.local/share/Steam/steamapps",
+    };
+    for (const auto& sroot : steam_roots) {
+      GDir* dir = g_dir_open(sroot.c_str(), 0, nullptr);
+      if (dir != nullptr) {
+        const gchar* fname = nullptr;
+        while ((fname = g_dir_read_name(dir)) != nullptr) {
+          std::string fn(fname);
+          if (fn.rfind("appmanifest_", 0) == 0 &&
+              fn.size() > 4 && fn.substr(fn.size() - 4) == ".acf") {
+            std::ifstream acf(sroot + "/" + fn);
+            std::string txt((std::istreambuf_iterator<char>(acf)),
+                            std::istreambuf_iterator<char>());
+            std::string gname = ExtractLinuxAcfField(txt, "name");
+            if (!gname.empty()) push_item(gname, "Steam");
+          }
+        }
+        g_dir_close(dir);
+      }
+      std::set<std::string> folders;
+      CollectDirEntriesLower(sroot + "/common", folders);
+      for (const auto& folder : folders) {
+        push_item(folder, "Steam");
+      }
+    }
+  }
+  return fl_value_ref(result);
+}
+
 void MethodCallHandler(FlMethodChannel* channel,
                        FlMethodCall* method_call,
                        gpointer user_data) {
@@ -279,6 +354,9 @@ void MethodCallHandler(FlMethodChannel* channel,
                            : nullptr;
     g_autoptr(FlValue) found = DetectInstalledLinuxGames(targets);
     response = FL_METHOD_RESPONSE(fl_method_success_response_new(found));
+  } else if (std::strcmp(method, "scanInstalledAppsDetailed") == 0) {
+    g_autoptr(FlValue) items = DetectInstalledLinuxAppsDetailed();
+    response = FL_METHOD_RESPONSE(fl_method_success_response_new(items));
   } else if (std::strcmp(method, "launchGame") == 0) {
     gboolean opened = FALSE;
     if (args != nullptr && fl_value_get_type(args) == FL_VALUE_TYPE_MAP) {

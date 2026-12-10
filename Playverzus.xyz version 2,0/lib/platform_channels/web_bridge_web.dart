@@ -385,3 +385,29 @@ void applyWebAppUpdate() {
     globalContext.callMethod<JSAny?>('__pvzApplySwUpdate'.toJS);
   } catch (_) {}
 }
+
+bool hasWebDirectoryScanner() {
+  try {
+    final res = globalContext
+        .callMethod<JSAny?>('__pvzHasDirectoryPicker'.toJS)
+        ?.dartify();
+    return res == true;
+  } catch (_) {
+    return false;
+  }
+}
+
+Future<String> pickAndScanWebGameDirectory() async {
+  try {
+    final promise = globalContext
+        .callMethod<JSPromise<JSAny?>?>('__pvzScanDirectory'.toJS);
+    if (promise == null) {
+      return '{"ok":false,"reason":"unsupported","items":[]}';
+    }
+    final res = await promise.toDart;
+    return res?.dartify()?.toString() ??
+        '{"ok":false,"reason":"error","items":[]}';
+  } catch (_) {
+    return '{"ok":false,"reason":"error","items":[]}';
+  }
+}
