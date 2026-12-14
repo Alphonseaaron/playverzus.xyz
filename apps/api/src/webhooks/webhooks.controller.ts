@@ -14,11 +14,8 @@ export class WebhooksController {
   }
 
   @Post('mpesa')
-  mpesa(
-    @Body() body: any,
-    @Headers() headers: Record<string, string>,
-  ) {
-    return this.webhooksService.handleMpesa(body, headers);
+  mpesa() {
+    return this.webhooksService.handleMpesa();
   }
 
   @Post('paystack')

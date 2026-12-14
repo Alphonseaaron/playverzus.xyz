@@ -134,11 +134,9 @@ final walletModeProvider =
   return WalletModeNotifier();
 });
 
-/// Admin-Controlled Payment Gateway Switch: Kopo Kopo (M-PESA / KES) <-> Crossmint (USD / USDC)
-/// Synchronized with both local SharedPreferences AND the live backend `/api/mpesa/gateway` endpoint
-/// so flipping the switch in Admin Treasury immediately updates the active payment rail platform-wide.
+/// Global Payment Gateway State: Crossmint (Base USDC — No-KYB Global Rail).
 class PaymentGatewayNotifier extends StateNotifier<PaymentGatewayMode> {
-  PaymentGatewayNotifier() : super(PaymentGatewayMode.kopokopo) {
+  PaymentGatewayNotifier() : super(PaymentGatewayMode.crossmint) {
     _hydrate();
   }
 
@@ -147,38 +145,17 @@ class PaymentGatewayNotifier extends StateNotifier<PaymentGatewayMode> {
   Future<void> _hydrate() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_key);
-      if (raw == 'crossmint') {
-        state = PaymentGatewayMode.crossmint;
-      } else if (raw == 'kopokopo') {
-        state = PaymentGatewayMode.kopokopo;
-      }
+      await prefs.setString(_key, 'crossmint');
     } catch (_) {}
 
-    // Also pull the canonical server-side active payment rail
     await syncFromServer();
   }
 
   Future<Map<String, dynamic>?> syncFromServer({bool verifyOAuth = false}) async {
     try {
-      final path = verifyOAuth ? '/mpesa/gateway?verify=1' : '/mpesa/gateway';
-      final res = await ApiClient.get(path);
+      final res = await ApiClient.get('/mpesa/gateway');
       if (res is Map) {
-        final map = Map<String, dynamic>.from(res);
-        final serverGw = (map['activeGateway'] ?? '').toString().toLowerCase();
-        if (serverGw == 'crossmint' || serverGw == 'kopokopo') {
-          final target = serverGw == 'crossmint'
-              ? PaymentGatewayMode.crossmint
-              : PaymentGatewayMode.kopokopo;
-          if (state != target) {
-            state = target;
-          }
-          try {
-            final prefs = await SharedPreferences.getInstance();
-            await prefs.setString(_key, serverGw);
-          } catch (_) {}
-        }
-        return map;
+        return Map<String, dynamic>.from(res);
       }
     } catch (_) {}
     return null;
@@ -186,17 +163,16 @@ class PaymentGatewayNotifier extends StateNotifier<PaymentGatewayMode> {
 
   Future<Map<String, dynamic>?> setGateway(PaymentGatewayMode mode) async {
     HapticFeedback.mediumImpact();
-    state = mode;
-    final wire = mode == PaymentGatewayMode.crossmint ? 'crossmint' : 'kopokopo';
+    state = PaymentGatewayMode.crossmint;
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_key, wire);
+      await prefs.setString(_key, 'crossmint');
     } catch (_) {}
 
     try {
       final res = await ApiClient.post(
         '/mpesa/gateway',
-        data: {'activeGateway': wire},
+        data: {'activeGateway': 'crossmint'},
       );
       if (res is Map) {
         return Map<String, dynamic>.from(res);

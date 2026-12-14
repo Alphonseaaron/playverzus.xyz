@@ -116,7 +116,7 @@ class _AdminGroundAgentsPanelState
   Future<void> _recruitAgent() async {
     if (_nameCtrl.text.trim().isEmpty || _phoneCtrl.text.trim().isEmpty) {
       ref.read(toastProvider.notifier).show(
-            'Enter Agent Name and M-PESA Phone Number',
+            'Enter Agent Name and Payout Wallet / Contact',
             tone: ToastTone.error,
           );
       return;
@@ -193,7 +193,7 @@ class _AdminGroundAgentsPanelState
       ref.read(toastProvider.notifier).show(
             'Conversion & Rake Split Recorded',
             body:
-                'Company Profit Locked: KES ${bd['companyNetRetainedKes'] ?? 0} · Direct Agent: +KES ${bd['directAgentEarnedKes'] ?? 0} · Lead Wing Override: +KES ${bd['leadAgentOverrideEarnedKes'] ?? 0}',
+                'Company Profit Locked: ${AppConfig.formatUsdc(AppConfig.kesToUsdc(bd['companyNetRetainedKes'] ?? 0), alwaysDecimals: true)} · Direct Agent: +${AppConfig.formatUsdc(AppConfig.kesToUsdc(bd['directAgentEarnedKes'] ?? 0), alwaysDecimals: true)}',
             tone: ToastTone.success,
           );
     } on ApiException catch (e) {
@@ -225,7 +225,7 @@ class _AdminGroundAgentsPanelState
       ref.read(toastProvider.notifier).show(
             'Agent Settled & Marked Paid',
             body:
-                'Disbursed KES $pendingKes to ${agent['fullName']} (${agent['phone']}). New owed balance: KES 0.',
+                'Disbursed ${AppConfig.formatUsdc(AppConfig.kesToUsdc(pendingKes), alwaysDecimals: true)} to ${agent['fullName']} (${agent['phone']}). New owed balance: USDC 0.00.',
             tone: ToastTone.success,
           );
     } on ApiException catch (e) {
@@ -460,12 +460,12 @@ class _AdminGroundAgentsPanelState
               }),
               const SizedBox(height: 6),
               Text(
-                'First-Deposit Bonus Protection: Unlocks ONLY after referred player deposits ≥ KES 300 AND completes 1st settled Cash Match (Lead Agent Direct: 5.0% capped at KES 150 · Wing Sub-Agent Direct: 3.5% + Lead Agent Wing Override: 1.5%).',
+                'First-Deposit Bonus Protection: Unlocks ONLY after referred player deposits >= USDC 2.50 AND completes 1st settled Cash Match (Lead Agent Direct: 5.0% · Wing Sub-Agent Direct: 3.5% + Lead Agent Wing Override: 1.5%).',
                 style: HigTypography.caption(color: HigColors.emerald),
               ),
               const SizedBox(height: 10),
               Text(
-                'Additional Company-Only Profit Streams: Express VIP Instant Cashout (+KES 35 / +\$0.50 · 100% Margin) · Arena Pro Pass (KES 499/mo · 82% Margin) · Gaming Lounge Wing License (KES 2,500/mo · 95% Margin) · Game Studio Featured Arena (KES 25,000/mo) & Brand Sponsor Production Fee (20%).',
+                'Additional Company-Only Profit Streams: Express VIP Instant Cashout (+\$0.50 · 100% Margin) · Arena Pro Pass (\$3.99/mo · 82% Margin) · Gaming Lounge Wing License · Game Studio Featured Arena & Brand Sponsor Production Fee (20%).',
                 style: HigTypography.caption(color: HigColors.brandBright),
               ),
             ],
@@ -510,7 +510,7 @@ class _AdminGroundAgentsPanelState
                       Expanded(
                         child: HigTextField(
                           controller: _phoneCtrl,
-                          placeholder: 'M-PESA (+2547...)',
+                          placeholder: 'Base Wallet (0x...) or Contact',
                         ),
                       ),
                     ],
@@ -1059,10 +1059,10 @@ class _FieldAgentStaffScreenState extends ConsumerState<FieldAgentStaffScreen> {
         ? _applyNameCtrl.text.trim()
         : session.username;
     final phone = _applyPhoneCtrl.text.trim();
-    if (phone.length < 9) {
+    if (phone.length < 4) {
       ref.read(toastProvider.notifier).show(
-            'Enter your Safaricom M-PESA phone number',
-            body: 'We use this phone number for direct M-PESA commission settlements.',
+            'Enter your Base USDC wallet address (0x...) or contact handle',
+            body: 'We use this destination for direct USDC commission settlements.',
             tone: ToastTone.error,
           );
       return;
@@ -1116,7 +1116,7 @@ class _FieldAgentStaffScreenState extends ConsumerState<FieldAgentStaffScreen> {
       ref.read(toastProvider.notifier).show(
             'Payout Request Sent to Admin Treasury',
             body:
-                'Your pending balance of KES ${_agent['pendingOwedKes'] ?? 0} is flagged for M-PESA settlement to ${_agent['phone']}.',
+                'Your pending balance of ${AppConfig.formatUsdc(AppConfig.kesToUsdc((_agent['pendingOwedKes'] as num?) ?? 0), alwaysDecimals: true)} is flagged for USDC settlement to ${_agent['phone']}.',
             tone: ToastTone.success,
           );
     } on ApiException catch (e) {
@@ -1130,7 +1130,7 @@ class _FieldAgentStaffScreenState extends ConsumerState<FieldAgentStaffScreen> {
     final wingCode = (_agent['wingInviteCode'] ?? '').toString();
     if (_subNameCtrl.text.trim().isEmpty || _subPhoneCtrl.text.trim().isEmpty) {
       ref.read(toastProvider.notifier).show(
-            'Enter Sub-Agent Name & M-PESA Phone',
+            'Enter Sub-Agent Name & Payout Wallet / Contact',
             tone: ToastTone.error,
           );
       return;
@@ -1213,8 +1213,8 @@ class _FieldAgentStaffScreenState extends ConsumerState<FieldAgentStaffScreen> {
                       const SizedBox(height: 10),
                       HigTextField(
                         controller: _applyPhoneCtrl,
-                        placeholder: 'M-PESA Payout Phone (e.g. +254712345678)',
-                        prefixIcon: CupertinoIcons.phone,
+                        placeholder: 'Base USDC Wallet (0x...) for Payouts',
+                        prefixIcon: CupertinoIcons.creditcard,
                       ),
                       const SizedBox(height: 10),
                       HigTextField(
@@ -1411,7 +1411,7 @@ class _FieldAgentStaffScreenState extends ConsumerState<FieldAgentStaffScreen> {
                           _fmtMoney(gw, pendingOwedKes),
                           _agent['payoutRequested'] == true
                               ? 'Payout Requested · Awaiting Admin'
-                              : 'Available for M-PESA Payout',
+                              : 'Available for USDC Payout',
                           HigColors.amber,
                         ),
                       ),
@@ -1420,7 +1420,7 @@ class _FieldAgentStaffScreenState extends ConsumerState<FieldAgentStaffScreen> {
                         child: _agentKpi(
                           'TOTAL ALREADY PAID TO YOU',
                           _fmtMoney(gw, totalPaidKes),
-                          '${payouts.length} Verified M-PESA Settlements',
+                          '${payouts.length} Verified USDC Settlements',
                           HigColors.emerald,
                         ),
                       ),
@@ -1463,7 +1463,7 @@ class _FieldAgentStaffScreenState extends ConsumerState<FieldAgentStaffScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Commission Payout to M-PESA (${_agent['phone'] ?? '+2547...'})',
+                          'Commission Payout Destination (${_agent['phone'] ?? '0x...'})',
                           style: HigTypography.headline(),
                         ),
                         const SizedBox(height: 2),
@@ -1521,7 +1521,7 @@ class _FieldAgentStaffScreenState extends ConsumerState<FieldAgentStaffScreen> {
                           Expanded(
                             child: HigTextField(
                               controller: _subPhoneCtrl,
-                              placeholder: 'M-PESA (+2547...)',
+                              placeholder: 'Base Wallet (0x...) / Contact',
                             ),
                           ),
                           const SizedBox(width: 8),

@@ -335,7 +335,7 @@ export class CrossmintService {
   ): Promise<CrossmintDepositWalletInfo> {
     if (!this.serverApiKey) {
       throw new ServiceUnavailableException(
-        'Direct USDC deposits are not enabled yet (missing CROSSMINT_SERVER_API_KEY). Use M-PESA in the meantime.',
+        'Direct Base USDC deposits are initializing. Please try again in a moment.',
       );
     }
 
@@ -364,7 +364,7 @@ export class CrossmintService {
       );
       if (prov.isAuthError) {
         throw new ServiceUnavailableException(
-          'Card and wallet deposit addresses are temporarily unavailable right now. Use M-PESA instead or try again shortly.',
+          'Base USDC deposit addresses are temporarily busy right now. Wait a moment and try again.',
         );
       }
       throw new BadRequestException(
@@ -512,7 +512,7 @@ export class CrossmintService {
 
     if (!this.serverApiKey) {
       throw new ServiceUnavailableException(
-        'Card Checkout is not configured yet. Use Direct USDC (Base) deposit or M-PESA.',
+        'Card Checkout is not enabled right now. Please use Direct USDC (Base) deposit instead.',
       );
     }
 
@@ -533,7 +533,7 @@ export class CrossmintService {
 
     if (!recipientAddress) {
       throw new BadRequestException(
-        'Card Checkout requires business KYB and a configured treasury wallet. Please use Direct USDC (Base) or M-PESA in the meantime.',
+        'Card Checkout requires business KYB approval. Please use Direct USDC (Base) deposit instead.',
       );
     }
 
@@ -592,7 +592,7 @@ export class CrossmintService {
       const reason = String(data?.message || data?.error || '').trim();
       throw new BadRequestException(
         reason ||
-          'Card Checkout requires Crossmint merchant KYB approval in production. Use Direct USDC (Base) deposit or M-PESA instead.',
+          'Card Checkout requires business KYB approval in production. Use Direct USDC (Base) deposit instead.',
       );
     } catch (err) {
       if (err instanceof BadRequestException || err instanceof ServiceUnavailableException) {
@@ -600,7 +600,7 @@ export class CrossmintService {
       }
       this.log.warn({ err }, 'Error contacting Crossmint Orders API');
       throw new ServiceUnavailableException(
-        'Card Checkout is unavailable right now. Use Direct USDC (Base) deposit or M-PESA.',
+        'Card Checkout is unavailable right now. Use Direct USDC (Base) deposit instead.',
       );
     }
   }

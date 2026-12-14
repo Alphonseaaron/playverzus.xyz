@@ -534,12 +534,11 @@ void main() {
     expect(nodeJsonErr.contains('JSON'), isFalse);
     expect(nodeJsonErr, contains('unsupported characters'));
 
-    final phoneErr = FriendlyError.fromText(
-      'Enter a valid Kenyan M-PESA phone number (+2547XXXXXXXX).',
+    final walletErr = FriendlyError.fromText(
+      'Enter a destination wallet address (0x...).',
       statusCode: 400,
     );
-    expect(phoneErr.contains('XXXX'), isFalse);
-    expect(phoneErr, contains('0712 345 678'));
+    expect(walletErr, contains('42-character Base wallet address'));
 
     final ocrErr = FriendlyError.fromText('Valid OCR rawText is required', statusCode: 400);
     expect(ocrErr.contains('OCR'), isFalse);
@@ -683,7 +682,7 @@ void main() {
   });
 
   testWidgets(
-      'Cashier displays USDC, enforces min USDC 5 deposit, provides 2-way converter, and explains KES 50 withdrawal fee',
+      'Cashier displays Base USDC, enforces min USDC 5 withdrawal, and explains flat USDC 1.00 fee',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(1280, 960);
     tester.view.devicePixelRatio = 1.0;
@@ -697,46 +696,35 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 120));
 
-    // Primary currency is USDC with KES conversion preview
+    // Primary currency is USDC with Crossmint Base USDC Deposit default
     expect(find.text('USDC 0.00'), findsOneWidget);
-    expect(find.textContaining('Minimum deposit: USDC 5.00 (KES 650)'),
-        findsWidgets);
+    expect(find.text('BASE USDC · NO KYC'), findsOneWidget);
+    expect(find.text('Deposit USDC Directly on Base'), findsOneWidget);
+    expect(find.text('M-PESA (KES)'), findsNothing);
 
-    // Entering below 5 USDC shows clear red validation error (HigTextField wraps CupertinoTextField -> EditableText)
-    final usdcField = find.byType(EditableText).first;
-    await tester.enterText(usdcField, '2');
-    await tester.pump();
-    final depBtn = find.text('Deposit via M-PESA');
-    await tester.ensureVisible(depBtn);
-    await tester.tap(depBtn);
-    await tester.pump();
-    expect(
-      find.text('Minimum deposit is USDC 5.00 (KES 650). Enter USDC 5 or more.'),
-      findsOneWidget,
-    );
-
-    // 2-way converter syncs KES -> USDC cleanly
-    final kesField = find.byType(EditableText).at(1);
-    await tester.enterText(kesField, '2600');
-    await tester.pump();
-    expect(find.text('20'), findsWidgets);
-
-    // Switch to Withdraw tab -> verify converter + suggested best withdrawal + KES 50 explanation
+    // Switch to Withdraw tab -> verify preset chips, flat USDC 1.00 fee explanation, and min USDC 5 check
     await tester.ensureVisible(find.text('Withdraw'));
     await tester.tap(find.text('Withdraw'));
     await tester.pump();
     expect(find.text('USDC 20 · Best Value'), findsOneWidget);
-    expect(
-      find.textContaining('Best value withdrawal'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('Best value withdrawal'), findsOneWidget);
 
-    // Tap USDC 5 (Min) -> shows clear explanation of the fixed KES 50 fee (7.7%) and recommends USDC 20+
+    // Entering below 5 USDC shows clear red validation error
+    final usdcField = find.byType(EditableText).first;
+    await tester.enterText(usdcField, '2');
+    await tester.pump();
+    final withdrawBtn = find.text('Withdraw USDC');
+    await tester.ensureVisible(withdrawBtn);
+    await tester.tap(withdrawBtn);
+    await tester.pump();
+    expect(find.text('Minimum withdrawal is USDC 5.00.'), findsOneWidget);
+
+    // Tap USDC 5 (Min) -> shows clear explanation of the flat USDC 1.00 fee and recommends USDC 20+
     await tester.ensureVisible(find.text('USDC 5 (Min)'));
     await tester.tap(find.text('USDC 5 (Min)'));
     await tester.pump();
     expect(
-      find.textContaining('Understanding the KES 50 withdrawal fee'),
+      find.textContaining('On-chain payout fee is a flat USDC 1.00 per transfer'),
       findsOneWidget,
     );
     expect(find.textContaining('Suggested best withdrawal: USDC 20+'),
@@ -1173,7 +1161,7 @@ void main() {
         'Crossmint Wallets permissions are not enabled yet on the server API key.',
         statusCode: 503,
       ),
-      contains('Card and wallet checkout is temporarily unavailable'),
+      contains('Base USDC wallet service is temporarily busy right now'),
     );
 
     await tester.pumpWidget(
@@ -1182,10 +1170,6 @@ void main() {
       ),
     );
     await tester.pump(const Duration(milliseconds: 120));
-
-    // Switch Cashier rail directly to USDC (Base) on mobile 375px with zero overflow
-    await tester.tap(find.text('USDC (Base)'));
-    await tester.pumpAndSettle();
 
     expect(find.text('Deposit USDC Directly on Base'), findsOneWidget);
     expect(find.text('NO KYC / NO KYB · 0% FEE'), findsOneWidget);
@@ -1245,11 +1229,9 @@ void main() {
       ),
     );
     await tester.pump(const Duration(milliseconds: 200));
-    await tester.tap(find.text('USDC (Base)'));
-    await tester.pump(const Duration(milliseconds: 200));
 
     expect(tester.takeException(), isNull);
-    expect(find.text('Direct USDC'), findsOneWidget);
+    expect(find.text('Deposit USDC Directly on Base'), findsOneWidget);
 
     await tester.tap(find.text('Withdraw'));
     await tester.pump(const Duration(milliseconds: 200));

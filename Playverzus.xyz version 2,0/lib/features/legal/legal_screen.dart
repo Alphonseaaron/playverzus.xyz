@@ -1135,7 +1135,7 @@ class _PrivacyDocument extends StatelessWidget {
             _BulletItem(
               lead: 'Account Credentials:',
               body:
-                  'Username, public gamertag / publisher IDs, email address, mobile number (where opted in for M-PESA settlement), date of birth for 18+ eligibility checks, and cryptographically hashed passwords.',
+                  'Username, public gamertag / publisher IDs, email address, optional profile details, and cryptographically hashed passwords.',
               dotColor: HigColors.emerald,
             ),
             _BulletItem(
@@ -1262,9 +1262,9 @@ class _PrivacyDocument extends StatelessWidget {
               'We do not sell, rent, or monetize your personal data. We disclose limited operational information only to verified service providers:',
             ),
             _BulletItem(
-              lead: 'Regulated Payment Institutions:',
+              lead: 'Regulated Wallet & Payment Infrastructure:',
               body:
-                  'Licensed mobile money gateways for Kenyan M-PESA STK/B2C settlement (Phase 1 pilot) and Crossmint custodial USDC / global card rails for global deposits and payouts.',
+                  'Crossmint custodial smart wallet and Base USDC settlement rails for global deposits and payouts.',
               dotColor: HigColors.emerald,
             ),
             _BulletItem(
@@ -1677,9 +1677,9 @@ class _TermsDocument extends StatelessWidget {
                   'To deter payment fraud and money laundering, deposited cash funds must be staked at least once (1x) in completed skill matches before withdrawal eligibility. Match winnings are withdrawable immediately.',
             ),
             _BulletItem(
-              lead: 'Global Crossmint USDC & Kenya M-PESA Thresholds:',
+              lead: 'Global Crossmint Base USDC Thresholds:',
               body:
-                  'All balances, entry fees, and prize pools are denominated in USDC. Minimum deposit is 5.00 USDC (KES 650 on M-PESA, max 2,000.00 USDC / KES 250,000 per deposit); minimum withdrawal is 5.00 USDC (KES 650 on M-PESA). Every M-PESA withdrawal carries a flat KES 50 (~0.38 USDC) Safaricom/Kopo Kopo network payout fee paid upfront (we suggest withdrawing 20.00 USDC / KES 2,600+ to keep the fixed fee impact under 2%). Optional Express VIP instant priority payout fee (KES 35 M-PESA / 0.50 USDC) applies only when explicitly selected.',
+                  'All balances, entry fees, and prize pools are denominated in USDC on Base. Direct Base USDC deposits carry 0% platform deposit fee with a 5.00 USDC minimum. Minimum withdrawal is 5.00 USDC to any valid Base / EVM address (flat 1.00 USDC on-chain payout fee paid upfront; we suggest withdrawing 20.00 USDC+ to keep the fixed fee impact at 5% or lower). Optional Express VIP priority payout fee (0.50 USDC) applies only when explicitly selected.',
             ),
           ],
         ),
@@ -1755,9 +1755,9 @@ class _ResponsibleGamingDocument extends StatelessWidget {
       'Geoblocked in prohibited states (AZ, AR, CT, DE, LA, MT, SC, SD, TN, VT). Predominance Test enforced.',
     ),
     (
-      'Kenya (Phase 1 Pilot)',
+      'Kenya (Skill Contest)',
       'Legal (Contest of Skill)',
-      'USDC (M-PESA Converter) + Demo',
+      'Base USDC + Demo PTS',
       'BCLB Cap 131 skill exemption, Consumer Protection Act 2012 audit trails, 18+ gate, Kenya DPA (2019).',
     ),
     (
@@ -1817,7 +1817,7 @@ class _ResponsibleGamingDocument extends StatelessWidget {
                 color: HigColors.emerald,
                 title: 'Segregated Smart Escrow',
                 body:
-                    'Player balances and match entry stakes remain quarantined in audited escrow accounts (Kenya M-PESA & Crossmint USDC) separate from company funds.',
+                    'Player balances and match entry stakes remain quarantined in audited Crossmint Base USDC escrow accounts separate from company funds.',
               ),
               _HighlightMiniCard(
                 icon: CupertinoIcons.person_badge_plus_fill,
@@ -2027,7 +2027,7 @@ class _ResponsibleGamingDocument extends StatelessWidget {
           heading: 'Player Safeguards, Demo Mode & Self-Exclusion',
           children: const [
             _Paragraph(
-              'You can switch to risk-free Practice Coins (Demo PTS) at any time from the utility bar, or stay within daily deposit and M-PESA/USDC payout limits in Cashier. To request a 24-hour cooling-off break, custom daily cap, or permanent account self-exclusion, contact support@playverzus.xyz. Self-exclusion locks match entry, deposits, and tournament registrations immediately.',
+              'You can switch to risk-free Practice Coins (Demo PTS) at any time from the utility bar, or stay within daily Base USDC deposit and withdrawal limits in Cashier. To request a 24-hour cooling-off break, custom daily cap, or permanent account self-exclusion, contact support@playverzus.xyz. Self-exclusion locks match entry, deposits, and tournament registrations immediately.',
             ),
           ],
         ),

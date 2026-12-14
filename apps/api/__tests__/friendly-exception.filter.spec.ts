@@ -27,7 +27,7 @@ describe('UserFriendlyExceptionFilter & Error Humanizer', () => {
     ).toContain('Go back and select it again');
     expect(
       humanizeApiErrorMessage('Crossmint Wallets permissions are not enabled on server API key', 503),
-    ).toContain('Card and wallet checkout is temporarily unavailable');
+    ).toContain('Direct Base USDC wallet checkout is temporarily reconnecting');
     expect(humanizeApiErrorMessage('Valid OCR rawText is required', 400)).toContain(
       'Capture the final match screen clearly',
     );

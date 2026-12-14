@@ -258,14 +258,8 @@ class FriendlyError {
     if (_matchesAny(lower, ['play-through', 'playthrough', 'wager requirement'])) {
       return 'To protect accounts from payment fraud, please enter at least one match with newly deposited cash before withdrawing it.';
     }
-    if (_matchesAny(lower, ['+2547xxxxxxxx', 'kenyan m-pesa phone number'])) {
-      return 'Enter a valid Safaricom M-PESA number (for example, 0712 345 678 or +254 712 345 678).';
-    }
     if (_matchesAny(lower, ['(0x...)', 'destination wallet address', 'ethereum address'])) {
       return 'Enter your 42-character Base wallet address starting with 0x (copy it directly from your wallet app).';
-    }
-    if (_matchesAny(lower, ['stk', 'kopokopo', 'kopo kopo', 'b2c'])) {
-      return 'We could not reach M-PESA right now. Check your Safaricom phone number and try again.';
     }
     if (_matchesAny(lower, [
       'crossmint wallets permissions',
@@ -274,7 +268,7 @@ class FriendlyError {
       'server api key',
       'crossmint treasury wallet',
     ])) {
-      return 'Card and wallet checkout is temporarily unavailable right now. Use Direct USDC on Base or M-PESA instead, or try again later.';
+      return 'Base USDC wallet service is temporarily busy right now. Wait a moment and try again.';
     }
     if (_matchesAny(lower, ['escrow'])) {
       return 'We could not lock match funds right now. Make sure you have enough balance and try again.';
@@ -315,11 +309,9 @@ class FriendlyError {
     if (statusCode == 503 &&
         _matchesAny(lower, [
           'temporarily unavailable',
-          'm-pesa deposits',
-          'm-pesa payouts',
           'base usdc',
           'direct usdc',
-          'card and wallet',
+          'wallet',
         ])) {
       return trimmed;
     }

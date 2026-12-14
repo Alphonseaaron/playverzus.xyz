@@ -54,7 +54,6 @@ class ProofOfVictoryCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final gateway = ref.watch(paymentGatewayProvider);
     final showCashDelta = !isTournament || isTournamentFinal;
     final relativeText = viewerWon
         ? '+${_formatAmount(payoutUsd)}'
@@ -207,13 +206,11 @@ class ProofOfVictoryCard extends ConsumerWidget {
                     const SizedBox(height: 16),
 
                     // Official Playverzus Brand Logo Footer (NO typed name!)
-                    Row(
+                    const Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const BrandLogo.full(height: 22),
-                        gateway == PaymentGatewayMode.kopokopo
-                            ? const BrandLogo.kopokopo(height: 22)
-                            : const BrandLogo.crossmint(height: 18),
+                        BrandLogo.full(height: 22),
+                        BrandLogo.crossmint(height: 18),
                       ],
                     ),
                   ],

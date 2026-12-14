@@ -133,7 +133,7 @@ export function toUserFriendlyErrorMessage(
     return 'We could not reach M-PESA right now. Check your Safaricom phone number and try again shortly.';
   }
   if (lower.includes('crossmint') || lower.includes('wallets')) {
-    return 'Card and wallet checkout is temporarily unavailable right now. Use Direct USDC on Base or M-PESA instead.';
+    return 'Base USDC wallet service is temporarily busy right now. Wait a moment and try again.';
   }
   if (
     trimmed.startsWith('{') ||

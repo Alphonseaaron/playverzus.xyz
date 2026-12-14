@@ -226,7 +226,7 @@ export function humanizeApiErrorMessage(raw: unknown, statusCode?: number): stri
     lower.includes('server api key') ||
     lower.includes('crossmint treasury wallet')
   ) {
-    return 'Card and wallet checkout is temporarily unavailable right now. Use Direct USDC on Base or M-PESA instead, or try again shortly.';
+    return 'Direct Base USDC wallet checkout is temporarily reconnecting. Wait a moment and try again.';
   }
   if (lower.includes('kopo kopo') || lower.includes('kopokopo') || lower.includes('stk push request was declined')) {
     return 'We could not complete that M-PESA request right now. Check your Safaricom phone number and M-PESA PIN prompt, then try again.';

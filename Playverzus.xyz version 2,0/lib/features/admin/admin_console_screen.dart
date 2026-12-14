@@ -278,7 +278,6 @@ class _AdminConsoleScreenState extends ConsumerState<AdminConsoleScreen> {
     List<AdminModuleMeta> allowedModules,
   ) {
     final stats = admin.stats;
-    final gateway = ref.watch(paymentGatewayProvider);
     final mailConfigured = admin.mailInfo['configured'] == true;
 
     return Column(
@@ -384,10 +383,8 @@ class _AdminConsoleScreenState extends ConsumerState<AdminConsoleScreen> {
                   Wrap(
                     spacing: 8,
                     children: [
-                      HigBadge(
-                        label: gateway == PaymentGatewayMode.kopokopo
-                            ? 'RAIL: M-PESA'
-                            : 'RAIL: CROSSMINT',
+                      const HigBadge(
+                        label: 'RAIL: CROSSMINT BASE USDC',
                         tone: HigBadgeTone.copper,
                       ),
                       HigBadge(
@@ -827,10 +824,8 @@ class _AdminConsoleScreenState extends ConsumerState<AdminConsoleScreen> {
     );
   }
 
-  // ─── 3. TREASURY, GATEWAY SWITCH & COMPANY EARNINGS WITHDRAWAL ────────────
+  // ─── 3. TREASURY, CROSSMINT BASE USDC RAIL & COMPANY EARNINGS WITHDRAWAL ─
   Widget _buildTreasuryPanel(AdminConsoleState admin) {
-    final gateway = ref.watch(paymentGatewayProvider);
-    final isKopo = gateway == PaymentGatewayMode.kopokopo;
     final tr = admin.treasury;
     final rec = (tr['recommendations'] as Map?) ?? const {};
     final incomeBooks = (tr['incomeBooks'] as List?)
@@ -838,17 +833,14 @@ class _AdminConsoleScreenState extends ConsumerState<AdminConsoleScreen> {
             .toList() ??
         const [];
 
-    final kopoDiag = (_gatewayDiagnostics?['kopokopo'] as Map?) ?? const {};
     final cmDiag = (_gatewayDiagnostics?['crossmint'] as Map?) ?? const {};
-    final kopoReady = kopoDiag['configured'] != false;
-    final kopoOauth = kopoDiag['oauthLive'] == true;
     final cmReady = cmDiag['configured'] != false;
     final cmProd = (cmDiag['mode'] ?? 'production').toString() == 'production';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Payment Gateway Switch (Server-Synced Global Hot-Swap: Kenya Pilot <-> Global Crossmint)
+        // Active Global Payment Rail: Crossmint Base USDC Only (Zero-KYB Direct Wallets)
         GlassCard(
           radius: 16,
           padding: const EdgeInsets.all(18),
@@ -869,25 +861,23 @@ class _AdminConsoleScreenState extends ConsumerState<AdminConsoleScreen> {
                         runSpacing: 6,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          Text('Active Payment Rail Switch',
+                          Text('Active Payment Rail',
                               style: HigTypography.title3()),
-                          HigBadge(
-                            label: isKopo
-                                ? 'KENYA PILOT ACTIVE (M-PESA KES)'
-                                : 'GLOBAL RAIL ACTIVE (CROSSMINT USDC)',
+                          const HigBadge(
+                            label: 'GLOBAL RAIL ACTIVE (CROSSMINT BASE USDC)',
                             tone: HigBadgeTone.emerald,
                           ),
                         ],
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Both production rails are pre-wired and live in your canonical .env. Flipping this switch hot-swaps platform currency, Cashier deposits, withdrawals, and match stake tiers globally without redeploying.',
+                        'All balances, deposits, match escrow, and payouts run exclusively on Crossmint Base Mainnet USDC (No-KYB Direct Wallets).',
                         style: HigTypography.footnote(),
                       ),
                     ],
                   ),
                   HigButton(
-                    label: 'Verify Both Live Rails',
+                    label: 'Verify Crossmint Rail',
                     icon: CupertinoIcons.checkmark_shield,
                     size: HigButtonSize.small,
                     variant: HigButtonVariant.secondary,
@@ -896,9 +886,9 @@ class _AdminConsoleScreenState extends ConsumerState<AdminConsoleScreen> {
                       await _verifyLivePaymentRails();
                       if (!mounted) return;
                       ref.read(toastProvider.notifier).show(
-                            'Both payment rails verified live',
+                            'Crossmint Base USDC rail verified',
                             body:
-                                'M-PESA (Kenya Pilot) and Crossmint (Global Card/USDC) are armed and ready.',
+                                'Global wallet provisioning, webhook settlement, and Base USDC payouts are ready.',
                             tone: ToastTone.success,
                           );
                     },
@@ -906,88 +896,22 @@ class _AdminConsoleScreenState extends ConsumerState<AdminConsoleScreen> {
                 ],
               ),
               const SizedBox(height: 14),
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final row = constraints.maxWidth >= 680;
-                  final mpesaCard = _gatewayCard(
-                    logo: const BrandLogo.kopokopo(height: 24),
-                    title: 'Phase 1 Pilot: M-PESA Mobile Money (KES)',
-                    subtitle:
-                        'Kenya live proving ground — instant mobile-money deposits & automated Safaricom B2C payouts.',
-                    readinessLabel: kopoOauth
-                        ? 'LIVE · OAUTH VERIFIED · TILL READY'
-                        : kopoReady
-                            ? 'LIVE · KEYS & TILL CONFIGURED'
-                            : 'STANDBY',
-                    implementedCapabilities: const [
-                      'Platform UI displays balances & prizes in USDC (Cashier converts USDC <-> KES at 130)',
-                      'Cashier Deposit: Instant STK Push (POST /api/mpesa/stk-push, Min USDC 5 / KES 650)',
-                      'Cashier Payout: Safaricom B2C Transfer (POST /api/mpesa/payout, KES 50 fixed fee)',
-                      'Webhook Settlement: HMAC-SHA256 (/api/webhooks/mpesa)',
-                    ],
-                    active: isKopo,
-                    onSelect: () async {
-                      final updated = await ref
-                          .read(paymentGatewayProvider.notifier)
-                          .setGateway(PaymentGatewayMode.kopokopo);
-                      if (mounted && updated != null) {
-                        setState(() => _gatewayDiagnostics = updated);
-                      }
-                      if (!mounted) return;
-                      ref.read(toastProvider.notifier).show(
-                            'Active payment rail: M-PESA (Kenya · USDC <-> KES)',
-                            body:
-                                'Balances remain in USDC while Cashier STK Push & M-PESA B2C payouts handle local KES conversion.',
-                            tone: ToastTone.success,
-                          );
-                    },
-                  );
-                  final crossmintCard = _gatewayCard(
-                    logo: const BrandLogo.crossmint(height: 20),
-                    title: 'Global Scale: Crossmint (Card / Apple Pay / USDC)',
-                    subtitle:
-                        'Worldwide production rail — Visa, Mastercard, Apple Pay, Google Pay & on-chain USDC escrow.',
-                    readinessLabel: (cmReady && cmProd)
-                        ? 'LIVE · PRODUCTION KEYS · SVIX READY'
-                        : 'ARMED & CONFIGURED',
-                    implementedCapabilities: const [
-                      'Keeps Top-Bar Wallet, Landing, Duels & Brackets in USDC',
-                      'Cashier Deposit: Hosted Card & USDC Checkout (POST /api/crossmint/order, Min USDC 5)',
-                      'Cashier Payout: On-Chain Base USDC Transfer (POST /api/wallet/payout, Min USDC 5)',
-                      'Webhook Settlement: Svix HMAC-SHA256 (/api/webhooks/crossmint)',
-                    ],
-                    active: !isKopo,
-                    onSelect: () async {
-                      final updated = await ref
-                          .read(paymentGatewayProvider.notifier)
-                          .setGateway(PaymentGatewayMode.crossmint);
-                      if (mounted && updated != null) {
-                        setState(() => _gatewayDiagnostics = updated);
-                      }
-                      if (!mounted) return;
-                      ref.read(toastProvider.notifier).show(
-                            'Active payment rail: Crossmint (Global Card & USDC)',
-                            body:
-                                'Global platform USDC, Card/USDC checkout, and on-chain payouts are now live.',
-                            tone: ToastTone.success,
-                          );
-                    },
-                  );
-                  return row
-                      ? Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(child: mpesaCard),
-                            const SizedBox(width: 12),
-                            Expanded(child: crossmintCard),
-                          ],
-                        )
-                      : Column(children: [
-                          mpesaCard,
-                          const SizedBox(height: 12),
-                          crossmintCard,
-                        ]);
-                },
+              _gatewayCard(
+                logo: const BrandLogo.crossmint(height: 20),
+                title: 'Global Production Rail: Crossmint (Base USDC)',
+                subtitle:
+                    'Worldwide self-custody wallet-to-wallet deposits & on-chain Base USDC escrow payouts with zero merchant KYB required.',
+                readinessLabel: (cmReady && cmProd)
+                    ? 'LIVE · PRODUCTION KEYS · SVIX READY'
+                    : 'ARMED & CONFIGURED',
+                implementedCapabilities: const [
+                  'Platform Balances, Duels & Tournaments denominated strictly in Base USDC',
+                  'Cashier Deposit: Dedicated Base USDC Address & QR (GET /api/crossmint/wallet · 0% Fee · Min USDC 5)',
+                  'Cashier Payout: Direct On-Chain Base USDC Transfer (POST /api/wallet/payout · \$1.00 Flat · Min USDC 5)',
+                  'Webhook Settlement: Svix HMAC-SHA256 (/api/webhooks/crossmint & /api/crossmint/webhook)',
+                ],
+                active: true,
+                onSelect: () {},
               ),
             ],
           ),
@@ -1009,7 +933,7 @@ class _AdminConsoleScreenState extends ConsumerState<AdminConsoleScreen> {
                 runSpacing: 6,
                 children: [
                   Text(
-                    'Upfront Customer-Paid Fee Pass-Through & Daily Thresholds',
+                    'Upfront Fee Pass-Through & Daily Thresholds',
                     style: HigTypography.title3(),
                   ),
                   const HigBadge(
@@ -1020,23 +944,18 @@ class _AdminConsoleScreenState extends ConsumerState<AdminConsoleScreen> {
               ),
               const SizedBox(height: 4),
               Text(
-                'Customers pay 100% of Kopo Kopo M-PESA and Crossmint processing fees upfront at deposit and withdrawal. playverzus.xyz absorbs KES 0 / \$0.00 in gateway drag and collects differentiated 12.5%–22.0% match/Blitz/tournament rakes (with 80%+ locked for Company Cost of Production & Profit first before paying Ground Agents).',
+                'Direct Base USDC deposits incur 0% platform deposit fee, while outbound USDC transfers pass through a flat \$1.00 fee. playverzus.xyz absorbs \$0.00 in gateway drag and collects differentiated 12.5%–22.0% match/Blitz/tournament rakes.',
                 style: HigTypography.footnote(),
               ),
               const SizedBox(height: 12),
               _feeRuleRow(
-                'M-PESA Deposit (Buy Goods STK)',
-                'Min USDC 5.00 (KES 650) · Max KES 250,000/tx · Customer pays +0.55% upfront (capped at KES 200 above KES 36,365).',
+                'Direct Base USDC Deposit (Crossmint No-KYB)',
+                'Min USDC 5.00 · 0% platform fee · Dedicated per-player Base deposit wallet with instant Svix webhook confirmation.',
               ),
               const Divider(height: 14),
               _feeRuleRow(
-                'M-PESA Withdrawal (Move Money / PAY)',
-                'Min USDC 5.00 (KES 650: KES 600 net + flat KES 50 Kopo Kopo PAY fee paid upfront; USDC 20+ suggested for <2% fee impact) · Max KES 70,000/tx · Daily limit KES 150,000 (max 3/day).',
-              ),
-              const Divider(height: 14),
-              _feeRuleRow(
-                'Crossmint Global Deposit & Payout',
-                'Deposit: Min USDC 5.00 · Max USDC 2,000/tx (+3.5% + \$0.30 upfront card fee) · Withdrawal: Min USDC 5.00 (\$1.00 flat payout fee) · Max USDC 1,000/tx · USDC 2,500/day.',
+                'Base USDC On-Chain Withdrawal',
+                'Min USDC 5.00 (\$1.00 flat payout fee; USDC 20+ suggested for <=5% fee impact) · Max USDC 1,000/tx · USDC 2,500/day.',
               ),
               const Divider(height: 14),
               _feeRuleRow(
@@ -1046,7 +965,7 @@ class _AdminConsoleScreenState extends ConsumerState<AdminConsoleScreen> {
               const Divider(height: 14),
               _feeRuleRow(
                 '4 Additional High-Margin Revenue Streams (Subscription, VIP Express, Venue & B2B)',
-                'Express VIP Instant Payout (+KES 35 / +\$0.50 pure profit) · Arena Pro Pass (KES 499/mo · \$3.99/mo) · Verified Gaming Lounge Wing Licenses (KES 2,500/mo) · Game Studio Featured Arena (KES 25,000/mo) & Sponsor Production Fee (20%).',
+                'Express VIP Instant Payout (+\$0.50 pure profit) · Arena Pro Pass (\$3.99/mo) · Verified Gaming Lounge Wing Licenses · Game Studio Featured Arena & Sponsor Production Fee (20%).',
               ),
               const SizedBox(height: 12),
               HigButton(

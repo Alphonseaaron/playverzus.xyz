@@ -677,7 +677,7 @@ export class WalletService {
       if (isDirectCryptoPayout) {
         if (!crossmintServerKey) {
           throw new ServiceUnavailableException(
-            'Direct Base USDC payouts require CROSSMINT_SERVER_API_KEY with Wallets scopes. Use M-PESA payout or contact support.',
+            'Direct Base USDC payouts are temporarily unavailable right now. Please try again shortly or contact support.',
           );
         }
 
@@ -696,7 +696,7 @@ export class WalletService {
         if (!treasury.configured || !treasury.address) {
           throw new ServiceUnavailableException(
             treasury.error ||
-              'Direct Base USDC payouts require Crossmint Wallets permissions and an initialized Treasury wallet. Use M-PESA payout or contact support.',
+              'Direct Base USDC payouts are temporarily reconnecting. Please try again shortly or contact support.',
           );
         }
 
