@@ -12,11 +12,13 @@ import '../../design_system/widgets/hig_primitives.dart';
 import '../admin/admin_models.dart';
 import '../legal/legal_screen.dart';
 
-/// Exact v1.0 Login & Sign Up form parity:
+/// Lean v2.0 Login & Sign Up form:
 /// - Sign In: Email Address or Username + Password (Admin/Staff roles are detected
 ///   exclusively from the database profile upon authentication — never exposed in UI).
-/// - Sign Up: Gamer Tag / Username, Full Legal Name, Email Address, Password,
-///   Country / Nationality, Date of Birth, Mobile Number (2FA), Age & Terms checkbox.
+/// - Sign Up: Gamer Tag / Username, Email Address, Password, Country / Nationality,
+///   optional Referral Code, and Age & Terms checkbox (optional Full Name / DOB / Phone
+///   remain editable in Settings later — Crossmint Base USDC uses No-KYB wallets and
+///   Crossmint Checkout handles card progressive KYC natively).
 class AuthScreen extends ConsumerStatefulWidget {
   final bool isSignUp;
   final bool initialDeveloper;
@@ -33,12 +35,9 @@ class AuthScreen extends ConsumerStatefulWidget {
 class _AuthScreenState extends ConsumerState<AuthScreen> {
   final _identifierCtrl = TextEditingController();
   final _usernameCtrl = TextEditingController();
-  final _fullNameCtrl = TextEditingController();
   final _studioNameCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
-  final _dobCtrl = TextEditingController();
-  final _phoneCtrl = TextEditingController();
   final _referralCodeCtrl = TextEditingController();
 
   late bool _registerAsDeveloper;
@@ -96,12 +95,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   void dispose() {
     _identifierCtrl.dispose();
     _usernameCtrl.dispose();
-    _fullNameCtrl.dispose();
     _studioNameCtrl.dispose();
     _emailCtrl.dispose();
     _passwordCtrl.dispose();
-    _dobCtrl.dispose();
-    _phoneCtrl.dispose();
     _referralCodeCtrl.dispose();
     super.dispose();
   }
@@ -223,22 +219,6 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     );
   }
 
-  Future<void> _pickDateOfBirth() async {
-    final now = DateTime.now();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: DateTime(now.year - 20, 1, 1),
-      firstDate: DateTime(1940),
-      lastDate: DateTime(now.year - 13, now.month, now.day),
-    );
-    if (picked != null && mounted) {
-      final y = picked.year.toString().padLeft(4, '0');
-      final m = picked.month.toString().padLeft(2, '0');
-      final d = picked.day.toString().padLeft(2, '0');
-      setState(() => _dobCtrl.text = '$y-$m-$d');
-    }
-  }
-
   void _clearFieldErrors() {
     _error = null;
     _identifierErr = null;
@@ -310,9 +290,6 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
             email: _emailCtrl.text,
             password: _passwordCtrl.text,
             username: _usernameCtrl.text,
-            fullName: _fullNameCtrl.text,
-            dateOfBirth: _dobCtrl.text,
-            phone: _phoneCtrl.text,
             countryCode: _countryCode,
             asDeveloper: _registerAsDeveloper,
             studioName: _registerAsDeveloper ? _studioNameCtrl.text : null,
@@ -560,17 +537,6 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                               ),
                               const SizedBox(height: 12),
 
-                              _fieldLabel(
-                                'Full Legal Name',
-                                hint: '(for Cash Payouts)',
-                              ),
-                              HigTextField(
-                                controller: _fullNameCtrl,
-                                placeholder: 'e.g. Alexander Vance',
-                                prefixIcon: CupertinoIcons.doc_person,
-                              ),
-                              const SizedBox(height: 12),
-
                               _fieldLabel('Email Address', requiredField: true),
                               HigTextField(
                                 controller: _emailCtrl,
@@ -694,60 +660,6 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                   ],
                                 ),
                               ],
-                              const SizedBox(height: 12),
-
-                              LayoutBuilder(
-                                builder: (context, constraints) {
-                                  final dobField = Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      _fieldLabel('Date of Birth',
-                                          hint: '(18+ Cash)'),
-                                      GestureDetector(
-                                        onTap: _pickDateOfBirth,
-                                        child: AbsorbPointer(
-                                          child: HigTextField(
-                                            controller: _dobCtrl,
-                                            placeholder: 'YYYY-MM-DD',
-                                            prefixIcon: CupertinoIcons.calendar,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  );
-                                  final phoneField = Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      _fieldLabel('Mobile Number',
-                                          hint: '(for 2FA)'),
-                                      HigTextField(
-                                        controller: _phoneCtrl,
-                                        placeholder: '+254 712 345 678',
-                                        prefixIcon: CupertinoIcons.phone,
-                                        keyboardType: TextInputType.phone,
-                                      ),
-                                    ],
-                                  );
-                                  if (constraints.maxWidth >= 380) {
-                                    return Row(
-                                      children: [
-                                        Expanded(child: dobField),
-                                        const SizedBox(width: 10),
-                                        Expanded(child: phoneField),
-                                      ],
-                                    );
-                                  }
-                                  return Column(
-                                    children: [
-                                      dobField,
-                                      const SizedBox(height: 12),
-                                      phoneField,
-                                    ],
-                                  );
-                                },
-                              ),
                               const SizedBox(height: 12),
 
                               _fieldLabel(

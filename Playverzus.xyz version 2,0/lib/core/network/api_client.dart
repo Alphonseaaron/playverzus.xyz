@@ -122,8 +122,8 @@ class ApiClient {
     if (err is DioException) {
       final code = err.response?.statusCode;
       final data = err.response?.data;
-      if (data is Map && data['message'] != null) {
-        final rawMsg = data['message'];
+      if (data is Map && (data['message'] != null || data['error'] != null)) {
+        final rawMsg = data['message'] ?? data['error'];
         final joined = rawMsg is List ? rawMsg.join(', ') : rawMsg.toString();
         return ApiException(
           FriendlyError.fromText(joined, statusCode: code),

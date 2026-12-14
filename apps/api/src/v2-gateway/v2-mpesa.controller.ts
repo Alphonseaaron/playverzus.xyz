@@ -5,12 +5,17 @@ import {
   Optional,
   Post,
   Query,
+  UseGuards,
   BadRequestException,
   ServiceUnavailableException,
   BadGatewayException,
 } from '@nestjs/common';
 import { RedisService } from '../redis/redis.service';
 import { WalletService } from '../wallet/wallet.service';
+import { SupabaseAuthGuard } from '../common/guards/supabase-auth.guard';
+import { RolesGuard } from '../common/guards/roles.guard';
+import { Roles } from '../common/decorators/roles.decorator';
+import { CurrentUser, type AuthUser } from '../common/decorators/current-user.decorator';
 
 @Controller('mpesa')
 export class V2MpesaController {
@@ -194,6 +199,8 @@ export class V2MpesaController {
   }
 
   @Post('gateway')
+  @UseGuards(SupabaseAuthGuard, RolesGuard)
+  @Roles('ADMIN', 'SUPER_ADMIN', 'FINANCE_AUDITOR')
   async setGateway(@Body() body: { activeGateway?: string }) {
     const activeGateway = await this.setPersistedGateway(body?.activeGateway || 'kopokopo');
     const cfg = this.getKopoConfig();
@@ -267,7 +274,8 @@ export class V2MpesaController {
   }
 
   @Post('stk-push')
-  async stkPush(@Body() body: any) {
+  @UseGuards(SupabaseAuthGuard)
+  async stkPush(@CurrentUser() user: AuthUser, @Body() body: any) {
     const rawUsdc = Number(body?.amountUsdc || 0);
     const netCreditKes = Math.round(Number(body?.amountKes || (rawUsdc > 0 ? rawUsdc * 130 : 0)));
     const netCreditUsdc =
@@ -305,7 +313,7 @@ export class V2MpesaController {
       },
       amount: { currency: 'KES', value: totalChargeKes },
       metadata: {
-        customer_id: String(body?.userId || ''),
+        customer_id: user.id,
         net_credit_usdc: String(netCreditUsdc),
         net_credit_kes: String(netCreditKes),
         fee_kes: String(feeKes),
@@ -348,7 +356,8 @@ export class V2MpesaController {
   }
 
   @Post('payout')
-  async payout(@Body() body: any) {
+  @UseGuards(SupabaseAuthGuard)
+  async payout(@CurrentUser() user: AuthUser, @Body() body: any) {
     const rawUsdc = Number(body?.amountUsdc || 0);
     const grossWithdrawalKes = Math.round(Number(body?.amountKes || (rawUsdc > 0 ? rawUsdc * 130 : 0)));
     const phone = this.normalizeKenyaPhone(body?.phone);
@@ -364,10 +373,7 @@ export class V2MpesaController {
       throw new BadRequestException('Enter a valid Safaricom M-PESA number (for example, 0712345678 or +254712345678).');
     }
 
-    const userId = String(body?.userId || '').trim();
-    if (!userId) {
-      throw new BadRequestException('Please sign in to your account before requesting an M-PESA withdrawal.');
-    }
+    const userId = user.id;
     const isExpress = body?.expressPayout === true;
     const expressSurchargeKes = isExpress ? 35 : 0;
     const feeKes = 50 + expressSurchargeKes; // KES 50 Kopo Kopo cost + optional KES 35 VIP instant margin
@@ -387,22 +393,12 @@ export class V2MpesaController {
     const userKey = userId;
     const commitDaily = this.checkAndRecordDailyWithdrawal(userKey, grossWithdrawalKes);
     const netPayoutKes = grossWithdrawalKes - feeKes;
+    const grossUsd =
+      rawUsdc > 0
+        ? Math.round(rawUsdc * 100) / 100
+        : Math.round((grossWithdrawalKes / 130) * 100) / 100;
 
-    // Validate & deduct grossUsd from player's Real Cash wallet on the server
-    if (userId && this.walletService) {
-      const grossUsd =
-        rawUsdc > 0
-          ? Math.round(rawUsdc * 100) / 100
-          : Math.round((grossWithdrawalKes / 130) * 100) / 100;
-      await this.walletService.requestPayout(userId, grossUsd, {
-        type: 'MPESA',
-        phone,
-        grossWithdrawalKes,
-        feeKes,
-        netPayoutKes,
-      } as any);
-    }
-
+    // Step 1: Verify Kopo Kopo OAuth + recipient BEFORE touching the player's wallet balance
     const token = await this.getKopoAccessToken(cfg);
     const recipRes = await fetch(`${cfg.baseUrl}/api/v1/pay_recipients`, {
       method: 'POST',
@@ -414,9 +410,9 @@ export class V2MpesaController {
       body: JSON.stringify({
         type: 'mobile_wallet',
         pay_recipient: {
-          first_name: String(body?.firstName || 'Player').slice(0, 40),
+          first_name: String(body?.firstName || user.username || 'Player').slice(0, 40),
           last_name: String(body?.lastName || 'Playverzus').slice(0, 40),
-          email: body?.email || undefined,
+          email: user.email || body?.email || undefined,
           phone_number: phone,
           network: 'Safaricom',
         },
@@ -428,27 +424,53 @@ export class V2MpesaController {
       throw new BadRequestException(errBody.error_message || 'Could not verify M-PESA payout recipient.');
     }
 
-    const payRes = await fetch(`${cfg.baseUrl}/api/v1/payments`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
-      body: JSON.stringify({
-        destination_reference: destRef.split('/').pop(),
-        destination_type: 'mobile_wallet',
-        amount: { currency: 'KES', value: netPayoutKes },
-        metadata: {
-          customer_id: userId,
-          gross_withdrawal_kes: String(grossWithdrawalKes),
-          fee_kes: String(feeKes),
-          net_payout_kes: String(netPayoutKes),
-          notes: 'Playverzus M-PESA withdrawal',
+    // Step 2: Lock & deduct balance on server only after recipient verification succeeded
+    if (this.walletService) {
+      await this.walletService.requestPayout(userId, grossUsd, {
+        type: 'MPESA',
+        phone,
+        grossWithdrawalKes,
+        feeKes,
+        netPayoutKes,
+      } as any);
+    }
+
+    // Step 3: Dispatch Safaricom B2C payment; automatically reverse deduction if Kopo Kopo rejects or errors
+    let payRes: Response;
+    try {
+      payRes = await fetch(`${cfg.baseUrl}/api/v1/payments`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
         },
-        _links: { callback_url: cfg.callbackUrl },
-      }),
-    });
+        body: JSON.stringify({
+          destination_reference: destRef.split('/').pop(),
+          destination_type: 'mobile_wallet',
+          amount: { currency: 'KES', value: netPayoutKes },
+          metadata: {
+            customer_id: userId,
+            gross_withdrawal_kes: String(grossWithdrawalKes),
+            fee_kes: String(feeKes),
+            net_payout_kes: String(netPayoutKes),
+            notes: 'Playverzus M-PESA withdrawal',
+          },
+          _links: { callback_url: cfg.callbackUrl },
+        }),
+      });
+    } catch (err) {
+      if (this.walletService) {
+        await this.walletService.reverseFailedPayout(
+          userId,
+          grossUsd,
+          'M-PESA network timeout before payout acceptance',
+        );
+      }
+      throw new BadGatewayException(
+        'Could not reach M-PESA right now. Your balance was safely kept in your wallet — please try again shortly.',
+      );
+    }
 
     if (payRes.status === 201 || payRes.ok) {
       commitDaily();
@@ -465,6 +487,10 @@ export class V2MpesaController {
     }
 
     const errBody = (await payRes.json().catch(() => ({}))) as Record<string, any>;
-    throw new BadRequestException(errBody.error_message || errBody.message || 'M-PESA payout failed.');
+    const reason = errBody.error_message || errBody.message || 'M-PESA payout failed.';
+    if (this.walletService) {
+      await this.walletService.reverseFailedPayout(userId, grossUsd, reason);
+    }
+    throw new BadRequestException(`${reason} Your wallet balance was not deducted.`);
   }
 }

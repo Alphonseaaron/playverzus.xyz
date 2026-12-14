@@ -580,6 +580,9 @@ void main() {
       find.text('Use at least 6 characters for your password.'),
       findsOneWidget,
     );
+    expect(find.text('Full Legal Name'), findsNothing);
+    expect(find.text('Date of Birth'), findsNothing);
+    expect(find.text('Mobile Number'), findsNothing);
   });
 
   testWidgets(

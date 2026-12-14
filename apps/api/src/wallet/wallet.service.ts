@@ -794,6 +794,38 @@ export class WalletService {
   }
 
   /**
+   * Restores deducted Real Cash balance if an external payout rail (e.g. M-PESA B2C)
+   * rejects or times out after wallet deduction.
+   */
+  async reverseFailedPayout(userId: string, amountUsd: number, reason: string) {
+    return this.redis.withLock(`wallet:${userId}`, 10_000, async () => {
+      const rounded = Math.round(amountUsd * 100) / 100;
+      if (!Number.isFinite(rounded) || rounded <= 0) return null;
+      const cash = await this.getRealCash(userId);
+      const restored = Math.round((cash.balance + rounded) * 100) / 100;
+      cash.balance = restored;
+      await this.setRealCash(userId, cash);
+      const amountCents = Math.round(rounded * 100);
+      const balanceAfterCents = Math.round(restored * 100);
+      try {
+        await this.supabase.from('transactions').insert({
+          user_id: userId,
+          amount: amountCents,
+          balance_after: balanceAfterCents,
+          reason: `Payout Reversal: ${reason.slice(0, 80)}`,
+          metadata: {
+            currency: 'USDC',
+            provider: 'MPESA',
+            type: 'PAYOUT_REVERSAL',
+            errorReason: reason,
+          },
+        });
+      } catch {}
+      return { ok: true, balanceAfter: restored };
+    });
+  }
+
+  /**
    * Claim free Practice / Demo Coins (+1,000 PTS).
    * Enforces a 24-hour cooldown per user via Redis.
    */

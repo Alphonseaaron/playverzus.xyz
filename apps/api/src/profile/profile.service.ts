@@ -153,16 +153,22 @@ export class ProfileService {
     }
 
     const resolvedRegion = updates.country_code || updates.region;
+    const cleanPhone =
+      updates.phone === undefined
+        ? undefined
+        : updates.phone.trim()
+          ? updates.phone.trim()
+          : null;
     const { data, error } = await this.supabase
       .from('profiles')
       .update({
         display_name: updates.displayName,
-        full_name: updates.fullName,
-        date_of_birth: updates.dateOfBirth ? (updates.dateOfBirth as any) : undefined,
-        address: updates.address,
+        full_name: updates.fullName?.trim() || undefined,
+        date_of_birth: updates.dateOfBirth?.trim() ? (updates.dateOfBirth.trim() as any) : undefined,
+        address: updates.address?.trim() || undefined,
         avatar_url: updates.avatarUrl,
         region: resolvedRegion,
-        phone: updates.phone,
+        phone: cleanPhone,
         updated_at: new Date().toISOString(),
       })
       .eq('id', userId)

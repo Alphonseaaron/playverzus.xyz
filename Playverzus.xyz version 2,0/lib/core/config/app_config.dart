@@ -19,12 +19,12 @@ class AppConfig {
 
   static const String supabaseUrl = String.fromEnvironment(
     'SUPABASE_URL',
-    defaultValue: 'https://ydpkvsqaadfjukdncqyo.supabase.co',
+    defaultValue: 'https://vebpkkjerwaaupuahomz.supabase.co',
   );
 
   static const String supabaseAnonKey = String.fromEnvironment(
     'SUPABASE_ANON_KEY',
-    defaultValue: 'sb_publishable_qfbO3Rpl_Q6k75a-v3cHiA_l7_H8hQ1',
+    defaultValue: 'sb_publishable_eKvZ4DS2IDm59Tk4JhLCVg_a6dsN7yD',
   );
 
   /// Direct download URLs served from Flutter Web (`web/downloads/...`) or CDN.

@@ -1,14 +1,43 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { createServiceClient, TypedSupabaseClient } from '@playverzus/db';
 
 @Injectable()
 export class AuthService {
   private supabase: TypedSupabaseClient;
+  private supabaseAnon: TypedSupabaseClient;
 
   constructor() {
     const url = process.env.SUPABASE_URL || 'https://vebpkkjerwaaupuahomz.supabase.co';
-    const key = process.env.SUPABASE_SERVICE_ROLE_KEY || 'placeholder-key';
-    this.supabase = createServiceClient(url, key);
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || 'placeholder-key';
+    const anonKey =
+      process.env.SUPABASE_ANON_KEY ||
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+      serviceKey;
+    this.supabase = createServiceClient(url, serviceKey);
+    this.supabaseAnon = createServiceClient(url, anonKey);
+  }
+
+  /**
+   * Finds a Supabase Auth user by email across pages (never stops at user #200).
+   */
+  private async findAuthUserByEmail(cleanEmail: string) {
+    let page = 1;
+    const perPage = 200;
+    while (page <= 25) {
+      const { data, error } = await this.supabase.auth.admin.listUsers({ page, perPage });
+      if (error || !data?.users?.length) break;
+      const match = data.users.find((u) => u.email?.toLowerCase() === cleanEmail);
+      if (match) return match;
+      if (data.users.length < perPage) break;
+      page++;
+    }
+    return null;
   }
 
   async register(body: {
@@ -28,23 +57,36 @@ export class AuthService {
 
     const cleanEmail = email.trim().toLowerCase();
     const cleanUsername = username.trim().toLowerCase();
+    const cleanCountry = (countryCode || 'US').trim().toUpperCase();
+    const cleanPhone = (phone || '').trim();
 
+    // Fail fast on taken username BEFORE calling auth.admin.createUser
     const { data: existingProfile } = await this.supabase
       .from('profiles')
       .select('id, username')
-      .eq('username', cleanUsername)
+      .ilike('username', cleanUsername)
       .maybeSingle();
 
-    const userMetadata = {
+    if (existingProfile) {
+      throw new ConflictException('That competitor username is already taken. Please choose another.');
+    }
+
+    const userMetadata: Record<string, string> = {
       username: cleanUsername,
       display_name: username.trim(),
-      full_name: (fullName || '').trim(),
-      date_of_birth: dateOfBirth || '',
-      phone: (phone || '').trim(),
-      country_code: countryCode || 'US',
-      region: countryCode || 'US',
-      ...(referralCode && referralCode.trim() ? { referred_by_code: referralCode.trim().toUpperCase() } : {}),
+      country_code: cleanCountry,
+      region: cleanCountry,
     };
+    if (fullName && fullName.trim()) userMetadata.full_name = fullName.trim();
+    if (dateOfBirth && dateOfBirth.trim()) userMetadata.date_of_birth = dateOfBirth.trim();
+    // Never store empty string '' into unique profiles.phone column
+    if (cleanPhone) userMetadata.phone = cleanPhone;
+    if (referralCode && referralCode.trim()) {
+      userMetadata.referred_by_code = referralCode.trim().toUpperCase();
+    }
+
+    let userId: string | undefined;
+    let confirmedExisting = false;
 
     const { data: created, error: createError } = await this.supabase.auth.admin.createUser({
       email: cleanEmail,
@@ -60,43 +102,54 @@ export class AuthService {
         errMsg.toLowerCase().includes('registered') ||
         errMsg.toLowerCase().includes('exists')
       ) {
-        const { data: listData } = await this.supabase.auth.admin.listUsers({ perPage: 200 });
-        const existingUser = listData?.users?.find(
-          (u) => u.email?.toLowerCase() === cleanEmail
-        );
+        const existingUser = await this.findAuthUserByEmail(cleanEmail);
         if (existingUser && !existingUser.email_confirmed_at) {
           await this.supabase.auth.admin.updateUserById(existingUser.id, {
             email_confirm: true,
             password,
             user_metadata: userMetadata,
           });
-          if (countryCode) {
-            await this.supabase
-              .from('profiles')
-              .update({ region: countryCode })
-              .eq('id', existingUser.id);
-          }
-          return { ok: true, userId: existingUser.id, confirmedExisting: true };
+          userId = existingUser.id;
+          confirmedExisting = true;
+        } else {
+          throw new ConflictException('An account with this email already exists. Please sign in instead.');
         }
-        throw new ConflictException('An account with this email already exists. Please sign in instead.');
+      } else {
+        throw new BadRequestException(errMsg || 'Registration failed.');
       }
-
-      if (existingProfile) {
-        throw new ConflictException('That competitor username is already taken. Please choose another.');
-      }
-
-      throw new BadRequestException(errMsg || 'Registration failed.');
+    } else {
+      userId = created.user?.id;
     }
 
-    const userId = created.user?.id;
-    if (userId && countryCode) {
+    if (userId && cleanCountry) {
       await this.supabase
         .from('profiles')
-        .update({ region: countryCode })
+        .update({ region: cleanCountry })
         .eq('id', userId);
     }
 
-    return { ok: true, userId };
+    // Issue immediate session right inside /auth/register so clients don't need a second /auth/login round-trip
+    let session: unknown = null;
+    let user: unknown = null;
+    try {
+      const { data: signInData } = await this.supabaseAnon.auth.signInWithPassword({
+        email: cleanEmail,
+        password,
+      });
+      if (signInData?.session) {
+        session = signInData.session;
+        user = signInData.user;
+      }
+    } catch {
+      // Non-fatal: client can still fall back to /auth/login
+    }
+
+    return {
+      ok: true,
+      userId,
+      ...(confirmedExisting ? { confirmedExisting: true } : {}),
+      ...(session ? { session, user } : {}),
+    };
   }
 
   async confirmEmail(email: string) {
@@ -104,13 +157,7 @@ export class AuthService {
       throw new BadRequestException('Email is required.');
     }
     const cleanEmail = email.trim().toLowerCase();
-    const { data: listData, error: listError } = await this.supabase.auth.admin.listUsers({
-      perPage: 200,
-    });
-    if (listError) {
-      throw new BadRequestException(listError.message);
-    }
-    const targetUser = listData?.users?.find((u) => u.email?.toLowerCase() === cleanEmail);
+    const targetUser = await this.findAuthUserByEmail(cleanEmail);
     if (!targetUser) {
       throw new BadRequestException('User not found.');
     }
@@ -148,12 +195,21 @@ export class AuthService {
   async login(email: string, password?: string) {
     if (!password) {
       // Magic link OTP
-      const { data, error } = await this.supabase.auth.signInWithOtp({ email });
+      const { data, error } = await this.supabaseAnon.auth.signInWithOtp({ email });
       if (error) throw new UnauthorizedException(error.message);
       return { message: 'OTP sent to email', data };
     }
 
-    const { data, error } = await this.supabase.auth.signInWithPassword({ email, password });
+    const { data, error } = await this.supabaseAnon.auth.signInWithPassword({ email, password });
+    if (error && error.message?.toLowerCase().includes('email not confirmed')) {
+      const targetUser = await this.findAuthUserByEmail(email.trim().toLowerCase());
+      if (targetUser && !targetUser.email_confirmed_at) {
+        await this.supabase.auth.admin.updateUserById(targetUser.id, { email_confirm: true });
+        const retry = await this.supabaseAnon.auth.signInWithPassword({ email, password });
+        if (!retry.error) return retry.data;
+        throw new UnauthorizedException(retry.error.message);
+      }
+    }
     if (error) throw new UnauthorizedException(error.message);
     return data;
   }

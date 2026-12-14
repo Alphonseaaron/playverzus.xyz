@@ -1071,7 +1071,25 @@ class PlayerSessionNotifier extends StateNotifier<PlayerSession> {
   Future<void> refreshFromBackend() async {
     if (!state.isAuthenticated) return;
     try {
-      final profile = await ApiClient.get('/profile/me');
+      final profileFuture = ApiClient.get('/profile/me');
+      final devFuture = state.isAdmin
+          ? Future<dynamic>.value(null)
+          : ApiClient.get(
+              '/developer/role-check',
+              queryParameters: {
+                'email': state.email,
+                'userId': state.userId,
+              },
+            ).catchError((_) => null);
+      final walletFuture = state.isAdmin
+          ? Future<dynamic>.value(null)
+          : ApiClient.get('/wallet/balance').catchError((_) => null);
+
+      final results = await Future.wait([profileFuture, devFuture, walletFuture]);
+      final profile = results[0];
+      final devRes = results[1];
+      final wallet = results[2];
+
       if (profile is Map<String, dynamic>) {
         final rawHandles = profile['game_accounts'];
         Map<String, String>? serverHandles;
@@ -1085,21 +1103,10 @@ class PlayerSessionNotifier extends StateNotifier<PlayerSession> {
 
         // Check Game Developer registry for non-admin accounts
         final tempCheck = state.copyWith(role: dbRole);
-        if (!tempCheck.isAdmin) {
-          try {
-            final devRes = await ApiClient.get(
-              '/developer/role-check',
-              queryParameters: {
-                'email': (profile['email'] as String?) ?? state.email,
-                'userId': (profile['id'] as String?) ?? state.userId,
-              },
-            );
-            if (devRes is Map && devRes['isDeveloper'] == true) {
-              effectiveRole = 'GAME_DEVELOPER';
-              effectiveStudio =
-                  (devRes['studioName'] as String?) ?? effectiveStudio;
-            }
-          } catch (_) {}
+        if (!tempCheck.isAdmin && devRes is Map && devRes['isDeveloper'] == true) {
+          effectiveRole = 'GAME_DEVELOPER';
+          effectiveStudio =
+              (devRes['studioName'] as String?) ?? effectiveStudio;
         }
 
         state = state.copyWith(
@@ -1122,24 +1129,21 @@ class PlayerSessionNotifier extends StateNotifier<PlayerSession> {
         }
       }
 
-      if (state.isPlayer) {
-        final wallet = await ApiClient.get('/wallet/balance');
-        if (wallet is Map<String, dynamic>) {
-          // IMPORTANT: In `wallet.service.ts`, `cashUsdc` / `withdrawableUsdc` / `cashEur`
-          // is the user's true Real Cash balance, whereas `balance` is Demo Practice Points (PTS).
-          // Never map `wallet['balance']` into `cashUsd`!
-          state = state.copyWith(
-            cashUsd: (wallet['cashUsdc'] as num?)?.toDouble() ??
-                (wallet['withdrawableUsdc'] as num?)?.toDouble() ??
-                (wallet['cashEur'] as num?)?.toDouble() ??
-                (wallet['available'] as num?)?.toDouble() ??
-                0.0,
-            demoPoints: (wallet['balance'] as num?)?.toInt() ??
-                (wallet['demo_tokens'] as num?)?.toInt() ??
-                (wallet['demoBalance'] as num?)?.toInt() ??
-                state.demoPoints,
-          );
-        }
+      if (state.isPlayer && wallet is Map<String, dynamic>) {
+        // IMPORTANT: In `wallet.service.ts`, `cashUsdc` / `withdrawableUsdc` / `cashEur`
+        // is the user's true Real Cash balance, whereas `balance` is Demo Practice Points (PTS).
+        // Never map `wallet['balance']` into `cashUsd`!
+        state = state.copyWith(
+          cashUsd: (wallet['cashUsdc'] as num?)?.toDouble() ??
+              (wallet['withdrawableUsdc'] as num?)?.toDouble() ??
+              (wallet['cashEur'] as num?)?.toDouble() ??
+              (wallet['available'] as num?)?.toDouble() ??
+              0.0,
+          demoPoints: (wallet['balance'] as num?)?.toInt() ??
+              (wallet['demo_tokens'] as num?)?.toInt() ??
+              (wallet['demoBalance'] as num?)?.toInt() ??
+              state.demoPoints,
+        );
       }
       await _persistSession();
     } on ApiException catch (e) {
@@ -1297,7 +1301,7 @@ class PlayerSessionNotifier extends StateNotifier<PlayerSession> {
     }
 
     try {
-      await ApiClient.post('/auth/register', data: {
+      final regRes = await ApiClient.post('/auth/register', data: {
         'email': cleanEmail,
         'password': password,
         'username': cleanUser,
@@ -1310,25 +1314,63 @@ class PlayerSessionNotifier extends StateNotifier<PlayerSession> {
         if (cleanRef.isNotEmpty) 'referralCode': cleanRef,
       });
 
+      final sideTasks = <Future<dynamic>>[];
       if (cleanRef.isNotEmpty) {
-        try {
-          await ApiClient.post('/agents/attribute', data: {
+        sideTasks.add(
+          ApiClient.post('/agents/attribute', data: {
             'referralCode': cleanRef,
             'playerUsername': cleanUser,
             'firstDepositKes': 0,
             'matchPotKes': 0,
-          });
-        } catch (_) {
-          // Non-fatal if code is unrecognized
-        }
+          }).catchError((_) => null),
+        );
+      }
+      if (asDeveloper) {
+        sideTasks.add(
+          ApiClient.post('/developer/register-role', data: {
+            'email': cleanEmail,
+            'username': cleanUser,
+            'studioName': studioName!.trim(),
+          }),
+        );
+      }
+      if (sideTasks.isNotEmpty) {
+        await Future.wait(sideTasks);
       }
 
-      if (asDeveloper) {
-        await ApiClient.post('/developer/register-role', data: {
-          'email': cleanEmail,
-          'username': cleanUser,
-          'studioName': studioName!.trim(),
-        });
+      // Fast-path: use session issued directly by /auth/register to avoid an extra /auth/login hop
+      if (regRes is Map<String, dynamic> && regRes['session'] is Map) {
+        final sess = Map<String, dynamic>.from(regRes['session'] as Map);
+        final usr = regRes['user'] is Map
+            ? Map<String, dynamic>.from(regRes['user'] as Map)
+            : const <String, dynamic>{};
+        final token = (sess['access_token'] ?? '')?.toString() ?? '';
+        final userId =
+            (usr['id'] ?? regRes['userId'] ?? '').toString().trim();
+        if (token.isNotEmpty && userId.isNotEmpty) {
+          ApiClient.setAccessToken(token);
+          state = PlayerSession(
+            isAuthenticated: true,
+            userId: userId,
+            username: cleanUser.toLowerCase(),
+            email: cleanEmail,
+            countryCode: countryCode.trim().toUpperCase(),
+            role: asDeveloper ? 'GAME_DEVELOPER' : 'PLAYER',
+            studioName: asDeveloper ? (studioName ?? '').trim() : '',
+            elo: 1200,
+            wins: 0,
+            losses: 0,
+            cashUsd: 0.0,
+            demoPoints: 10000,
+            accessToken: token,
+          );
+          await Future.wait([
+            refreshFromBackend(),
+            _bindPerUserSubsystems(state),
+          ]);
+          await _persistSession();
+          return null;
+        }
       }
 
       return await signInWithBackend(cleanEmail, password);

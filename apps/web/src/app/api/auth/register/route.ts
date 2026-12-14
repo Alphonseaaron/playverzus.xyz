@@ -37,6 +37,7 @@ export async function POST(request: Request) {
     const rawUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
     const isDeadUrl = !rawUrl || rawUrl.includes('placeholder') || rawUrl.includes('sekbqpekqcmhzxhcqjvu');
     const supabaseUrl = isDeadUrl ? ACTIVE_SUPABASE_URL : rawUrl;
+    const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY || serviceKey;
 
     // If service role key is not present in Vercel environment, delegate to the Render API
     if (!serviceKey || serviceKey.includes('placeholder')) {
@@ -48,12 +49,17 @@ export async function POST(request: Request) {
       const apiData = (await apiRes.json().catch(() => ({}))) as {
         ok?: boolean;
         userId?: string;
+        session?: unknown;
+        user?: unknown;
         message?: string;
         error?: string;
       };
       if (!apiRes.ok) {
         return NextResponse.json(
-          { error: apiData.message || apiData.error || 'Registration failed.' },
+          {
+            error: apiData.message || apiData.error || 'Registration failed.',
+            message: apiData.message || apiData.error || 'Registration failed.',
+          },
           { status: apiRes.status }
         );
       }
@@ -62,23 +68,49 @@ export async function POST(request: Request) {
 
     const cleanEmail = email.trim().toLowerCase();
     const cleanUsername = username.trim().toLowerCase();
+    const cleanCountry = (countryCode || 'US').trim().toUpperCase();
+    const cleanPhone = (phone || '').trim();
     const supabaseAdmin = createServiceClient(supabaseUrl, serviceKey);
+
+    const findAuthUserByEmail = async (targetEmail: string) => {
+      let page = 1;
+      const perPage = 200;
+      while (page <= 25) {
+        const { data: listData, error: listErr } = await supabaseAdmin.auth.admin.listUsers({ page, perPage });
+        if (listErr || !listData?.users?.length) break;
+        const found = listData.users.find((u) => u.email?.toLowerCase() === targetEmail);
+        if (found) return found;
+        if (listData.users.length < perPage) break;
+        page++;
+      }
+      return null;
+    };
 
     const { data: existingProfile } = await supabaseAdmin
       .from('profiles')
       .select('id, username')
-      .eq('username', cleanUsername)
+      .ilike('username', cleanUsername)
       .maybeSingle();
 
-    const userMetadata = {
+    if (existingProfile) {
+      return NextResponse.json(
+        { error: 'That competitor username is already taken. Please choose another.' },
+        { status: 409 }
+      );
+    }
+
+    const userMetadata: Record<string, string> = {
       username: cleanUsername,
       display_name: username.trim(),
-      full_name: (fullName || '').trim(),
-      date_of_birth: dateOfBirth || '',
-      phone: (phone || '').trim(),
-      country_code: countryCode || 'US',
-      region: countryCode || 'US',
+      country_code: cleanCountry,
+      region: cleanCountry,
     };
+    if (fullName && fullName.trim()) userMetadata.full_name = fullName.trim();
+    if (dateOfBirth && dateOfBirth.trim()) userMetadata.date_of_birth = dateOfBirth.trim();
+    if (cleanPhone) userMetadata.phone = cleanPhone;
+
+    let userId: string | undefined;
+    let confirmedExisting = false;
 
     const { data: created, error: createError } = await supabaseAdmin.auth.admin.createUser({
       email: cleanEmail,
@@ -94,52 +126,58 @@ export async function POST(request: Request) {
         errMsg.toLowerCase().includes('registered') ||
         errMsg.toLowerCase().includes('exists')
       ) {
-        const { data: listData } = await supabaseAdmin.auth.admin.listUsers({ perPage: 200 });
-        const existingUser = listData?.users?.find(
-          (u) => u.email?.toLowerCase() === cleanEmail
-        );
+        const existingUser = await findAuthUserByEmail(cleanEmail);
         if (existingUser && !existingUser.email_confirmed_at) {
           await supabaseAdmin.auth.admin.updateUserById(existingUser.id, {
             email_confirm: true,
             password,
             user_metadata: userMetadata,
           });
-          if (countryCode) {
-            await supabaseAdmin
-              .from('profiles')
-              .update({ region: countryCode })
-              .eq('id', existingUser.id);
-          }
-          return NextResponse.json({ ok: true, userId: existingUser.id, confirmedExisting: true });
+          userId = existingUser.id;
+          confirmedExisting = true;
+        } else {
+          return NextResponse.json(
+            { error: 'An account with this email already exists. Please sign in instead.' },
+            { status: 409 }
+          );
         }
+      } else {
         return NextResponse.json(
-          { error: 'An account with this email already exists. Please sign in instead.' },
-          { status: 409 }
+          { error: toUserFriendlyErrorMessage(errMsg, 'Could not create your account right now. Check your details and try again.') },
+          { status: 400 },
         );
       }
-
-      if (existingProfile) {
-        return NextResponse.json(
-          { error: 'That competitor username is already taken. Please choose another.' },
-          { status: 409 }
-        );
-      }
-
-      return NextResponse.json(
-        { error: toUserFriendlyErrorMessage(errMsg, 'Could not create your account right now. Check your details and try again.') },
-        { status: 400 },
-      );
+    } else {
+      userId = created.user?.id;
     }
 
-    const userId = created.user?.id;
-    if (userId && countryCode) {
+    if (userId && cleanCountry) {
       await supabaseAdmin
         .from('profiles')
-        .update({ region: countryCode })
+        .update({ region: cleanCountry })
         .eq('id', userId);
     }
 
-    return NextResponse.json({ ok: true, userId });
+    let session: unknown = null;
+    let user: unknown = null;
+    try {
+      const supabaseClient = createServiceClient(supabaseUrl, supabaseAnonKey || serviceKey);
+      const { data: signInData } = await supabaseClient.auth.signInWithPassword({
+        email: cleanEmail,
+        password,
+      });
+      if (signInData?.session) {
+        session = signInData.session;
+        user = signInData.user;
+      }
+    } catch {}
+
+    return NextResponse.json({
+      ok: true,
+      userId,
+      ...(confirmedExisting ? { confirmedExisting: true } : {}),
+      ...(session ? { session, user } : {}),
+    });
   } catch (err: unknown) {
     const message = toUserFriendlyErrorMessage(
       err,

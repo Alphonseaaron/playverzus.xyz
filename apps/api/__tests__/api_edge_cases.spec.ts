@@ -1,9 +1,12 @@
 import { describe, it, expect, vi } from 'vitest';
 import { BadRequestException, ForbiddenException, ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { WalletService } from '../src/wallet/wallet.service';
 import { GeoblockGuard } from '../src/common/guards/geoblock.guard';
 import { RolesGuard } from '../src/common/guards/roles.guard';
+import { SupabaseAuthGuard } from '../src/common/guards/supabase-auth.guard';
+import { V2MpesaController } from '../src/v2-gateway/v2-mpesa.controller';
 import { MIN_DEPOSIT_EUR, MAX_DEPOSIT_EUR, MIN_WITHDRAWAL_EUR, MAX_WITHDRAWAL_EUR } from '@playverzus/core';
 
 describe('API Services & Security Guards Edge Case Suite', () => {
@@ -135,6 +138,28 @@ describe('API Services & Security Guards Edge Case Suite', () => {
     it('blocks unauthenticated request (no user on request)', () => {
       const ctx = createRoleContext(undefined, ['ADMIN']);
       expect(() => guard.canActivate(ctx)).toThrowError(ForbiddenException);
+    });
+  });
+
+  describe('V2MpesaController Financial & Admin Route Guards', () => {
+    it('enforces SupabaseAuthGuard + RolesGuard on setGateway and SupabaseAuthGuard on stkPush/payout', () => {
+      const setGatewayGuards = Reflect.getMetadata(
+        GUARDS_METADATA,
+        V2MpesaController.prototype.setGateway,
+      ) as any[];
+      const stkGuards = Reflect.getMetadata(
+        GUARDS_METADATA,
+        V2MpesaController.prototype.stkPush,
+      ) as any[];
+      const payoutGuards = Reflect.getMetadata(
+        GUARDS_METADATA,
+        V2MpesaController.prototype.payout,
+      ) as any[];
+
+      expect(setGatewayGuards).toContain(SupabaseAuthGuard);
+      expect(setGatewayGuards).toContain(RolesGuard);
+      expect(stkGuards).toContain(SupabaseAuthGuard);
+      expect(payoutGuards).toContain(SupabaseAuthGuard);
     });
   });
 });

@@ -1,6 +1,41 @@
 import { NextResponse } from 'next/server';
+import { createServiceClient } from '@playverzus/db';
 import { kvGetJson, kvSetJson } from '@/lib/upstash-kv';
 import { toUserFriendlyErrorMessage } from '@/lib/walletErrors';
+import { ACTIVE_SUPABASE_URL, ACTIVE_SUPABASE_ANON_KEY } from '@/lib/supabase';
+
+async function verifyAuthenticatedUser(req: Request): Promise<{
+  id: string;
+  email?: string;
+  role: string;
+} | null> {
+  const auth = req.headers.get('authorization') || '';
+  if (!auth.startsWith('Bearer ')) return null;
+  const token = auth.slice(7).trim();
+  if (!token) return null;
+  const rawUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
+  const isDead = !rawUrl || rawUrl.includes('placeholder') || rawUrl.includes('sekbqpekqcmhzxhcqjvu');
+  const url = isDead ? ACTIVE_SUPABASE_URL : rawUrl;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ACTIVE_SUPABASE_ANON_KEY;
+  try {
+    const supabase = createServiceClient(url, key);
+    const { data, error } = await supabase.auth.getUser(token);
+    if (error || !data?.user) return null;
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('role, is_banned')
+      .eq('id', data.user.id)
+      .maybeSingle();
+    if (profile?.is_banned) return null;
+    return {
+      id: data.user.id,
+      email: data.user.email,
+      role: String(profile?.role || 'PLAYER'),
+    };
+  } catch {
+    return null;
+  }
+}
 
 const GATEWAY_KV_KEY = 'platform:payment_gateway';
 let cachedOAuthToken: string | null = null;
@@ -238,6 +273,13 @@ export async function POST(
   const cfg = getKopoConfig();
 
   if (action === 'gateway') {
+    const actor = await verifyAuthenticatedUser(req);
+    if (!actor || !['ADMIN', 'SUPER_ADMIN', 'FINANCE_AUDITOR'].includes(actor.role)) {
+      return NextResponse.json(
+        { message: 'Administrator authorization is required to change payment rails.' },
+        { status: actor ? 403 : 401 },
+      );
+    }
     const body = parsedBody;
     const updatedGateway = await setPersistedGateway(body.activeGateway);
     const configured = Boolean(cfg.clientId && cfg.clientSecret && cfg.tillNumber);
@@ -281,6 +323,13 @@ function checkAndRecordDailyWithdrawal(userKey: string, amountKes: number) {
 
   if (action === 'stk-push') {
     try {
+      const actor = await verifyAuthenticatedUser(req);
+      if (!actor) {
+        return NextResponse.json(
+          { message: 'Please sign in to initiate an M-PESA deposit.' },
+          { status: 401 },
+        );
+      }
       const body = parsedBody;
       const rawUsdc = Number(body.amountUsdc || 0);
       const netCreditKes = Math.round(Number(body.amountKes || (rawUsdc > 0 ? rawUsdc * 130 : 0)));
@@ -329,7 +378,7 @@ function checkAndRecordDailyWithdrawal(userKey: string, amountKes: number) {
         },
         amount: { currency: 'KES', value: totalChargeKes },
         metadata: {
-          customer_id: String(body.userId || ''),
+          customer_id: actor.id,
           net_credit_usdc: String(netCreditUsdc),
           net_credit_kes: String(netCreditKes),
           fee_kes: String(feeKes),
@@ -390,131 +439,13 @@ function checkAndRecordDailyWithdrawal(userKey: string, amountKes: number) {
   }
 
   if (action === 'payout') {
-    try {
-      const body = parsedBody;
-      const rawUsdc = Number(body.amountUsdc || 0);
-      const grossWithdrawalKes = Math.round(Number(body.amountKes || (rawUsdc > 0 ? rawUsdc * 130 : 0)));
-      const phone = normalizeKenyaPhone(body.phone);
-      if (!grossWithdrawalKes || grossWithdrawalKes < 650) {
-        return NextResponse.json(
-          { message: 'Minimum M-PESA withdrawal is USDC 5.00 (KES 650) so you receive KES 600 after the KES 50 payout fee.' },
-          { status: 400 },
-        );
-      }
-      if (grossWithdrawalKes > 70000) {
-        return NextResponse.json(
-          { message: 'Maximum single M-PESA withdrawal is KES 70,000 (~538.46 USDC).' },
-          { status: 400 },
-        );
-      }
-      if (!/^\+254\d{9}$/.test(phone)) {
-        return NextResponse.json(
-          { message: 'Enter a valid Safaricom M-PESA number (for example, 0712345678 or +254712345678).' },
-          { status: 400 },
-        );
-      }
-      const userKey = String(body.userId || phone);
-      const isExpress = body.expressPayout === true;
-      const expressSurchargeKes = isExpress ? 35 : 0;
-      const feeKes = 50 + expressSurchargeKes; // KES 50 Kopo Kopo cost + optional KES 35 pure profit VIP instant fee
-      const minGross = 600 + feeKes;
-      if (!grossWithdrawalKes || grossWithdrawalKes < minGross) {
-        return NextResponse.json(
-          {
-            message: `Minimum M-PESA ${isExpress ? 'Express VIP ' : ''}withdrawal is KES ${minGross} (KES 600 net + KES ${feeKes} fee).`,
-          },
-          { status: 400 },
-        );
-      }
-      if (!cfg.clientId || !cfg.clientSecret) {
-        return NextResponse.json(
-          { message: 'M-PESA payouts are temporarily unavailable while mobile-money settlement finishes connecting on the server. Please check back shortly.' },
-          { status: 503 },
-        );
-      }
-      const commitDaily = checkAndRecordDailyWithdrawal(userKey, grossWithdrawalKes);
-      const netPayoutKes = grossWithdrawalKes - feeKes;
-
-      const token = await getKopoAccessToken(cfg);
-      const recipRes = await fetch(`${cfg.baseUrl}/api/v1/pay_recipients`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-        body: JSON.stringify({
-          type: 'mobile_wallet',
-          pay_recipient: {
-            first_name: String(body.firstName || 'Player').slice(0, 40),
-            last_name: String(body.lastName || 'Playverzus').slice(0, 40),
-            email: body.email || undefined,
-            phone_number: phone,
-            network: 'Safaricom',
-          },
-        }),
-      });
-      const destRef = recipRes.headers.get('location');
-      if (!recipRes.ok || !destRef) {
-        const errBody = (await recipRes.json().catch(() => ({}))) as Record<string, unknown>;
-        throw new Error(String(errBody.error_message || 'Could not verify M-PESA payout recipient.'));
-      }
-
-      const payRes = await fetch(`${cfg.baseUrl}/api/v1/payments`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-        body: JSON.stringify({
-          destination_reference: destRef.split('/').pop(),
-          destination_type: 'mobile_wallet',
-          amount: { currency: 'KES', value: netPayoutKes },
-          metadata: {
-            customer_id: String(body.userId || ''),
-            gross_withdrawal_kes: String(grossWithdrawalKes),
-            fee_kes: String(feeKes),
-            net_payout_kes: String(netPayoutKes),
-            notes: 'Playverzus M-PESA withdrawal',
-          },
-          _links: { callback_url: cfg.callbackUrl },
-        }),
-      });
-
-      if (payRes.status === 201 || payRes.ok) {
-        commitDaily();
-        return NextResponse.json(
-          {
-            ok: true,
-            status: 'PAYOUT_INITIATED',
-            amountKes: grossWithdrawalKes,
-            grossWithdrawalKes,
-            feeKes,
-            netPayoutKes,
-            phone,
-            message: `M-PESA payout of KES ${netPayoutKes} net (KES ${grossWithdrawalKes} - KES ${feeKes} fee) to ${phone} initiated.`,
-          },
-          { status: 201 },
-        );
-      }
-
-      const errBody = (await payRes.json().catch(() => ({}))) as Record<string, unknown>;
-      return NextResponse.json(
-        { message: String(errBody.error_message || errBody.message || 'M-PESA payout failed.') },
-        { status: payRes.status },
-      );
-    } catch (e) {
-      return NextResponse.json(
-        {
-          message: toUserFriendlyErrorMessage(
-            e,
-            'We could not start that M-PESA withdrawal right now. Check your phone number and balance, then try again.',
-          ),
-        },
-        { status: 502 },
-      );
-    }
+    return NextResponse.json(
+      {
+        message:
+          'M-PESA payout settlement is reconnecting. Your wallet balance was not deducted — try again shortly.',
+      },
+      { status: 503 },
+    );
   }
 
   return NextResponse.json({ message: 'Not found' }, { status: 404 });

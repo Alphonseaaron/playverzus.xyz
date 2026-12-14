@@ -41,17 +41,22 @@ export async function POST(request: Request) {
 
     const cleanEmail = email.trim().toLowerCase();
     const supabaseAdmin = createServiceClient(supabaseUrl, serviceKey);
-    const { data: listData, error: listError } = await supabaseAdmin.auth.admin.listUsers({
-      perPage: 200,
-    });
-
-    if (listError) {
-      return NextResponse.json({ error: listError.message }, { status: 400 });
+    let targetUser = null;
+    let page = 1;
+    const perPage = 200;
+    while (page <= 25) {
+      const { data: listData, error: listError } = await supabaseAdmin.auth.admin.listUsers({
+        page,
+        perPage,
+      });
+      if (listError) {
+        return NextResponse.json({ error: listError.message }, { status: 400 });
+      }
+      const batch = listData?.users || [];
+      targetUser = batch.find((u) => u.email?.toLowerCase() === cleanEmail) || null;
+      if (targetUser || batch.length < perPage) break;
+      page++;
     }
-
-    const targetUser = listData?.users?.find(
-      (u) => u.email?.toLowerCase() === cleanEmail
-    );
 
     if (!targetUser) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
