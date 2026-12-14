@@ -329,4 +329,86 @@ describe('CrossmintService No-KYB Direct USDC Wallets', () => {
     );
     expect(sweepCalls.length).toBe(1);
   });
+
+  it('configures Admin BEP20 payout wallet profile and enforces strict chain-match protection against Base transfers', async () => {
+    const redis = makeMockRedis();
+    const walletSvc = {} as WalletService;
+    const svc = new CrossmintService(walletSvc, redis as any);
+
+    const profile = svc.getAdminPayoutProfile();
+    expect(profile.accountHolder).toBe('Alphonse Aaron Odero Mumbo');
+    expect(profile.address).toBe('0x3AC466349d122A98D1d1989fC856E413011c6043');
+    expect(profile.currency).toBe('USDC');
+    expect(profile.supportedNetwork).toBe('BEP20');
+    expect(profile.chain).toBe('bsc');
+    expect(profile.networkLocked).toBe(true);
+
+    // 1. Safety guard blocks sending Base USDC to BEP20-only owner address
+    await expect(
+      svc.withdrawTreasuryEarnings({
+        adminId: 'admin-1',
+        amount: 25,
+        mode: 'WALLET_TRANSFER',
+        chain: 'base',
+        destinationAddress: '0x3AC466349d122A98D1d1989fC856E413011c6043',
+      }),
+    ).rejects.toThrow(/only accepts BEP20/i);
+
+    // 2. When treasury holds Base USDC ($120) and $0 BEP20 USDC, fails cleanly with actionable bridge/wallet hint
+    globalThis.fetch = vi.fn(async (url: string) => {
+      if (url.includes('chains=bsc')) {
+        return new Response(
+          JSON.stringify([{ symbol: 'usdc', amount: '0', balances: { bsc: '0' } }]),
+          { status: 200 },
+        );
+      }
+      if (url.includes('chains=base')) {
+        return new Response(
+          JSON.stringify([{ symbol: 'usdc', amount: '120', balances: { base: '120' } }]),
+          { status: 200 },
+        );
+      }
+      return new Response(JSON.stringify({}), { status: 200 });
+    }) as any;
+
+    await expect(
+      svc.withdrawTreasuryEarnings({
+        adminId: 'admin-1',
+        amount: 25,
+        mode: 'WALLET_TRANSFER',
+        chain: 'bep20',
+      }),
+    ).rejects.toThrow(/holds \$0\.00 USDC on BEP20.*\$120\.00 USDC on Base/i);
+
+    // 3. Succeeds on BEP20 (bsc) when treasury has sufficient bsc USDC balance
+    globalThis.fetch = vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method === 'GET' && url.includes('chains=bsc')) {
+        return new Response(
+          JSON.stringify([{ symbol: 'usdc', amount: '75.00', balances: { bsc: '75.00' } }]),
+          { status: 200 },
+        );
+      }
+      if (init?.method === 'POST' && url.includes('/tokens/bsc%3Ausdc/transfers')) {
+        return new Response(
+          JSON.stringify({
+            id: 'cm-bsc-tx-1',
+            txHash: '0xbsctxhash123',
+            status: 'SUBMITTED',
+          }),
+          { status: 200 },
+        );
+      }
+      return new Response(JSON.stringify({}), { status: 200 });
+    }) as any;
+
+    const ok = await svc.withdrawTreasuryEarnings({
+      adminId: 'admin-1',
+      amount: 25,
+      mode: 'WALLET_TRANSFER',
+    });
+    expect(ok.success).toBe(true);
+    expect(ok.chain).toBe('bsc');
+    expect(ok.destination).toBe('0x3AC466349d122A98D1d1989fC856E413011c6043');
+    expect(ok.accountHolder).toBe('Alphonse Aaron Odero Mumbo');
+  });
 });

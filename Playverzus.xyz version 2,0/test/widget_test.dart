@@ -17,7 +17,9 @@ import 'package:playverzus_v2/core/storage/app_update_provider.dart';
 import 'package:playverzus_v2/design_system/layout/adaptive_scaffold.dart';
 import 'package:playverzus_v2/design_system/tokens/hig_tokens.dart';
 import 'package:playverzus_v2/design_system/widgets/brand_logo.dart';
+import 'package:playverzus_v2/features/admin/admin_console_screen.dart';
 import 'package:playverzus_v2/features/admin/admin_models.dart';
+import 'package:playverzus_v2/features/admin/admin_repository.dart';
 import 'package:playverzus_v2/features/cashier/cashier_screen.dart';
 import 'package:playverzus_v2/features/dashboard/dashboard_screen.dart';
 import 'package:playverzus_v2/features/developer/developer_models.dart';
@@ -1448,6 +1450,145 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
   });
+
+  testWidgets(
+      'Admin Treasury renders saved BEP20 payout wallet and blocks accidental Base transfer to it',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1280, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final recordedWithdraws = <Map<String, dynamic>>[];
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          playerSessionProvider.overrideWith(_TestAdminSessionNotifier.new),
+          paymentGatewayProvider.overrideWith((_) => _TestPaymentGatewayNotifier()),
+          adminConsoleProvider.overrideWith(
+            (ref) => _TestAdminConsoleNotifier(ref, recordedWithdraws),
+          ),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(
+            body: AdminConsoleScreen(
+              initialModule: AdminModule.treasury,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+
+    expect(find.text('SAVED PAYOUT · BEP20 ONLY'), findsOneWidget);
+    expect(find.text('Alphonse Aaron Odero Mumbo'), findsOneWidget);
+    expect(
+      find.textContaining('0x3AC466349d122A98D1d1989fC856E413011c6043'),
+      findsAtLeastNWidgets(1),
+    );
+    expect(
+      find.textContaining('Base: \$140.00 · BEP20: \$0.00 USDC'),
+      findsOneWidget,
+    );
+
+    // Enter $25 withdrawal amount
+    await tester.enterText(
+      find.byWidgetPredicate(
+        (w) => w is CupertinoTextField && w.placeholder == 'Amount (USDC)',
+      ),
+      '25',
+    );
+    await tester.pump();
+
+    // Switching Settlement Network to Base USDC while keeping BEP20 address must block submission
+    await tester.ensureVisible(find.text('Base USDC'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Base USDC'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Execute Treasury Withdrawal'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Execute Treasury Withdrawal'));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(recordedWithdraws, isEmpty);
+
+    // Switching back to BEP20 (BSC) submits with chain=bsc and saved BEP20 address
+    await tester.ensureVisible(find.text('BEP20 (BSC)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('BEP20 (BSC)'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Execute Treasury Withdrawal'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Execute Treasury Withdrawal'));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(recordedWithdraws.length, 1);
+    expect(recordedWithdraws.first['chain'], 'bsc');
+    expect(
+      recordedWithdraws.first['destinationAddress'],
+      '0x3AC466349d122A98D1d1989fC856E413011c6043',
+    );
+    expect(recordedWithdraws.first['amount'], 25.0);
+
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
+}
+
+class _TestAdminConsoleNotifier extends AdminConsoleNotifier {
+  final List<Map<String, dynamic>> recordedWithdraws;
+
+  _TestAdminConsoleNotifier(super.ref, this.recordedWithdraws) {
+    state = const AdminConsoleState(
+      treasury: {
+        'currency': 'USDC',
+        'grossCashEur': 140.0,
+        'playerLiabilitiesEur': 60.0,
+        'netRetainedEarningsEur': 80.0,
+        'solvencyStatus': 'HEALTHY',
+        'reserveRatioPercent': 140,
+        'recommendations': {'safeWithdrawableEur': 50.0},
+        'treasuryWallet': {
+          'configured': true,
+          'environment': 'production',
+          'chain': 'base',
+          'address': '0xdf02A00000000000000000000000000000000001',
+          'onChainUsdcBalance': 140.0,
+          'bep20UsdcBalance': 0.0,
+          'status': 'CONNECTED',
+        },
+        'adminPayoutProfile': {
+          'accountHolder': 'Alphonse Aaron Odero Mumbo',
+          'address': '0x3AC466349d122A98D1d1989fC856E413011c6043',
+          'currency': 'USDC',
+          'supportedNetwork': 'BEP20',
+          'chain': 'bsc',
+          'networkLocked': true,
+        },
+      },
+    );
+  }
+
+  @override
+  Future<void> refreshModule(AdminModule module) async {}
+
+  @override
+  Future<String?> withdrawTreasury({
+    required double amount,
+    required String mode,
+    String? chain,
+    String? destinationAddress,
+    String? note,
+  }) async {
+    recordedWithdraws.add({
+      'amount': amount,
+      'mode': mode,
+      'chain': chain,
+      'destinationAddress': destinationAddress,
+      'note': note,
+    });
+    return null;
+  }
 }
 
 class _TestArenaNotifier extends ArenaDataNotifier {
@@ -1489,4 +1630,30 @@ class _TestArenaNotifier extends ArenaDataNotifier {
 
   @override
   Future<void> refreshFromApi() async {}
+}
+
+class _TestAdminSessionNotifier extends PlayerSessionNotifier {
+  _TestAdminSessionNotifier(super.ref) {
+    state = const PlayerSession(
+      isAuthenticated: true,
+      userId: 'admin-qa-1',
+      username: 'owner_admin',
+      email: 'owner@playverzus.xyz',
+      countryCode: 'KE',
+      role: 'ADMIN',
+      studioName: '',
+      elo: 1200,
+      wins: 0,
+      losses: 0,
+      cashUsd: 0.0,
+      demoPoints: 0,
+    );
+  }
+}
+
+class _TestPaymentGatewayNotifier extends PaymentGatewayNotifier {
+  @override
+  Future<Map<String, dynamic>?> syncFromServer({bool verifyOAuth = false}) async {
+    return null;
+  }
 }

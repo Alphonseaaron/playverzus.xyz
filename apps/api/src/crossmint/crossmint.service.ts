@@ -47,14 +47,32 @@ export interface CrossmintTreasuryWalletStatus {
   chain: string;
   address: string | null;
   onChainUsdcBalance: number | null;
+  bep20UsdcBalance?: number | null;
   explorerUrl: string | null;
   status: 'CONNECTED' | 'AWAITING_API_SCOPE' | 'NOT_CONFIGURED' | 'ERROR';
   note: string;
 }
 
+export interface AdminPayoutWalletProfile {
+  accountHolder: string;
+  address: string;
+  currency: 'USDC';
+  supportedNetwork: string;
+  chain: string;
+  networkLocked: boolean;
+  treasuryPrimaryChain: string;
+  explorerUrl: string;
+  note: string;
+}
+
 const BASE_MAINNET_USDC = '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913';
 const BASE_SEPOLIA_USDC = '0x036cbd53842c5426634e7929541ec2318f3dcf7e';
+const BSC_MAINNET_USDC = '0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d';
 const MIN_DIRECT_USDC_DEPOSIT = 5.0;
+
+const DEFAULT_ADMIN_PAYOUT_ACCOUNT_HOLDER = 'Alphonse Aaron Odero Mumbo';
+const DEFAULT_ADMIN_PAYOUT_ADDRESS = '0x3AC466349d122A98D1d1989fC856E413011c6043';
+const DEFAULT_ADMIN_PAYOUT_NETWORK = 'BEP20';
 
 const PROD_ALLOWED_CHAINS = new Set([
   'base',
@@ -181,6 +199,67 @@ export class CrossmintService {
   }
 
   /**
+   * Returns the configured Admin / Owner Profit Withdrawal destination wallet.
+   * Distinct from CROSSMINT_TREASURY_ADDRESS (which holds platform deposits on Base):
+   * this profile is used strictly when withdrawing retained platform profits out of Crossmint.
+   */
+  getAdminPayoutProfile(): AdminPayoutWalletProfile {
+    const addressRaw = (
+      process.env.ADMIN_PAYOUT_WALLET_ADDRESS || DEFAULT_ADMIN_PAYOUT_ADDRESS
+    ).trim();
+    const address = isValidEvmAddress(addressRaw)
+      ? addressRaw
+      : DEFAULT_ADMIN_PAYOUT_ADDRESS;
+    const accountHolder = (
+      process.env.ADMIN_PAYOUT_ACCOUNT_HOLDER || DEFAULT_ADMIN_PAYOUT_ACCOUNT_HOLDER
+    ).trim();
+    const supportedNetwork = (
+      process.env.ADMIN_PAYOUT_NETWORK_LABEL || DEFAULT_ADMIN_PAYOUT_NETWORK
+    )
+      .trim()
+      .toUpperCase();
+    const bscChain = this.isProd ? 'bsc' : 'bsc-testnet';
+    const rawChain = (process.env.ADMIN_PAYOUT_CHAIN || '').trim().toLowerCase();
+    const chain = !rawChain || rawChain === 'bep20' || rawChain === 'bnb'
+      ? bscChain
+      : rawChain;
+    const isBep20 = chain === 'bsc' || chain === 'bsc-testnet' || supportedNetwork === 'BEP20';
+    const explorerUrl = isBep20
+      ? this.isProd
+        ? `https://bscscan.com/address/${address}`
+        : `https://testnet.bscscan.com/address/${address}`
+      : this.isProd
+        ? `https://basescan.org/address/${address}`
+        : `https://sepolia.basescan.org/address/${address}`;
+
+    return {
+      accountHolder,
+      address,
+      currency: 'USDC',
+      supportedNetwork,
+      chain,
+      networkLocked: isBep20,
+      treasuryPrimaryChain: this.defaultChain,
+      explorerUrl,
+      note: isBep20
+        ? `Configured for Admin profit withdrawals (${accountHolder}). Locked strictly to ${supportedNetwork} (${chain.toUpperCase()}) so Base USDC cannot be sent to a BEP20-only custodial address by mistake.`
+        : `Configured for Admin profit withdrawals (${accountHolder}) on ${supportedNetwork}.`,
+    };
+  }
+
+  private normalizeTreasuryChain(input?: string): string {
+    const raw = (input || '').trim().toLowerCase();
+    if (!raw) return this.defaultChain;
+    if (raw === 'bep20' || raw === 'bnb' || raw === 'bsc-mainnet' || raw === 'binance') {
+      return this.isProd ? 'bsc' : 'bsc-testnet';
+    }
+    if (raw === 'bsc') {
+      return this.isProd ? 'bsc' : 'bsc-testnet';
+    }
+    return raw;
+  }
+
+  /**
    * Reads the live on-chain Base USDC balance of the Admin Treasury wallet
    * (auto-provisioning it via Crossmint Wallets API if not manually pinned via env).
    */
@@ -223,15 +302,25 @@ export class CrossmintService {
     }
 
     try {
+      const bscChain = this.isProd ? 'bsc' : 'bsc-testnet';
       const endpoint = `${this.baseUrl}/2025-06-09/wallets/${encodeURIComponent(activeAddr)}/balances?tokens=usdc&chains=${encodeURIComponent(this.defaultChain)}`;
-      const res = await fetch(endpoint, {
-        method: 'GET',
-        headers: {
-          Accept: 'application/json',
-          'X-API-KEY': this.serverApiKey,
-        },
-        signal: AbortSignal.timeout(4000),
-      });
+      const bscEndpoint = `${this.baseUrl}/2025-06-09/wallets/${encodeURIComponent(activeAddr)}/balances?tokens=usdc&chains=${encodeURIComponent(bscChain)}`;
+      const reqHeaders = {
+        Accept: 'application/json',
+        'X-API-KEY': this.serverApiKey,
+      };
+      const [res, bscRes] = await Promise.all([
+        fetch(endpoint, {
+          method: 'GET',
+          headers: reqHeaders,
+          signal: AbortSignal.timeout(4000),
+        }),
+        fetch(bscEndpoint, {
+          method: 'GET',
+          headers: reqHeaders,
+          signal: AbortSignal.timeout(4000),
+        }).catch(() => null),
+      ]);
 
       if (res.status === 401 || res.status === 403) {
         return {
@@ -240,6 +329,7 @@ export class CrossmintService {
           chain: this.defaultChain,
           address: activeAddr,
           onChainUsdcBalance: null,
+          bep20UsdcBalance: null,
           explorerUrl,
           status: 'AWAITING_API_SCOPE',
           note: 'Enable wallets.read / wallets:balance.read scopes on your Crossmint server API key.',
@@ -253,6 +343,7 @@ export class CrossmintService {
           chain: this.defaultChain,
           address: activeAddr,
           onChainUsdcBalance: null,
+          bep20UsdcBalance: null,
           explorerUrl,
           status: 'ERROR',
           note: `Crossmint balances query returned HTTP ${res.status}.`,
@@ -260,13 +351,19 @@ export class CrossmintService {
       }
 
       const payload = (await res.json().catch(() => null)) as any;
-      const onChainUsdcBalance = this.parseUsdcBalancePayload(payload);
+      const onChainUsdcBalance = this.parseUsdcBalancePayload(payload, this.defaultChain, false);
+      let bep20UsdcBalance: number | null = null;
+      if (bscRes && bscRes.ok) {
+        const bscPayload = (await bscRes.json().catch(() => null)) as any;
+        bep20UsdcBalance = this.parseUsdcBalancePayloadStrict(bscPayload, bscChain);
+      }
       return {
         configured: true,
         environment,
         chain: this.defaultChain,
         address: activeAddr,
         onChainUsdcBalance,
+        bep20UsdcBalance,
         explorerUrl,
         status: 'CONNECTED',
         note: 'Live on-chain Base USDC balance fetched from Crossmint Wallets API.',
@@ -279,6 +376,7 @@ export class CrossmintService {
         chain: this.defaultChain,
         address: activeAddr,
         onChainUsdcBalance: null,
+        bep20UsdcBalance: null,
         explorerUrl,
         status: 'ERROR',
         note: 'Could not reach Crossmint Wallets API right now; ledger figures shown from DB/Redis.',
@@ -286,7 +384,54 @@ export class CrossmintService {
     }
   }
 
-  private parseUsdcBalancePayload(payload: any): number {
+  private parseUsdcBalancePayloadStrict(payload: any, targetChain: string): number | null {
+    if (!payload) return null;
+    const list: any[] = Array.isArray(payload)
+      ? payload
+      : Array.isArray(payload.balances)
+      ? payload.balances
+      : Array.isArray(payload.data)
+      ? payload.data
+      : [payload];
+
+    for (const item of list) {
+      if (!item || typeof item !== 'object') continue;
+      const sym = String(item.symbol || item.token || '').toLowerCase();
+      if (sym && sym !== 'usdc') continue;
+
+      const chainBal = item.balances?.[targetChain];
+      const itemChain = String(item.chain || '').toLowerCase();
+      const itemLocator = String(item.locator || '').toLowerCase();
+      const hasChainSpecificField =
+        chainBal !== undefined ||
+        itemChain === targetChain ||
+        itemLocator.startsWith(`${targetChain}:`);
+
+      if (!hasChainSpecificField) continue;
+
+      const candidate =
+        (typeof chainBal === 'object' ? chainBal?.amount : chainBal) ??
+        item.amount ??
+        item.balance ??
+        null;
+      if (candidate !== null && candidate !== undefined) {
+        const parsed = Number(candidate);
+        if (Number.isFinite(parsed)) {
+          return Math.max(0, Math.round(parsed * 100) / 100);
+        }
+      }
+    }
+    return null;
+  }
+
+  private parseUsdcBalancePayload(
+    payload: any,
+    targetChain = this.defaultChain,
+    strictChainMatch = false,
+  ): number {
+    if (strictChainMatch) {
+      return this.parseUsdcBalancePayloadStrict(payload, targetChain) ?? 0;
+    }
     if (!payload) return 0;
     const list: any[] = Array.isArray(payload)
       ? payload
@@ -301,7 +446,7 @@ export class CrossmintService {
       const sym = String(item.symbol || item.token || '').toLowerCase();
       if (sym && sym !== 'usdc') continue;
 
-      const chainBal = item.balances?.[this.defaultChain];
+      const chainBal = item.balances?.[targetChain];
       const candidate =
         item.amount ??
         (typeof chainBal === 'object' ? chainBal?.amount : chainBal) ??
@@ -819,14 +964,53 @@ export class CrossmintService {
       throw new BadRequestException('Minimum treasury withdrawal amount is $10.00 USDC.');
     }
 
-    const chain = (params.chain || this.defaultChain).toLowerCase();
+    const adminPayout = this.getAdminPayoutProfile();
+    const rawDest = (params.destinationAddress || '').trim();
+    const rawChainInput = (params.chain || '').trim().toLowerCase();
+    const effectiveRecipient =
+      params.mode === 'WALLET_TRANSFER' && !rawDest && (!rawChainInput || rawChainInput === 'bsc' || rawChainInput === 'bsc-testnet' || rawChainInput === 'bep20')
+        ? adminPayout.address
+        : rawDest;
+
+    const chain = rawChainInput
+      ? this.normalizeTreasuryChain(rawChainInput)
+      : effectiveRecipient.toLowerCase() === adminPayout.address.toLowerCase()
+        ? adminPayout.chain
+        : this.defaultChain;
     const apiBase = this.baseUrl;
 
     if (params.mode === 'WALLET_TRANSFER') {
-      const recipient = (params.destinationAddress || '').trim();
+      const recipient = effectiveRecipient;
       if (!/^0x[a-fA-F0-9]{40}$/.test(recipient)) {
         throw new BadRequestException(
-          'Enter your 42-character Base wallet address starting with 0x (copy it directly from your wallet app).',
+          'Enter a valid 42-character 0x EVM wallet address (for example, your configured BEP20 admin wallet or a Base USDC wallet).',
+        );
+      }
+
+      const isBscChain = chain === 'bsc' || chain === 'bsc-testnet';
+      if (
+        adminPayout.networkLocked &&
+        recipient.toLowerCase() === adminPayout.address.toLowerCase() &&
+        !isBscChain
+      ) {
+        throw new BadRequestException(
+          `Safety block: ${adminPayout.accountHolder}'s payout wallet (${adminPayout.address}) only accepts ${adminPayout.supportedNetwork} (BNB Smart Chain / BSC). Sending ${chain.toUpperCase()} USDC would risk permanently stranding funds. Switch Settlement Network to BEP20 (BSC) or use a ${chain.toUpperCase()}-compatible USDC wallet.`,
+        );
+      }
+
+      const allowedWithdrawChains = new Set([
+        'base',
+        'bsc',
+        'polygon',
+        'arbitrum',
+        'optimism',
+        'ethereum',
+        'base-sepolia',
+        'bsc-testnet',
+      ]);
+      if (!allowedWithdrawChains.has(chain)) {
+        throw new BadRequestException(
+          `Unsupported settlement network "${chain}". Supported networks: Base or BEP20 (BSC).`,
         );
       }
 
@@ -835,6 +1019,44 @@ export class CrossmintService {
         throw new ServiceUnavailableException(
           'USDC treasury payouts are temporarily unavailable while the payout wallet reconnects. Try again shortly.',
         );
+      }
+
+      if (isBscChain) {
+        try {
+          const [bscBalRes, baseBalRes] = await Promise.all([
+            fetch(
+              `${apiBase}/2025-06-09/wallets/${encodeURIComponent(activeTreasury)}/balances?tokens=usdc&chains=${encodeURIComponent(chain)}`,
+              {
+                method: 'GET',
+                headers: { Accept: 'application/json', 'X-API-KEY': this.serverApiKey },
+                signal: AbortSignal.timeout(4000),
+              },
+            ).catch(() => null),
+            fetch(
+              `${apiBase}/2025-06-09/wallets/${encodeURIComponent(activeTreasury)}/balances?tokens=usdc&chains=${encodeURIComponent(this.defaultChain)}`,
+              {
+                method: 'GET',
+                headers: { Accept: 'application/json', 'X-API-KEY': this.serverApiKey },
+                signal: AbortSignal.timeout(4000),
+              },
+            ).catch(() => null),
+          ]);
+          const bscPayload = bscBalRes?.ok ? await bscBalRes.json().catch(() => null) : null;
+          const bscBal = this.parseUsdcBalancePayloadStrict(bscPayload, chain);
+          if (bscBal !== null && bscBal < numAmount) {
+            const basePayload = baseBalRes?.ok ? await baseBalRes.json().catch(() => null) : null;
+            const baseBal = this.parseUsdcBalancePayloadStrict(basePayload, this.defaultChain);
+            const baseHint =
+              baseBal !== null && baseBal > 0
+                ? ` Your treasury currently holds $${baseBal.toFixed(2)} USDC on Base.`
+                : ' Player deposits currently settle on Base Mainnet.';
+            throw new BadRequestException(
+              `Crossmint Treasury holds $${bscBal.toFixed(2)} USDC on BEP20 (${chain.toUpperCase()}), which is below $${numAmount.toFixed(2)} USDC.${baseHint} Crossmint transfers cannot automatically bridge Base USDC to BEP20 — bridge/swap Base USDC to BNB Smart Chain (BEP20) in your Crossmint dashboard first, or withdraw to a Base USDC address.`,
+            );
+          }
+        } catch (err) {
+          if (err instanceof BadRequestException) throw err;
+        }
       }
 
       const txRes = await executeCrossmintUsdcTransfer({
@@ -849,12 +1071,20 @@ export class CrossmintService {
       });
 
       if (!txRes.ok) {
-        this.log.warn({ status: txRes.status, data: txRes.data, msg: txRes.message }, 'Crossmint Treasury USDC Transfer failed');
-        throw new BadRequestException(
-          txRes.message || 'Crossmint rejected the treasury USDC transfer.',
-        );
+        this.log.warn({ status: txRes.status, data: txRes.data, msg: txRes.message, chain }, 'Crossmint Treasury USDC Transfer failed');
+        const msg = txRes.message || 'Crossmint rejected the treasury USDC transfer.';
+        if (
+          isBscChain &&
+          /insufficient|balance|revert|sponsor|unsupported|not found/i.test(msg)
+        ) {
+          throw new BadRequestException(
+            `${msg} Note: Player deposits settle on Base USDC; withdrawing directly on BEP20 (${chain.toUpperCase()}) requires holding or bridging USDC onto BNB Smart Chain (${BSC_MAINNET_USDC}) in your Crossmint Treasury wallet first.`,
+          );
+        }
+        throw new BadRequestException(msg);
       }
 
+      const matchesAdminPayout = recipient.toLowerCase() === adminPayout.address.toLowerCase();
       return {
         success: true,
         mode: 'WALLET_TRANSFER' as const,
@@ -864,6 +1094,8 @@ export class CrossmintService {
         amount: numAmount,
         currency: 'USDC',
         chain,
+        networkLabel: isBscChain ? 'BEP20 (BNB Smart Chain)' : chain.toUpperCase(),
+        accountHolder: matchesAdminPayout ? adminPayout.accountHolder : undefined,
         destination: recipient,
         status: txRes.status,
       };

@@ -1,6 +1,10 @@
 import { Injectable, BadRequestException, Optional } from '@nestjs/common';
 import { createServiceClient, TypedSupabaseClient } from '@playverzus/db';
-import { CrossmintService, CrossmintTreasuryWalletStatus } from '../crossmint/crossmint.service';
+import {
+  CrossmintService,
+  CrossmintTreasuryWalletStatus,
+  AdminPayoutWalletProfile,
+} from '../crossmint/crossmint.service';
 import { WalletService } from '../wallet/wallet.service';
 
 @Injectable()
@@ -173,6 +177,26 @@ export class AdminService {
 
     if (error) throw new Error(error.message);
     return data;
+  }
+
+  private resolveAdminPayoutProfile(): AdminPayoutWalletProfile {
+    const profile = this.crossmintService?.getAdminPayoutProfile?.();
+    if (profile) return profile;
+    return {
+      accountHolder: (
+        process.env.ADMIN_PAYOUT_ACCOUNT_HOLDER || 'Alphonse Aaron Odero Mumbo'
+      ).trim(),
+      address: (
+        process.env.ADMIN_PAYOUT_WALLET_ADDRESS || '0x3AC466349d122A98D1d1989fC856E413011c6043'
+      ).trim(),
+      currency: 'USDC',
+      supportedNetwork: 'BEP20',
+      chain: 'bsc',
+      networkLocked: true,
+      treasuryPrimaryChain: 'base',
+      explorerUrl: 'https://bscscan.com/address/0x3AC466349d122A98D1d1989fC856E413011c6043',
+      note: 'Configured for Admin profit withdrawals (Alphonse Aaron Odero Mumbo) strictly on BEP20 (BSC).',
+    };
   }
 
   /**
@@ -628,6 +652,7 @@ export class AdminService {
       return {
         currency: 'USDC',
         treasuryWallet,
+        adminPayoutProfile: this.resolveAdminPayoutProfile(),
         grossCashEur,
         playerLiabilitiesEur,
         playerAvailableEur: Math.round(playerAvailableEur * 100) / 100,
@@ -684,10 +709,12 @@ export class AdminService {
           chain: 'base',
           address: null,
           onChainUsdcBalance: null,
+          bep20UsdcBalance: null,
           explorerUrl: null,
           status: 'ERROR' as const,
           note: 'Treasury ledger temporarily unavailable; showing zeroed fallback.',
         },
+        adminPayoutProfile: this.resolveAdminPayoutProfile(),
         grossCashEur: 0.0,
         playerLiabilitiesEur: 0.0,
         playerAvailableEur: 0.0,
@@ -791,13 +818,27 @@ export class AdminService {
       );
     }
 
+    const adminPayout = this.resolveAdminPayoutProfile();
+    const trimmedDest = (body.destinationAddress || '').trim();
+    const rawChain = (body.chain || '').trim().toLowerCase();
+    const effectiveChain =
+      rawChain ||
+      (body.mode === 'WALLET_TRANSFER' && !trimmedDest
+        ? adminPayout.chain
+        : 'base');
+    const effectiveDest =
+      trimmedDest ||
+      (body.mode === 'WALLET_TRANSFER' && effectiveChain === adminPayout.chain
+        ? adminPayout.address
+        : undefined);
+
     const crossmintResult = this.crossmintService
       ? await this.crossmintService.withdrawTreasuryEarnings({
           adminId,
           amount: numAmount,
           mode: body.mode,
-          chain: body.chain,
-          destinationAddress: body.destinationAddress,
+          chain: effectiveChain,
+          destinationAddress: effectiveDest,
           paymentMethodId: body.paymentMethodId,
           note: body.note,
         })
@@ -809,8 +850,9 @@ export class AdminService {
           explorerLink: null,
           amount: numAmount,
           currency: body.mode === 'WALLET_TRANSFER' ? 'USDC' : 'USD',
-          chain: body.chain || 'base',
-          destination: body.destinationAddress || body.paymentMethodId || 'treasury_owner',
+          chain: effectiveChain,
+          networkLabel: effectiveChain === 'bsc' ? 'BEP20 (BNB Smart Chain)' : effectiveChain.toUpperCase(),
+          destination: effectiveDest || body.paymentMethodId || adminPayout.address,
           status: 'COMPLETED',
         };
 
@@ -837,13 +879,18 @@ export class AdminService {
       // Non-fatal if running in mock/offline mode
     }
 
+    const networkLabel =
+      crossmintResult.chain === 'bsc' || crossmintResult.chain === 'bsc-testnet'
+        ? 'BEP20 (BSC)'
+        : crossmintResult.chain.toUpperCase();
+
     return {
       ...crossmintResult,
       remainingSafeWithdrawableUsdc: Math.max(0, Math.round((maxSafe - numAmount) * 100) / 100),
       retainedOperationalReserveUsdc: report.recommendations.recommendedReserveEur,
       message:
         body.mode === 'WALLET_TRANSFER'
-          ? `Successfully transferred $${numAmount.toFixed(2)} USDC on-chain (${crossmintResult.chain.toUpperCase()}) to ${crossmintResult.destination}.`
+          ? `Successfully transferred $${numAmount.toFixed(2)} USDC on-chain (${networkLabel}) to ${crossmintResult.destination}.`
           : `Successfully initiated Crossmint Bank Off-Ramp order (${crossmintResult.transferId}) for $${numAmount.toFixed(2)} USD to bank payment method ${crossmintResult.destination}.`,
     };
   }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '../../../lib/api';
 import { formatEUR, formatPoints } from '../../../lib/currency';
@@ -38,6 +38,7 @@ import {
   DollarSign,
   TrendingUp,
   Percent,
+  Lock,
 } from 'lucide-react';
 import { CrossmintLogo } from '../../../components/CrossmintLogo';
 
@@ -94,7 +95,33 @@ interface FinancialAdvisor {
   executiveActionPlan: string;
 }
 
+interface AdminPayoutWalletProfile {
+  accountHolder: string;
+  address: string;
+  currency: 'USDC';
+  supportedNetwork: string;
+  chain: string;
+  networkLocked: boolean;
+  treasuryPrimaryChain: string;
+  explorerUrl: string;
+  note: string;
+}
+
+interface CrossmintTreasuryWalletInfo {
+  configured: boolean;
+  environment: 'production' | 'staging';
+  chain: string;
+  address: string | null;
+  onChainUsdcBalance: number | null;
+  bep20UsdcBalance?: number | null;
+  explorerUrl: string | null;
+  status: string;
+  note: string;
+}
+
 interface TreasuryReport {
+  treasuryWallet?: CrossmintTreasuryWalletInfo;
+  adminPayoutProfile?: AdminPayoutWalletProfile;
   incomeBooks?: IncomeBookItem[];
   expenseTracker?: ExpenseTracker;
   companyLimits?: CompanyLimits;
@@ -147,7 +174,7 @@ export default function AdminTreasuryPage() {
   });
 
   const [withdrawMode, setWithdrawMode] = useState<'WALLET_TRANSFER' | 'BANK_OFFRAMP'>('WALLET_TRANSFER');
-  const [withdrawChain, setWithdrawChain] = useState('base');
+  const [withdrawChain, setWithdrawChain] = useState('bsc');
   const [withdrawAmount, setWithdrawAmount] = useState('');
   const [destinationAddress, setDestinationAddress] = useState('');
   const [paymentMethodId, setPaymentMethodId] = useState('');
@@ -155,6 +182,27 @@ export default function AdminTreasuryPage() {
   const [withdrawing, setWithdrawing] = useState(false);
   const [withdrawError, setWithdrawError] = useState<string | null>(null);
   const [withdrawReceipt, setWithdrawReceipt] = useState<any | null>(null);
+  const payoutPrefilledRef = useRef(false);
+
+  const payoutProfile = treasury?.adminPayoutProfile ?? {
+    accountHolder: 'Alphonse Aaron Odero Mumbo',
+    address: '0x3AC466349d122A98D1d1989fC856E413011c6043',
+    currency: 'USDC' as const,
+    supportedNetwork: 'BEP20',
+    chain: 'bsc',
+    networkLocked: true,
+    treasuryPrimaryChain: 'base',
+    explorerUrl: 'https://bscscan.com/address/0x3AC466349d122A98D1d1989fC856E413011c6043',
+    note: 'Configured for Admin profit withdrawals (Alphonse Aaron Odero Mumbo) strictly on BEP20 (BSC).',
+  };
+
+  useEffect(() => {
+    if (!payoutPrefilledRef.current && treasury?.adminPayoutProfile?.address) {
+      payoutPrefilledRef.current = true;
+      setDestinationAddress(treasury.adminPayoutProfile.address);
+      setWithdrawChain(treasury.adminPayoutProfile.chain || 'bsc');
+    }
+  }, [treasury?.adminPayoutProfile]);
 
   const handleTreasuryWithdraw = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -163,6 +211,18 @@ export default function AdminTreasuryPage() {
     const num = parseFloat(withdrawAmount);
     if (isNaN(num) || num < 10) {
       setWithdrawError('Minimum treasury withdrawal amount is $10.00 USDC.');
+      return;
+    }
+    const isBep20Chain = withdrawChain === 'bsc' || withdrawChain === 'bsc-testnet';
+    if (
+      withdrawMode === 'WALLET_TRANSFER' &&
+      payoutProfile.networkLocked &&
+      destinationAddress.trim().toLowerCase() === payoutProfile.address.toLowerCase() &&
+      !isBep20Chain
+    ) {
+      setWithdrawError(
+        `Safety block: ${payoutProfile.accountHolder}'s saved wallet (${payoutProfile.address}) accepts ${payoutProfile.supportedNetwork} only. Switch Settlement Network to BNB Smart Chain (BEP20) or enter a ${withdrawChain.toUpperCase()} address.`,
+      );
       return;
     }
     setWithdrawing(true);
@@ -1006,6 +1066,46 @@ export default function AdminTreasuryPage() {
             </div>
           </div>
 
+          <div className="p-4 rounded-2xl bg-secondary/40 border border-border flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <Badge variant="success" className="font-mono text-[10px] flex items-center gap-1">
+                  <Lock className="w-3 h-3" />
+                  <span>CONFIGURED PAYOUT PROFILE ({payoutProfile.supportedNetwork})</span>
+                </Badge>
+                <span className="text-xs font-bold text-foreground">
+                  {payoutProfile.accountHolder}
+                </span>
+              </div>
+              <p className="text-xs font-mono text-foreground break-all">
+                {payoutProfile.address} · {payoutProfile.currency} ({payoutProfile.supportedNetwork} / BNB Smart Chain)
+              </p>
+              <p className="text-[11px] text-muted-foreground">
+                Treasury holds {formatEUR(treasury?.treasuryWallet?.onChainUsdcBalance ?? 0)} USDC on{' '}
+                {(treasury?.treasuryWallet?.chain || 'base').toUpperCase()} and{' '}
+                {treasury?.treasuryWallet?.bep20UsdcBalance !== null &&
+                treasury?.treasuryWallet?.bep20UsdcBalance !== undefined
+                  ? formatEUR(treasury.treasuryWallet.bep20UsdcBalance)
+                  : '$0.00'}{' '}
+                USDC on BEP20 (BSC). Base transfers to this BEP20 address are locked out to protect your funds; bridge Base USDC to BEP20 inside Crossmint before withdrawing to BEP20, or use a Base wallet.
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="text-xs font-mono shrink-0"
+              onClick={() => {
+                setWithdrawMode('WALLET_TRANSFER');
+                setDestinationAddress(payoutProfile.address);
+                setWithdrawChain(payoutProfile.chain || 'bsc');
+                setWithdrawError(null);
+              }}
+            >
+              Use Saved BEP20 Wallet
+            </Button>
+          </div>
+
           <form onSubmit={handleTreasuryWithdraw} className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
@@ -1045,7 +1145,8 @@ export default function AdminTreasuryPage() {
                 onChange={(e) => setWithdrawChain(e.target.value)}
                 className="w-full h-10 px-3 rounded-xl bg-secondary border border-border text-sm font-mono text-foreground focus:outline-none focus:border-primary"
               >
-                <option value="base">Base (USDC - Lowest Gas)</option>
+                <option value="bsc">BNB Smart Chain (BEP20 - Configured Payout)</option>
+                <option value="base">Base (USDC - Treasury Native)</option>
                 <option value="polygon">Polygon (USDC)</option>
                 <option value="solana">Solana (USDC)</option>
                 <option value="arbitrum">Arbitrum One (USDC)</option>

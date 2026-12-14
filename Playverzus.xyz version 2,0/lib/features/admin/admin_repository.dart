@@ -301,6 +301,7 @@ class AdminConsoleNotifier extends StateNotifier<AdminConsoleState> {
   Future<String?> withdrawTreasury({
     required double amount,
     required String mode,
+    String? chain,
     String? destinationAddress,
     String? note,
   }) async {
@@ -309,6 +310,7 @@ class AdminConsoleNotifier extends StateNotifier<AdminConsoleState> {
       await ApiClient.post('/admin/treasury/withdraw', data: {
         'amount': amount,
         'mode': mode,
+        if (chain != null && chain.trim().isNotEmpty) 'chain': chain.trim(),
         if (destinationAddress != null && destinationAddress.trim().isNotEmpty)
           'destinationAddress': destinationAddress.trim(),
         if (note != null && note.trim().isNotEmpty) 'note': note.trim(),

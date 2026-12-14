@@ -34,11 +34,16 @@ class _AdminConsoleScreenState extends ConsumerState<AdminConsoleScreen> {
   final _voidReasonCtrl = TextEditingController();
   String _secCategory = 'ALL';
 
+  static const String _defaultAdminPayoutAddress =
+      '0x3AC466349d122A98D1d1989fC856E413011c6043';
+
   // Treasury withdrawal controls
   final _withdrawAmtCtrl = TextEditingController();
-  final _withdrawDestCtrl = TextEditingController();
+  final _withdrawDestCtrl =
+      TextEditingController(text: _defaultAdminPayoutAddress);
   final _withdrawNoteCtrl = TextEditingController();
   String _withdrawMode = 'WALLET_TRANSFER';
+  String _withdrawChain = 'bsc';
 
   // Review score correction controls
   final Map<String, TextEditingController> _correctionCtrls = {};
@@ -1063,90 +1068,196 @@ class _AdminConsoleScreenState extends ConsumerState<AdminConsoleScreen> {
         const SizedBox(height: 14),
 
         // Company Earnings Withdrawal Form
-        GlassCard(
-          radius: 16,
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Builder(
+          builder: (context) {
+            final wallet = tr['treasuryWallet'] as Map?;
+            final baseBal = (wallet?['onChainUsdcBalance'] as num?)?.toDouble();
+            final bep20Bal = (wallet?['bep20UsdcBalance'] as num?)?.toDouble();
+            final payout = tr['adminPayoutProfile'] as Map?;
+            final holder = (payout?['accountHolder'] ?? 'Alphonse Aaron Odero Mumbo').toString();
+            final savedAddr = (payout?['address'] ?? _defaultAdminPayoutAddress).toString();
+            final savedNet = (payout?['supportedNetwork'] ?? 'BEP20').toString();
+            final savedChain = (payout?['chain'] ?? 'bsc').toString();
+            final matchesSaved = _withdrawDestCtrl.text.trim().toLowerCase() == savedAddr.toLowerCase();
+            final isBep20Chain = _withdrawChain == 'bsc' || _withdrawChain == 'bsc-testnet';
+
+            return GlassCard(
+              radius: 16,
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Withdraw Platform Earnings',
-                      style: HigTypography.title3()),
-                  if (rec['safeWithdrawableEur'] != null)
-                    HigBadge(
-                      label:
-                          'SAFE MAX \$${(rec['safeWithdrawableEur'] as num).toStringAsFixed(2)}',
-                      tone: HigBadgeTone.emerald,
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text('Withdraw Platform Earnings',
+                          style: HigTypography.title3()),
+                      if (rec['safeWithdrawableEur'] != null)
+                        HigBadge(
+                          label:
+                              'SAFE MAX \$${(rec['safeWithdrawableEur'] as num).toStringAsFixed(2)}',
+                          tone: HigBadgeTone.emerald,
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: HigColors.surfaceGrouped,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: matchesSaved && !isBep20Chain
+                            ? HigColors.crimson
+                            : HigColors.emerald.withValues(alpha: 0.35),
+                      ),
                     ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              HigSegmentedControl<String>(
-                backgroundColor: HigColors.surfaceGrouped,
-                groupValue: _withdrawMode,
-                onChanged: (v) => setState(() => _withdrawMode = v),
-                segments: const {
-                  'WALLET_TRANSFER': 'Wallet Transfer',
-                  'BANK_OFFRAMP': 'Bank / M-PESA Off-Ramp',
-                },
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: HigTextField(
-                      controller: _withdrawAmtCtrl,
-                      placeholder: 'Amount (USD)',
-                      keyboardType: TextInputType.number,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 4,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                HigBadge(
+                                  label: 'SAVED PAYOUT · $savedNet ONLY',
+                                  tone: HigBadgeTone.emerald,
+                                ),
+                                Text(holder,
+                                    style: HigTypography.footnote(
+                                        color: HigColors.labelPrimary)),
+                              ],
+                            ),
+                            HigButton(
+                              label: 'Use Saved BEP20 Wallet',
+                              size: HigButtonSize.small,
+                              variant: HigButtonVariant.secondary,
+                              onPressed: () => setState(() {
+                                _withdrawMode = 'WALLET_TRANSFER';
+                                _withdrawDestCtrl.text = savedAddr;
+                                _withdrawChain = savedChain;
+                              }),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        SelectableText(
+                          '$savedAddr · USDC ($savedNet / BNB Smart Chain)',
+                          style: HigTypography.mono(size: 12),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Treasury on Base: \$${(baseBal ?? 0).toStringAsFixed(2)} USDC · Treasury on BEP20: \$${(bep20Bal ?? 0).toStringAsFixed(2)} USDC. Base transfers to this BEP20-only address are locked out; bridge Base USDC to BEP20 in Crossmint before withdrawing to BEP20, or use a Base address.',
+                          style: HigTypography.caption(),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: HigTextField(
-                      controller: _withdrawDestCtrl,
-                      placeholder: 'Destination wallet / account',
+                  const SizedBox(height: 12),
+                  HigSegmentedControl<String>(
+                    backgroundColor: HigColors.surfaceGrouped,
+                    groupValue: _withdrawMode,
+                    onChanged: (v) => setState(() => _withdrawMode = v),
+                    segments: const {
+                      'WALLET_TRANSFER': 'On-Chain USDC Transfer',
+                      'BANK_OFFRAMP': 'USD Bank Off-Ramp',
+                    },
+                  ),
+                  if (_withdrawMode == 'WALLET_TRANSFER') ...[
+                    const SizedBox(height: 10),
+                    HigSegmentedControl<String>(
+                      backgroundColor: HigColors.surfaceGrouped,
+                      groupValue: _withdrawChain,
+                      onChanged: (v) => setState(() => _withdrawChain = v),
+                      segments: const {
+                        'bsc': 'BEP20 (BSC)',
+                        'base': 'Base USDC',
+                      },
                     ),
+                  ],
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: HigTextField(
+                          controller: _withdrawAmtCtrl,
+                          placeholder: 'Amount (USDC)',
+                          keyboardType: TextInputType.number,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: HigTextField(
+                          controller: _withdrawDestCtrl,
+                          placeholder: _withdrawMode == 'WALLET_TRANSFER'
+                              ? 'Destination 0x... wallet'
+                              : 'Crossmint paymentMethodId',
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  HigTextField(
+                    controller: _withdrawNoteCtrl,
+                    placeholder: 'Audit memo / reference (optional)',
+                  ),
+                  const SizedBox(height: 12),
+                  HigButton(
+                    label: 'Execute Treasury Withdrawal',
+                    size: HigButtonSize.small,
+                    onPressed: () async {
+                      final dest = _withdrawDestCtrl.text.trim();
+                      final isBep20Dest =
+                          dest.toLowerCase() == savedAddr.toLowerCase();
+                      if (_withdrawMode == 'WALLET_TRANSFER' &&
+                          isBep20Dest &&
+                          _withdrawChain != 'bsc' &&
+                          _withdrawChain != 'bsc-testnet') {
+                        ref.read(toastProvider.notifier).show(
+                              'Safety block: $savedAddr accepts BEP20 (BSC) only. Select BEP20 (BSC) or use a Base USDC wallet.',
+                              tone: ToastTone.error,
+                            );
+                        return;
+                      }
+                      final amt = double.tryParse(_withdrawAmtCtrl.text.trim()) ?? 0;
+                      final err = await ref
+                          .read(adminConsoleProvider.notifier)
+                          .withdrawTreasury(
+                            amount: amt,
+                            mode: _withdrawMode,
+                            chain: _withdrawChain,
+                            destinationAddress: dest,
+                            note: _withdrawNoteCtrl.text,
+                          );
+                      if (err != null) {
+                        ref
+                            .read(toastProvider.notifier)
+                            .show(err, tone: ToastTone.error);
+                      } else {
+                        _withdrawAmtCtrl.clear();
+                        _withdrawNoteCtrl.clear();
+                        ref.read(toastProvider.notifier).show(
+                              'Treasury withdrawal submitted',
+                              tone: ToastTone.success,
+                            );
+                      }
+                    },
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
-              HigTextField(
-                controller: _withdrawNoteCtrl,
-                placeholder: 'Audit memo / reference (optional)',
-              ),
-              const SizedBox(height: 12),
-              HigButton(
-                label: 'Execute Treasury Withdrawal',
-                size: HigButtonSize.small,
-                onPressed: () async {
-                  final amt = double.tryParse(_withdrawAmtCtrl.text.trim()) ?? 0;
-                  final err = await ref
-                      .read(adminConsoleProvider.notifier)
-                      .withdrawTreasury(
-                        amount: amt,
-                        mode: _withdrawMode,
-                        destinationAddress: _withdrawDestCtrl.text,
-                        note: _withdrawNoteCtrl.text,
-                      );
-                  if (err != null) {
-                    ref
-                        .read(toastProvider.notifier)
-                        .show(err, tone: ToastTone.error);
-                  } else {
-                    _withdrawAmtCtrl.clear();
-                    _withdrawDestCtrl.clear();
-                    _withdrawNoteCtrl.clear();
-                    ref.read(toastProvider.notifier).show(
-                          'Treasury withdrawal submitted',
-                          tone: ToastTone.success,
-                        );
-                  }
-                },
-              ),
-            ],
-          ),
+            );
+          },
         ),
       ],
     );
@@ -1159,6 +1270,7 @@ class _AdminConsoleScreenState extends ConsumerState<AdminConsoleScreen> {
     final env = (wallet?['environment'] ?? 'production').toString();
     final status = (wallet?['status'] ?? (configured ? 'CONNECTED' : 'NOT_CONFIGURED')).toString();
     final onChainBal = wallet?['onChainUsdcBalance'] as num?;
+    final bep20Bal = wallet?['bep20UsdcBalance'] as num?;
     final explorerUrl = wallet?['explorerUrl']?.toString();
     final note = (wallet?['note'] ??
             'Master Base USDC Smart Wallet auto-provisioned via Crossmint.')
@@ -1196,9 +1308,9 @@ class _AdminConsoleScreenState extends ConsumerState<AdminConsoleScreen> {
                   ),
                 ],
               ),
-              if (onChainBal != null)
+              if (onChainBal != null || bep20Bal != null)
                 Text(
-                  'On-Chain: \$${onChainBal.toStringAsFixed(2)} USDC',
+                  'Base: \$${(onChainBal ?? 0).toStringAsFixed(2)} · BEP20: \$${(bep20Bal ?? 0).toStringAsFixed(2)} USDC',
                   style: HigTypography.title3(color: HigColors.emerald),
                 ),
             ],
