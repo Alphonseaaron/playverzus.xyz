@@ -490,11 +490,11 @@ const List<OfficialGame> officialGames = [
     id: 'pvz_chess',
     uuid: '00000000-0000-0000-0000-000000000022',
     displayName: 'Playverzus Blitz Chess',
-    shortName: 'CHESS',
+    shortName: 'PVZ CHESS',
     tagline: 'Built-In 3+2 FIDE Blitz · Server-Authoritative Escrow & Clock',
     primaryPlatform: 'WEB',
     platforms: ['PC', 'MOBILE', 'ANDROID', 'IOS', 'WEB'],
-    gameType: 'HEAD_TO_HEAD',
+    gameType: 'BINARY_RESULT',
     posterAsset: 'assets/games/chess_poster.jpg',
     bannerAsset: 'assets/games/chess_banner.jpg',
     gamertagLabel: 'Playverzus Handle',
@@ -510,7 +510,7 @@ const List<OfficialGame> officialGames = [
     tagline: '8×8 Flying Kings Kenyan Draft · Mandatory Chain Captures',
     primaryPlatform: 'WEB',
     platforms: ['PC', 'MOBILE', 'ANDROID', 'IOS', 'WEB'],
-    gameType: 'HEAD_TO_HEAD',
+    gameType: 'BINARY_RESULT',
     posterAsset: 'assets/games/checkers_poster.jpg',
     bannerAsset: 'assets/games/checkers_banner.jpg',
     gamertagLabel: 'Playverzus Handle',
@@ -520,14 +520,41 @@ const List<OfficialGame> officialGames = [
   ),
 ];
 
+const Map<String, String> _officialGameAliases = {
+  'playverzus-chess': 'pvz_chess',
+  'pvz-chess': 'pvz_chess',
+  'blitz-chess': 'pvz_chess',
+  'playverzus blitz chess': 'pvz_chess',
+  'pvz chess': 'pvz_chess',
+  'checkers': 'pvz_checkers',
+  'draft': 'pvz_checkers',
+  'draughts': 'pvz_checkers',
+  'kenyan-draft': 'pvz_checkers',
+  'pvz-checkers': 'pvz_checkers',
+  'playverzus draft & checkers': 'pvz_checkers',
+  'chess.com': 'chess',
+  'chesscom': 'chess',
+  'ea-fc-27': 'eafc',
+  'fc27': 'eafc',
+  'fc-mobile': 'eafcm',
+  'cod-warzone': 'cod',
+  'pubg-mobile': 'pubgm',
+  'pubg-battlegrounds': 'pubgpc',
+  '8-ball-pool': '8ballpool',
+  'mortal-kombat-11': 'mk11',
+  'rocket-league': 'rl',
+  'counter-strike-2': 'cs2',
+};
+
 OfficialGame findOfficialGameById(String? rawId) {
   if (rawId == null || rawId.isEmpty) return officialGames[1]; // Default FC 27
   final lower = rawId.toLowerCase().trim();
+  final canonical = _officialGameAliases[lower] ?? lower;
   for (final g in officialGames) {
-    if (g.id.toLowerCase() == lower ||
-        g.uuid.toLowerCase() == lower ||
-        g.shortName.toLowerCase() == lower ||
-        g.displayName.toLowerCase() == lower) {
+    if (g.id.toLowerCase() == canonical ||
+        g.uuid.toLowerCase() == canonical ||
+        g.shortName.toLowerCase() == canonical ||
+        g.displayName.toLowerCase() == canonical) {
       return g;
     }
   }

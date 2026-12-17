@@ -233,7 +233,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         arena.blitzPools.where((b) => b.gameId == activeGame.id).toList();
     final cupsForGame =
         arena.tournaments.where((t) => t.gameId == activeGame.id).length;
-    final activeGameInstalled =
+    final activeGameInstalled = activeGame.isBuiltInBoardGame ||
         machine.installedGameIds.contains(activeGame.id);
 
     const stakeOptions = [0.0, 2.5, 5.0, 10.0, 25.0];
@@ -395,9 +395,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                                     ),
                                     const SizedBox(width: 8),
                                     HigBadge(
-                                      label: activeGameInstalled
-                                          ? 'SYNCED'
-                                          : activeGame.primaryPlatform,
+                                      label: activeGame.isBuiltInBoardGame
+                                          ? 'BUILT-IN ARENA'
+                                          : (activeGameInstalled
+                                              ? 'SYNCED'
+                                              : activeGame.primaryPlatform),
                                       tone: activeGameInstalled
                                           ? HigBadgeTone.emerald
                                           : HigBadgeTone.copper,
@@ -741,6 +743,20 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               );
             },
           ),
+          if (activeGame.isBuiltInBoardGame) ...[
+            const SizedBox(height: 10),
+            HigButton(
+              label: 'Play Practice Arena vs AI',
+              icon: CupertinoIcons.play_fill,
+              variant: HigButtonVariant.emerald,
+              fullWidth: true,
+              onPressed: () => context.go(
+                activeGame.id == 'pvz_checkers'
+                    ? '/play/checkers'
+                    : '/play/chess',
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -816,8 +832,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       itemCount: officialGames.length,
       itemBuilder: (context, idx) {
         final g = officialGames[idx];
+        final isBuiltIn = g.isBuiltInBoardGame;
         final current = handles[g.id];
-        final isEditing = _editingGameId == g.id;
+        final isEditing = !isBuiltIn && _editingGameId == g.id;
+        final sessionUser = ref.read(playerSessionProvider).username;
 
         return GlassCard(
           radius: 14,
@@ -850,12 +868,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            current ?? g.gamertagLabel,
+                            isBuiltIn
+                                ? 'Auto-Verified (@${sessionUser.isNotEmpty ? sessionUser : 'you'})'
+                                : (current ?? g.gamertagLabel),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: HigTypography.mono(
                               size: 11,
-                              color: current != null
+                              color: (isBuiltIn || current != null)
                                   ? HigColors.emerald
                                   : HigColors.labelTertiary,
                             ),
@@ -864,7 +884,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       ),
               ),
               const SizedBox(width: 8),
-              if (isEditing)
+              if (isBuiltIn)
+                const HigBadge(
+                  label: 'AUTO',
+                  tone: HigBadgeTone.emerald,
+                )
+              else if (isEditing)
                 HigButton(
                   label: 'Save',
                   size: HigButtonSize.small,

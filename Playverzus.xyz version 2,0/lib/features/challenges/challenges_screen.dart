@@ -389,7 +389,12 @@ class _ChallengesScreenState extends ConsumerState<ChallengesScreen> {
                                     else
                                       HigBadge(label: c.region),
                                     HigBadge(label: c.roomCode),
-                                    if (machine.installedGameIds
+                                    if (g.isBuiltInBoardGame)
+                                      const HigBadge(
+                                        label: 'BUILT-IN',
+                                        tone: HigBadgeTone.emerald,
+                                      )
+                                    else if (machine.installedGameIds
                                         .contains(c.gameId))
                                       const HigBadge(
                                         label: 'INSTALLED',

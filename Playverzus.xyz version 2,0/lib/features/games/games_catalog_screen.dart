@@ -131,7 +131,8 @@ class _GamesCatalogScreenState extends ConsumerState<GamesCatalogScreen> {
                 itemBuilder: (context, idx) {
                   final g = filtered[idx];
                   final isActive = activeGame.id == g.id;
-                  final isOnDevice = machine.installedGameIds.contains(g.id);
+                  final isOnDevice =
+                      g.isBuiltInBoardGame || machine.installedGameIds.contains(g.id);
 
                   return GlassCard(
                     padding: EdgeInsets.zero,
@@ -167,27 +168,38 @@ class _GamesCatalogScreenState extends ConsumerState<GamesCatalogScreen> {
                               alignment: WrapAlignment.spaceBetween,
                               children: [
                                 HigBadge(
-                                  label: g.isDeveloperApiGame
-                                      ? 'API STATS'
-                                      : g.primaryPlatform,
-                                  tone: g.isDeveloperApiGame
-                                      ? HigBadgeTone.copper
-                                      : HigBadgeTone.neutral,
+                                  label: g.isBuiltInBoardGame
+                                      ? 'BUILT-IN'
+                                      : g.isDeveloperApiGame
+                                          ? 'API STATS'
+                                          : g.primaryPlatform,
+                                  tone: g.isBuiltInBoardGame
+                                      ? HigBadgeTone.emerald
+                                      : g.isDeveloperApiGame
+                                          ? HigBadgeTone.copper
+                                          : HigBadgeTone.neutral,
                                 ),
-                                GestureDetector(
-                                  onTap: () => ref
-                                      .read(machineAuthProvider.notifier)
-                                      .toggleInstalledGame(g.id),
-                                  child: HigBadge(
-                                    label: isOnDevice ? 'ON DEVICE' : 'PIN',
-                                    tone: isOnDevice
-                                        ? HigBadgeTone.emerald
-                                        : HigBadgeTone.neutral,
-                                    icon: isOnDevice
-                                        ? CupertinoIcons.checkmark_alt
-                                        : CupertinoIcons.pin,
+                                if (g.isBuiltInBoardGame)
+                                  const HigBadge(
+                                    label: 'READY',
+                                    tone: HigBadgeTone.emerald,
+                                    icon: CupertinoIcons.checkmark_alt,
+                                  )
+                                else
+                                  GestureDetector(
+                                    onTap: () => ref
+                                        .read(machineAuthProvider.notifier)
+                                        .toggleInstalledGame(g.id),
+                                    child: HigBadge(
+                                      label: isOnDevice ? 'ON DEVICE' : 'PIN',
+                                      tone: isOnDevice
+                                          ? HigBadgeTone.emerald
+                                          : HigBadgeTone.neutral,
+                                      icon: isOnDevice
+                                          ? CupertinoIcons.checkmark_alt
+                                          : CupertinoIcons.pin,
+                                    ),
                                   ),
-                                ),
                               ],
                             ),
                           ),

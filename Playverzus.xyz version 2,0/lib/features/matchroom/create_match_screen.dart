@@ -69,7 +69,12 @@ class _CreateMatchScreenState extends ConsumerState<CreateMatchScreen> {
       _stakeErr = null;
     });
 
-    if (_mode == 'DIRECT_RIVAL' && _rivalCtrl.text.trim().isEmpty) {
+    final effectiveMode =
+        (activeGame.isBuiltInBoardGame && _mode == 'PARTY_SQUAD')
+            ? '1V1_OPEN'
+            : _mode;
+
+    if (effectiveMode == 'DIRECT_RIVAL' && _rivalCtrl.text.trim().isEmpty) {
       setState(() => _rivalErr =
           'Type the opponent’s playverzus.xyz username here so we know who to invite.');
       return;
@@ -95,20 +100,20 @@ class _CreateMatchScreenState extends ConsumerState<CreateMatchScreen> {
       final created = await ref.read(arenaDataProvider.notifier).createChallenge(
             gameId: activeGame.id,
             hostName: session.username,
-            mode: _mode,
-            squadSize: _mode == 'PARTY_SQUAD' ? _squadSize : '1v1',
+            mode: effectiveMode,
+            squadSize: effectiveMode == 'PARTY_SQUAD' ? _squadSize : '1v1',
             format: _format,
             stakeUsd: _effectiveStakeUsd,
             isCash: _isCash,
             region: _region,
             countryLock: _countryLocked ? session.countryCode : null,
             invitedOpponent:
-                _mode == 'DIRECT_RIVAL' ? _rivalCtrl.text.trim() : null,
+                effectiveMode == 'DIRECT_RIVAL' ? _rivalCtrl.text.trim() : null,
           );
       if (!mounted) return;
       ref.read(toastProvider.notifier).show(
             'Challenge Live · Room ${created.roomCode}',
-            body: _mode == 'PRIVATE_ROOM'
+            body: effectiveMode == 'PRIVATE_ROOM'
                 ? 'Share code ${created.roomCode} or match link so your opponent joins.'
                 : _mode == 'DIRECT_RIVAL'
                     ? 'Direct challenge sent to @${created.invitedOpponent}!'
@@ -187,20 +192,41 @@ class _CreateMatchScreenState extends ConsumerState<CreateMatchScreen> {
                 const SizedBox(height: 18),
 
                 // 1. CHALLENGE VERSION SELECTOR
+                if (activeGame.isBuiltInBoardGame) ...[
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: HigColors.emerald.withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: HigColors.emerald.withValues(alpha: 0.35),
+                      ),
+                    ),
+                    child: Text(
+                      'Built-In Authoritative 1v1 Arena · Moves, 3+2 Blitz clocks, and smart escrow settle automatically inside the Matchroom.',
+                      style: HigTypography.footnote(
+                        color: HigColors.emerald,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                ],
                 Text('Challenge Version', style: HigTypography.headline()),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    _choicePill('1V1_OPEN', '1v1 Open Board', _mode,
+                    _choicePill('1V1_OPEN', '1v1 Open Board',
+                        activeGame.isBuiltInBoardGame && _mode == 'PARTY_SQUAD' ? '1V1_OPEN' : _mode,
                         (v) => setState(() => _mode = v)),
                     _choicePill('DIRECT_RIVAL', 'Direct Rival (@tag)', _mode,
                         (v) => setState(() => _mode = v)),
                     _choicePill('PRIVATE_ROOM', 'Private Room Code', _mode,
                         (v) => setState(() => _mode = v)),
-                    _choicePill('PARTY_SQUAD', 'Squad / Party', _mode,
-                        (v) => setState(() => _mode = v)),
+                    if (!activeGame.isBuiltInBoardGame)
+                      _choicePill('PARTY_SQUAD', 'Squad / Party', _mode,
+                          (v) => setState(() => _mode = v)),
                   ],
                 ),
 
@@ -217,7 +243,7 @@ class _CreateMatchScreenState extends ConsumerState<CreateMatchScreen> {
                   ),
                 ],
 
-                if (_mode == 'PARTY_SQUAD') ...[
+                if (!activeGame.isBuiltInBoardGame && _mode == 'PARTY_SQUAD') ...[
                   const SizedBox(height: 12),
                   Wrap(
                     spacing: 8,

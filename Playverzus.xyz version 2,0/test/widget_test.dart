@@ -48,8 +48,16 @@ void main() {
     final draft = findOfficialGameById('pvz_checkers');
     expect(chess.isBuiltInBoardGame, isTrue);
     expect(draft.isBuiltInBoardGame, isTrue);
+    expect(chess.gameType, 'BINARY_RESULT');
+    expect(draft.gameType, 'BINARY_RESULT');
+    expect(chess.shortName, 'PVZ CHESS');
     expect(chess.uuid, '00000000-0000-0000-0000-000000000022');
     expect(draft.uuid, '00000000-0000-0000-0000-000000000023');
+    expect(findOfficialGameById('playverzus-chess').id, 'pvz_chess');
+    expect(findOfficialGameById('checkers').id, 'pvz_checkers');
+    expect(findOfficialGameById('draft').id, 'pvz_checkers');
+    expect(findOfficialGameById('00000000-0000-0000-0000-000000000022').id, 'pvz_chess');
+    expect(findOfficialGameById('00000000-0000-0000-0000-000000000023').id, 'pvz_checkers');
     expect(
       officialGames
           .where((g) => g.matchesPlatformFilter(GamePlatformFilter.pc))

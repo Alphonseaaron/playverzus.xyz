@@ -192,10 +192,16 @@ class _GameSelectionModalBodyState
           (g.studioName?.toLowerCase().contains(q) ?? false);
     }).toList();
 
-    // Sort "Ready on This Device" games first!
+    // Sort "Built-In & Ready on This Device" games first!
     filtered.sort((a, b) {
-      final aOn = machine.installedGameIds.contains(a.id) ? 0 : 1;
-      final bOn = machine.installedGameIds.contains(b.id) ? 0 : 1;
+      final aOn =
+          (a.isBuiltInBoardGame || machine.installedGameIds.contains(a.id))
+              ? 0
+              : 1;
+      final bOn =
+          (b.isBuiltInBoardGame || machine.installedGameIds.contains(b.id))
+              ? 0
+              : 1;
       return aOn.compareTo(bOn);
     });
 
@@ -337,7 +343,7 @@ class _GameSelectionModalBodyState
                         itemBuilder: (context, idx) {
                           final g = filtered[idx];
                           final isSelected = activeGame.id == g.id;
-                          final isOnDevice =
+                          final isOnDevice = g.isBuiltInBoardGame ||
                               machine.installedGameIds.contains(g.id);
 
                           return MouseRegion(
@@ -409,8 +415,12 @@ class _GameSelectionModalBodyState
                                               WrapAlignment.spaceBetween,
                                           children: [
                                             HigBadge(
-                                              label: g.primaryPlatform,
-                                              tone: HigBadgeTone.neutral,
+                                              label: g.isBuiltInBoardGame
+                                                  ? 'BUILT-IN'
+                                                  : g.primaryPlatform,
+                                              tone: g.isBuiltInBoardGame
+                                                  ? HigBadgeTone.emerald
+                                                  : HigBadgeTone.neutral,
                                             ),
                                             if (isSelected)
                                               const HigBadge(

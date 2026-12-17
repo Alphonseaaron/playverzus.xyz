@@ -618,7 +618,12 @@ class _TournamentsScreenState extends ConsumerState<TournamentsScreen> {
                                         'PRIZE ${_fmt(gateway, cup.prizePoolUsd)}',
                                     tone: HigBadgeTone.emerald,
                                   ),
-                                  if (machine.installedGameIds
+                                  if (g.isBuiltInBoardGame)
+                                    const HigBadge(
+                                      label: 'BUILT-IN',
+                                      tone: HigBadgeTone.emerald,
+                                    )
+                                  else if (machine.installedGameIds
                                       .contains(cup.gameId))
                                     const HigBadge(
                                       label: 'INSTALLED',

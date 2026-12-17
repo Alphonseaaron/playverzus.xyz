@@ -153,7 +153,8 @@ class _TournamentDetailScreenState
     final t = tournament;
     final game = findOfficialGameById(t.gameId);
     final machine = ref.watch(machineAuthProvider);
-    final gameInstalled = machine.installedGameIds.contains(game.id);
+    final gameInstalled = game.isBuiltInBoardGame ||
+        machine.installedGameIds.contains(game.id);
     final isEnrolled = t.entrants.any((e) => e.username == session.username);
     final isCheckedIn = t.entrants
         .any((e) => e.username == session.username && e.checkedIn);
@@ -246,20 +247,26 @@ class _TournamentDetailScreenState
                                           ? HigBadgeTone.emerald
                                           : HigBadgeTone.neutral,
                                     ),
-                                    GestureDetector(
-                                      onTap: () => showInstalledGamesSetupSheet(
-                                        context,
-                                        highlightGameId: game.id,
+                                    if (game.isBuiltInBoardGame)
+                                      const HigBadge(
+                                        label: 'BUILT-IN ARENA',
+                                        tone: HigBadgeTone.emerald,
+                                      )
+                                    else
+                                      GestureDetector(
+                                        onTap: () => showInstalledGamesSetupSheet(
+                                          context,
+                                          highlightGameId: game.id,
+                                        ),
+                                        child: HigBadge(
+                                          label: gameInstalled
+                                              ? 'INSTALLED'
+                                              : 'CONFIRM INSTALL',
+                                          tone: gameInstalled
+                                              ? HigBadgeTone.emerald
+                                              : HigBadgeTone.neutral,
+                                        ),
                                       ),
-                                      child: HigBadge(
-                                        label: gameInstalled
-                                            ? 'INSTALLED'
-                                            : 'CONFIRM INSTALL',
-                                        tone: gameInstalled
-                                            ? HigBadgeTone.emerald
-                                            : HigBadgeTone.neutral,
-                                      ),
-                                    ),
                                   ],
                                 ),
                                 const SizedBox(height: 6),
@@ -326,13 +333,15 @@ class _TournamentDetailScreenState
                               variant: HigButtonVariant.emerald,
                               loading: _acting,
                               onPressed: () async {
-                                final ok = await PreMatchPermissionsDialog
-                                    .ensureAuthorized(
-                                  context,
-                                  ref,
-                                  gameName: game.shortName,
-                                );
-                                if (!ok || !mounted) return;
+                                if (!game.isBuiltInBoardGame) {
+                                  final ok = await PreMatchPermissionsDialog
+                                      .ensureAuthorized(
+                                    context,
+                                    ref,
+                                    gameName: game.shortName,
+                                  );
+                                  if (!ok || !mounted) return;
+                                }
                                 setState(() => _acting = true);
                                 try {
                                   await ref
@@ -359,7 +368,18 @@ class _TournamentDetailScreenState
                                 }
                               },
                             ),
-                          if (!gameInstalled)
+                          if (game.isBuiltInBoardGame)
+                            HigButton(
+                              label: 'Practice Arena',
+                              icon: CupertinoIcons.play_fill,
+                              variant: HigButtonVariant.secondary,
+                              onPressed: () => context.go(
+                                game.id == 'pvz_checkers'
+                                    ? '/play/checkers'
+                                    : '/play/chess',
+                              ),
+                            )
+                          else if (!gameInstalled)
                             HigButton(
                               label: 'Confirm Installed',
                               icon: CupertinoIcons.checkmark_circle,
