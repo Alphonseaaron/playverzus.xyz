@@ -23,7 +23,11 @@ class OfficialGame {
   final String gamertagPlaceholder;
   final List<Color> gradientColors;
   final bool isDeveloperApiGame;
+  final bool isBuiltInArena;
   final String? studioName;
+
+  bool get isBuiltInBoardGame =>
+      isBuiltInArena || id == 'pvz_chess' || id == 'pvz_checkers';
 
   const OfficialGame({
     required this.id,
@@ -46,6 +50,7 @@ class OfficialGame {
     required this.gamertagPlaceholder,
     required this.gradientColors,
     this.isDeveloperApiGame = false,
+    this.isBuiltInArena = false,
     this.studioName,
   });
 
@@ -480,6 +485,38 @@ const List<OfficialGame> officialGames = [
     gamertagLabel: 'Miniclip Unique ID',
     gamertagPlaceholder: 'e.g. 192-834-01',
     gradientColors: [Color(0xFF0F766E), Color(0xFF042F2E)],
+  ),
+  OfficialGame(
+    id: 'pvz_chess',
+    uuid: '00000000-0000-0000-0000-000000000022',
+    displayName: 'Playverzus Blitz Chess',
+    shortName: 'CHESS',
+    tagline: 'Built-In 3+2 FIDE Blitz · Server-Authoritative Escrow & Clock',
+    primaryPlatform: 'WEB',
+    platforms: ['PC', 'MOBILE', 'ANDROID', 'IOS', 'WEB'],
+    gameType: 'HEAD_TO_HEAD',
+    posterAsset: 'assets/games/chess_poster.jpg',
+    bannerAsset: 'assets/games/chess_banner.jpg',
+    gamertagLabel: 'Playverzus Handle',
+    gamertagPlaceholder: 'Verified automatically in-app',
+    gradientColors: [Color(0xFF8B5CF6), Color(0xFF1F1638)],
+    isBuiltInArena: true,
+  ),
+  OfficialGame(
+    id: 'pvz_checkers',
+    uuid: '00000000-0000-0000-0000-000000000023',
+    displayName: 'Playverzus Draft & Checkers',
+    shortName: 'DRAFT',
+    tagline: '8×8 Flying Kings Kenyan Draft · Mandatory Chain Captures',
+    primaryPlatform: 'WEB',
+    platforms: ['PC', 'MOBILE', 'ANDROID', 'IOS', 'WEB'],
+    gameType: 'HEAD_TO_HEAD',
+    posterAsset: 'assets/games/checkers_poster.jpg',
+    bannerAsset: 'assets/games/checkers_banner.jpg',
+    gamertagLabel: 'Playverzus Handle',
+    gamertagPlaceholder: 'Verified automatically in-app',
+    gradientColors: [Color(0xFFA855F7), Color(0xFF1B1230)],
+    isBuiltInArena: true,
   ),
 ];
 

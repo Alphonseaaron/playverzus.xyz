@@ -20,6 +20,8 @@ import '../../design_system/widgets/country_flag.dart';
 import '../../design_system/widgets/hig_primitives.dart';
 import '../../design_system/widgets/proof_of_victory_card.dart';
 import '../../platform_channels/device_bridge.dart';
+import '../board_arena/board_models.dart';
+import '../board_arena/playverzus_board_arena.dart';
 import '../games/installed_games_sheet.dart';
 import 'pre_match_permissions_sheet.dart';
 
@@ -439,7 +441,9 @@ class _MatchRoomScreenState extends ConsumerState<MatchRoomScreen> {
         ? live.roomCode
         : 'PVZ-${widget.matchId.substring(0, min(6, widget.matchId.length)).toUpperCase()}';
     final inviteLink = 'https://playverzus.xyz/#/matches/${widget.matchId}';
-    final gameInstalledOnDevice = machine.installedGameIds.contains(game.id);
+    final isBuiltInBoard = game.isBuiltInBoardGame;
+    final gameInstalledOnDevice =
+        isBuiltInBoard || machine.installedGameIds.contains(game.id);
 
     final isHost = live.hostName.toLowerCase() == session.username.toLowerCase();
     final isOpponent = live.opponentSeated &&
@@ -513,7 +517,7 @@ class _MatchRoomScreenState extends ConsumerState<MatchRoomScreen> {
                     : HigButtonVariant.primary,
                 onAction: isHost && live.opponentSeated && !isSettled
                     ? () async {
-                        if (!live.hostReady) {
+                        if (!live.hostReady && !isBuiltInBoard) {
                           final ok = await PreMatchPermissionsDialog
                               .ensureAuthorized(
                             context,
@@ -556,7 +560,7 @@ class _MatchRoomScreenState extends ConsumerState<MatchRoomScreen> {
                     : HigButtonVariant.primary,
                 onAction: isOpponent && !isSettled
                     ? () async {
-                        if (!live.opponentReady) {
+                        if (!live.opponentReady && !isBuiltInBoard) {
                           final ok = await PreMatchPermissionsDialog
                               .ensureAuthorized(
                             context,
@@ -816,10 +820,14 @@ class _MatchRoomScreenState extends ConsumerState<MatchRoomScreen> {
           ),
           _stepTile(
             2,
-            'Featured Game Confirmed On Device',
-            gameInstalledOnDevice
-                ? '${game.displayName} verified installed — ready for instant launch.'
-                : '${game.displayName} not yet pinned on this device — confirm below.',
+            isBuiltInBoard
+                ? 'Built-In Playverzus Board Arena'
+                : 'Featured Game Confirmed On Device',
+            isBuiltInBoard
+                ? 'Server-authoritative ${game.displayName} runs directly inside this room — no external install needed.'
+                : (gameInstalledOnDevice
+                    ? '${game.displayName} verified installed — ready for instant launch.'
+                    : '${game.displayName} not yet pinned on this device — confirm below.'),
             done: gameInstalledOnDevice,
           ),
           _stepTile(
@@ -832,20 +840,23 @@ class _MatchRoomScreenState extends ConsumerState<MatchRoomScreen> {
           ),
           _stepTile(
             4,
-            'Automatic Result & Payout',
-            'Confirms the final outcome and releases escrow winnings once the match ends.',
+            isBuiltInBoard
+                ? 'Authoritative Server Clock & Escrow'
+                : 'Automatic Result & Payout',
+            isBuiltInBoard
+                ? 'Validates every move server-side and releases escrow on checkmate, resignation, draw or flag.'
+                : 'Confirms the final outcome and releases escrow winnings once the match ends.',
             done: isLiveInGame || isSettled,
           ),
           const SizedBox(height: 16),
 
           if (!isSettled)
             HigButton(
-              label: isCountdown
-                  ? 'Launching ${game.shortName} in ${live.countdownSeconds}s...'
-                  : isLiveInGame
-                      ? 'Re-Open ${game.shortName}'
-                      : !live.opponentSeated
-                          ? 'Waiting for Opponent to Join'
+              label: isBuiltInBoard
+                  ? (!live.opponentSeated
+                      ? 'Waiting for Opponent to Join'
+                      : isLiveInGame
+                          ? 'Board Live Below — Play Turn'
                           : (isHost
                               ? (live.hostReady
                                   ? 'Waiting on Opponent Ready...'
@@ -854,7 +865,22 @@ class _MatchRoomScreenState extends ConsumerState<MatchRoomScreen> {
                                   ? (live.opponentReady
                                       ? 'Waiting on Host Ready...'
                                       : 'Mark Ready (Side B)')
-                                  : 'Spectating Match')),
+                                  : 'Spectating Match')))
+                  : (isCountdown
+                      ? 'Launching ${game.shortName} in ${live.countdownSeconds}s...'
+                      : isLiveInGame
+                          ? 'Re-Open ${game.shortName}'
+                          : !live.opponentSeated
+                              ? 'Waiting for Opponent to Join'
+                              : (isHost
+                                  ? (live.hostReady
+                                      ? 'Waiting on Opponent Ready...'
+                                      : 'Mark Ready (Side A)')
+                                  : (isOpponent
+                                      ? (live.opponentReady
+                                          ? 'Waiting on Host Ready...'
+                                          : 'Mark Ready (Side B)')
+                                      : 'Spectating Match'))),
               icon: isCountdown || isLiveInGame
                   ? CupertinoIcons.rocket_fill
                   : CupertinoIcons.bolt_fill,
@@ -868,9 +894,11 @@ class _MatchRoomScreenState extends ConsumerState<MatchRoomScreen> {
                   : () async {
                       final engine = ref.read(liveMatchEngineProvider.notifier);
                       if (isCountdown || isLiveInGame) {
-                        await engine.executeForceAutoLaunch();
+                        if (!isBuiltInBoard) {
+                          await engine.executeForceAutoLaunch();
+                        }
                       } else if (isHost) {
-                        if (!live.hostReady) {
+                        if (!live.hostReady && !isBuiltInBoard) {
                           final ok = await PreMatchPermissionsDialog
                               .ensureAuthorized(
                             context,
@@ -881,7 +909,7 @@ class _MatchRoomScreenState extends ConsumerState<MatchRoomScreen> {
                         }
                         await engine.pressReady(isCreatorSide: true);
                       } else if (isOpponent) {
-                        if (!live.opponentReady) {
+                        if (!live.opponentReady && !isBuiltInBoard) {
                           final ok = await PreMatchPermissionsDialog
                               .ensureAuthorized(
                             context,
@@ -895,8 +923,9 @@ class _MatchRoomScreenState extends ConsumerState<MatchRoomScreen> {
                     },
             ),
 
-          const SizedBox(height: 10),
-          Row(
+          if (!isBuiltInBoard) ...[
+            const SizedBox(height: 10),
+            Row(
             children: [
               Expanded(
                 child: HigButton(
@@ -983,8 +1012,9 @@ class _MatchRoomScreenState extends ConsumerState<MatchRoomScreen> {
               ),
             ],
           ),
+          ],
           const SizedBox(height: 10),
-          if (!isSettled && (isHost || isOpponent)) ...[
+          if (!isSettled && !isBuiltInBoard && (isHost || isOpponent)) ...[
             const Divider(height: 22),
             Wrap(
               alignment: WrapAlignment.spaceBetween,
@@ -1340,20 +1370,26 @@ class _MatchRoomScreenState extends ConsumerState<MatchRoomScreen> {
                                   label: 'ROOM $roomCode',
                                   tone: HigBadgeTone.emerald,
                                 ),
-                                GestureDetector(
-                                  onTap: () => showInstalledGamesSetupSheet(
-                                    context,
-                                    highlightGameId: game.id,
+                                if (isBuiltInBoard)
+                                  const HigBadge(
+                                    label: 'BUILT-IN ARENA',
+                                    tone: HigBadgeTone.emerald,
+                                  )
+                                else
+                                  GestureDetector(
+                                    onTap: () => showInstalledGamesSetupSheet(
+                                      context,
+                                      highlightGameId: game.id,
+                                    ),
+                                    child: HigBadge(
+                                      label: gameInstalledOnDevice
+                                          ? 'INSTALLED'
+                                          : 'CONFIRM INSTALL',
+                                      tone: gameInstalledOnDevice
+                                          ? HigBadgeTone.emerald
+                                          : HigBadgeTone.neutral,
+                                    ),
                                   ),
-                                  child: HigBadge(
-                                    label: gameInstalledOnDevice
-                                        ? 'INSTALLED'
-                                        : 'CONFIRM INSTALL',
-                                    tone: gameInstalledOnDevice
-                                        ? HigBadgeTone.emerald
-                                        : HigBadgeTone.neutral,
-                                  ),
-                                ),
                               ],
                             ),
                             const SizedBox(height: 6),
@@ -1397,6 +1433,29 @@ class _MatchRoomScreenState extends ConsumerState<MatchRoomScreen> {
                     isTournament: false,
                   ),
                   const SizedBox(height: 22),
+                ],
+
+                // BUILT-IN PLAYVERZUS BOARD ARENA (Chess / Kenyan Draft & Checkers)
+                if (isBuiltInBoard) ...[
+                  PlayverzusBoardArena(
+                    matchId: widget.matchId,
+                    variant: game.id == 'pvz_checkers'
+                        ? BoardVariant.checkersDraft
+                        : BoardVariant.chess,
+                    currentUserId: session.userId.isNotEmpty
+                        ? session.userId
+                        : session.username,
+                    currentUsername: session.username.isNotEmpty
+                        ? session.username
+                        : 'You',
+                    onMatchFinished: (_) async {
+                      await _loadMatchState(silent: true);
+                      await ref
+                          .read(playerSessionProvider.notifier)
+                          .refreshFromBackend();
+                    },
+                  ),
+                  const SizedBox(height: 18),
                 ],
 
                 // 5. RESPONSIVE SPLIT-PANE MATCHROOM BODY

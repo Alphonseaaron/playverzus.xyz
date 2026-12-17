@@ -9,6 +9,7 @@ import '../../design_system/widgets/hig_primitives.dart';
 import '../../features/admin/admin_console_screen.dart';
 import '../../features/admin/admin_models.dart';
 import '../../features/agents/field_agents_screen.dart';
+import '../../features/board_arena/board_practice_screen.dart';
 import '../../features/cashier/cashier_screen.dart';
 import '../../features/challenges/challenges_screen.dart';
 import '../../features/community_support/support_screen.dart';
@@ -347,6 +348,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               state,
               MatchRoomScreen(
                 matchId: state.pathParameters['id'] ?? '',
+              ),
+            ),
+          ),
+          GoRoute(
+            path: '/play/:variant',
+            pageBuilder: (context, state) => _subtlePage(
+              state,
+              BoardArenaPracticeScreen(
+                rawVariant: state.pathParameters['variant'] ?? 'chess',
               ),
             ),
           ),

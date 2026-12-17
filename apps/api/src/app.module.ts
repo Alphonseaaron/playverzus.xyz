@@ -27,6 +27,7 @@ import { SupportModule } from './support/support.module';
 import { PollsModule } from './polls/polls.module';
 import { SecurityModule } from './security/security.module';
 import { V2GatewayModule } from './v2-gateway/v2-gateway.module';
+import { BoardGamesModule } from './board-games/board-games.module';
 
 import { RateLimitInterceptor } from './common/interceptors/rate-limit.interceptor';
 import { AuditInterceptor } from './common/interceptors/audit.interceptor';
@@ -61,6 +62,7 @@ import { AuditInterceptor } from './common/interceptors/audit.interceptor';
     PollsModule,
     SecurityModule,
     V2GatewayModule,
+    BoardGamesModule,
   ],
   providers: [
     {

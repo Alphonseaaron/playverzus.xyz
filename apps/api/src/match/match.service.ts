@@ -729,6 +729,91 @@ export class MatchService {
     };
   }
 
+  /**
+   * Settles a server-authoritative in-platform board match (Blitz Chess / Checkers Draft).
+   * - Decisive winner: writes dual consensus frames (`VICTORY` / `DEFEAT`) and settles via
+   *   `settleMatch`, updating Elo ratings, Tournament brackets, and USDC escrow payout.
+   * - Draw in 1v1: marks `SETTLED` (`winner = null`) and refunds 100% of both players' stakes.
+   */
+  async settleAuthoritativeBoardOutcome(params: {
+    matchId: string;
+    result: 'WHITE_WIN' | 'BLACK_WIN' | 'DRAW';
+    winnerUserId?: string | null;
+    reason: string;
+  }) {
+    const match = await this.getMatch(params.matchId);
+    if (!match || ['SETTLED', 'CANCELLED', 'VOIDED'].includes(match.status)) {
+      return match;
+    }
+
+    if (params.result === 'DRAW' || !params.winnerUserId) {
+      await this.supabase
+        .from('matches')
+        .update({
+          status: 'SETTLED',
+          winner: null,
+          confidence: 1.0,
+          verified_by: `BOARD_ENGINE_DRAW:${params.reason}`,
+          settled_at: new Date().toISOString(),
+        })
+        .eq('id', params.matchId);
+
+      const escrow = await this.getMatchEscrowConfig(params.matchId, match.entryFee);
+      if (escrow.isRealCash && escrow.stakeUsdc > 0 && this.walletService) {
+        await this.walletService.unlockMatchStake(
+          params.matchId,
+          match.playerA,
+          match.playerB ?? null,
+          escrow.stakeUsdc,
+          true,
+        );
+      } else {
+        try {
+          await this.supabase.rpc('wallet_refund', { p_match_id: params.matchId });
+        } catch {}
+      }
+      return this.getMatch(params.matchId);
+    }
+
+    const isWinnerA = params.winnerUserId === match.playerA;
+    const rawTextA = isWinnerA ? 'VICTORY' : 'DEFEAT';
+    const rawTextB = isWinnerA ? 'DEFEAT' : 'VICTORY';
+    const hashBase = `board:${params.matchId}:${params.reason}`;
+
+    if (match.playerB) {
+      await this.submitScore(
+        params.matchId,
+        match.playerA,
+        rawTextA,
+        1.0,
+        false,
+        `${hashBase}:a`,
+        'SERVER_OCR',
+      );
+      await this.submitScore(
+        params.matchId,
+        match.playerB,
+        rawTextB,
+        1.0,
+        true,
+        `${hashBase}:b`,
+        'SERVER_OCR',
+      );
+    } else {
+      await this.submitScore(
+        params.matchId,
+        match.playerA,
+        rawTextA,
+        1.0,
+        true,
+        `${hashBase}:a`,
+        'SERVER_OCR',
+      );
+    }
+
+    return this.getMatch(params.matchId);
+  }
+
   async submitFrameOcr(
     matchId: string,
     userId: string,

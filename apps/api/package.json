@@ -25,6 +25,7 @@
     "@supabase/supabase-js": "^2.42.0",
     "@types/web-push": "^3.6.4",
     "bullmq": "^5.7.0",
+    "chess.js": "^1.4.0",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
     "helmet": "^8.3.0",

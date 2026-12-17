@@ -68,6 +68,7 @@ const nextConfig = {
       '/tournaments',
       '/tournaments/:path*',
       '/matches/:path*',
+      '/play/:path*',
       '/cashier',
       '/leaderboards',
       '/leaderboards/:path*',

@@ -10,6 +10,10 @@ import 'package:playverzus_v2/core/data/arena_repository.dart';
 import 'package:playverzus_v2/core/engine/live_match_engine.dart';
 import 'package:playverzus_v2/core/network/friendly_errors.dart';
 import 'package:playverzus_v2/core/network/api_client.dart';
+import 'package:playverzus_v2/features/board_arena/board_models.dart';
+import 'package:playverzus_v2/features/board_arena/board_pieces_painter.dart';
+import 'package:playverzus_v2/features/board_arena/local_board_engine.dart';
+import 'package:playverzus_v2/features/board_arena/playverzus_board_arena.dart';
 import 'package:playverzus_v2/features/matchroom/matchroom_screen.dart';
 import 'package:playverzus_v2/core/security/anti_fraud_engine.dart';
 import 'package:playverzus_v2/core/storage/app_state.dart';
@@ -38,8 +42,14 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
   });
-  test('Official catalog contains all 21 games with multi-platform filters', () {
-    expect(officialGames.length, 21);
+  test('Official catalog contains all 23 games with multi-platform filters', () {
+    expect(officialGames.length, 23);
+    final chess = findOfficialGameById('pvz_chess');
+    final draft = findOfficialGameById('pvz_checkers');
+    expect(chess.isBuiltInBoardGame, isTrue);
+    expect(draft.isBuiltInBoardGame, isTrue);
+    expect(chess.uuid, '00000000-0000-0000-0000-000000000022');
+    expect(draft.uuid, '00000000-0000-0000-0000-000000000023');
     expect(
       officialGames
           .where((g) => g.matchesPlatformFilter(GamePlatformFilter.pc))
@@ -1530,6 +1540,115 @@ void main() {
     expect(recordedWithdraws.first['amount'], 25.0);
 
     await tester.pump(const Duration(seconds: 5));
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
+
+  test(
+      'LocalBoardArenaSession enforces FIDE Chess checkmate and Kenyan Draft Flying-King captures',
+      () {
+    // 1. FIDE Blitz Chess: Scholar's Mate
+    final chess = LocalBoardArenaSession(variant: BoardVariant.chess);
+    expect(chess.state.status, 'ACTIVE');
+    expect(chess.state.legalMoves['e2']?.any((m) => m.to == 'e4'), isTrue);
+
+    chess.makeMove('e2', 'e4');
+    chess.makeMove('e7', 'e5');
+    chess.makeMove('d1', 'h5');
+    chess.makeMove('b8', 'c6');
+    chess.makeMove('f1', 'c4');
+    chess.makeMove('g8', 'f6');
+    final mateState = chess.makeMove('h5', 'f7');
+    expect(mateState.status, 'FINISHED');
+    expect(mateState.outcome?.result, 'WHITE_WIN');
+    expect(mateState.outcome?.winnerSide, 'A');
+    expect(mateState.outcome?.reason, 'CHECKMATE');
+
+    // 2. Kenyan Draft & Checkers: Dark-square parity & mandatory capture enforcement
+    final draft = LocalBoardArenaSession(variant: BoardVariant.checkersDraft);
+    expect(draft.state.status, 'ACTIVE');
+    // Standard opening step for White from c3 -> d4
+    draft.makeMove('c3', 'd4');
+    // Black steps b6 -> c5, setting up mandatory capture d4xb6
+    final beforeCap = draft.makeMove('b6', 'c5');
+    expect(beforeCap.mustCapture, isTrue);
+    // Non-capture move must be rejected when capture is available
+    expect(() => draft.makeMove('a3', 'b4'), throwsStateError);
+    // Mandatory capture succeeds cleanly
+    final capState = draft.makeMove('d4', 'b6');
+    expect(capState.capturedByWhite.length, 1);
+  });
+
+  testWidgets(
+      'PlayverzusBoardArena renders Blitz Chess & Kenyan Draft cleanly on mobile and desktop with interactive moves',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(375, 812);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: PlayverzusBoardArena(
+              variant: BoardVariant.chess,
+              practiceMode: true,
+              currentUserId: 'qa-player-1',
+              currentUsername: 'KofiBlitz',
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text('BLITZ CHESS · FIDE'), findsOneWidget);
+    expect(find.text('KofiBlitz (You)'), findsOneWidget);
+    expect(find.byType(BoardPieceWidget), findsNWidgets(32));
+
+    // Tap e2 pawn -> tap e4 square to open 1. e4
+    await tester.tap(find.byKey(const ValueKey('board_sq_e2')));
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(find.byKey(const ValueKey('board_sq_e4')));
+    await tester.pump(const Duration(milliseconds: 200));
+
+    expect(find.textContaining('1. e4'), findsOneWidget);
+
+    // Drain any 420ms practice bot reply & clean up widget tree before testing Draft
+    await tester.pump(const Duration(milliseconds: 700));
+
+    // Switch to Kenyan Draft on desktop viewport
+    tester.view.physicalSize = const Size(1280, 960);
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: PlayverzusBoardArena(
+              variant: BoardVariant.checkersDraft,
+              practiceMode: true,
+              currentUserId: 'qa-player-1',
+              currentUsername: 'WanjikuDraft',
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text('KENYAN DRAFT · FLYING KING'), findsOneWidget);
+    expect(find.text('WanjikuDraft (You)'), findsOneWidget);
+    expect(find.byType(BoardPieceWidget), findsNWidgets(24));
+
+    // Execute White Kenyan Draft opening c3 -> d4
+    await tester.tap(find.byKey(const ValueKey('board_sq_c3')));
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(find.byKey(const ValueKey('board_sq_d4')));
+    await tester.pump(const Duration(milliseconds: 200));
+
+    expect(find.textContaining('c3-d4'), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 700));
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
   });

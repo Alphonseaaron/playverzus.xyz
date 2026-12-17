@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/catalog/official_games.dart';
 import '../../core/network/friendly_errors.dart';
 import '../../core/storage/app_state.dart';
+import '../../features/board_arena/board_models.dart';
+import '../../features/board_arena/board_pieces_painter.dart';
 import '../tokens/hig_tokens.dart';
 
 /// Clean dark obsidian card surface with crisp border (zero expensive BackdropFilter passes).
@@ -441,21 +443,66 @@ class GamePosterView extends StatelessWidget {
     final netUrl = useBanner ? game.bannerNetworkUrl : game.posterNetworkUrl;
     final decodeWidth = cacheWidth ?? (useBanner ? 720 : 420);
 
-    Widget fallback = Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: game.gradientColors,
-        ),
-      ),
-      alignment: Alignment.center,
-      child: const Icon(
-        CupertinoIcons.game_controller_solid,
-        color: Colors.white54,
-        size: 28,
-      ),
-    );
+    Widget fallback = game.isBuiltInBoardGame
+        ? Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFF181428), Color(0xFF0B0C10)],
+              ),
+            ),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Positioned.fill(
+                  child: Column(
+                    children: List.generate(
+                      4,
+                      (r) => Expanded(
+                        child: Row(
+                          children: List.generate(
+                            4,
+                            (c) => Expanded(
+                              child: Container(
+                                color: (r + c).isOdd
+                                    ? const Color(0xFF5B3CE8)
+                                        .withValues(alpha: 0.24)
+                                    : const Color(0xFF1E2230)
+                                        .withValues(alpha: 0.32),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                BoardPieceWidget(
+                  variant: game.id == 'pvz_checkers'
+                      ? BoardVariant.checkersDraft
+                      : BoardVariant.chess,
+                  pieceCode: game.id == 'pvz_checkers' ? 'WK' : 'K',
+                  size: useBanner ? 74 : 50,
+                ),
+              ],
+            ),
+          )
+        : Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: game.gradientColors,
+              ),
+            ),
+            alignment: Alignment.center,
+            child: const Icon(
+              CupertinoIcons.game_controller_solid,
+              color: Colors.white54,
+              size: 28,
+            ),
+          );
 
     Widget img;
     if (assetPath != null) {

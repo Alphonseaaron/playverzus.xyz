@@ -133,6 +133,22 @@ class GameDetailScreen extends ConsumerWidget {
                               context.go('/challenges');
                             },
                           ),
+                          if (game.isBuiltInBoardGame)
+                            HigButton(
+                              label: 'Play Practice Arena',
+                              icon: CupertinoIcons.play_fill,
+                              variant: HigButtonVariant.emerald,
+                              onPressed: () {
+                                ref
+                                    .read(activeGameProvider.notifier)
+                                    .selectGame(game);
+                                context.go(
+                                  game.id == 'pvz_checkers'
+                                      ? '/play/checkers'
+                                      : '/play/chess',
+                                );
+                              },
+                            ),
                           HigButton(
                             label: 'Create Challenge',
                             icon: CupertinoIcons.add,
