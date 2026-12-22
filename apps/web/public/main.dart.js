@@ -115149,7 +115149,7 @@ J(a){var s,r,q=null,p=this.d,o=p?36:54,n=A.h("CHALLENGE\nYOUR",q,q,q,q,A.CA(B.h,
 m=A.b2c(A.h(m,new A.cV(m,t.kK),q,q,q,A.CA(B.p,o),q),B.PZ,B.aJ)
 s=A.j().$4$color$fontSize$fontWeight$height(B.x,15,B.u,1.45)
 r=t.p
-return A.w(A.a([n,m,B.aO,new A.cd(B.jy,A.fy("One computer-vision platform for competitive skill across any game or video challenge. Enter 1v1 duels, 5-player Blitz tournaments, and fair skill leaderboards\u2014verified automatically.",s.mP(p?14.5:15.5,1.5),B.au),q),B.hl,A.ak(B.F,A.a([A.a_(!1,q,"PLAY NOW",!1,this.e,B.bF,B.R),A.T(A.a([A.a1(q,q,B.m,q,q,B.J5,q,8,q,q,q,q,q,8),B.a6,new A.dc(1,B.aX,A.h("Global Arena \xb7 Compete Worldwide",q,q,q,q,A.j().$4$color$fontSize$fontWeight$height(B.h,13,B.u,1.4).c3(B.i),q),q)],r),B.j,B.d,B.V,0,q)],r),B.a_,14,18)],r),B.n,B.d,B.e)}}
+return A.w(A.a([n,m,B.aO,new A.cd(B.jy,A.fy("One AI computer vision platform for competitive skill across any game or live video challenge. Enter 1v1 duels, 5-player Blitz tournaments, and fair skill leaderboards\u2014verified automatically.",s.mP(p?14.5:15.5,1.5),B.au),q),B.hl,A.ak(B.F,A.a([A.a_(!1,q,"PLAY NOW",!1,this.e,B.bF,B.R),A.T(A.a([A.a1(q,q,B.m,q,q,B.J5,q,8,q,q,q,q,q,8),B.a6,new A.dc(1,B.aX,A.h("Global Arena \xb7 Compete Worldwide",q,q,q,q,A.j().$4$color$fontSize$fontWeight$height(B.h,13,B.u,1.4).c3(B.i),q),q)],r),B.j,B.d,B.V,0,q)],r),B.a_,14,18)],r),B.n,B.d,B.e)}}
 A.Lz.prototype={
 J(a){return A.d6(new A.aLR(this))}}
 A.aLR.prototype={
@@ -117173,7 +117173,7 @@ case 8:if(m.c==null){n=[1]
 s=5
 break}i=m.ax.h(0,d)
 e=m.gK().u($.a4().gD(),t.V)
-e.bq("Joined Showdown Heat!",i!=null?"Your live verification code is "+i+". Show or speak it in your capture.":"Submit your computer-vision verified run before the heat closes.",B.N)
+e.bq("Joined Showdown Heat!",i!=null?"Your live verification code is "+i+". Show or speak it in your capture.":"Complete your automatic live AI computer vision run before the heat closes.",B.N)
 n.push(6)
 s=5
 break

@@ -626,7 +626,7 @@ class _HeroCopyColumn extends StatelessWidget {
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 460),
           child: BrandInlineText(
-            'One computer-vision platform for competitive skill across any game or video challenge. Enter 1v1 duels, 5-player Blitz tournaments, and fair skill leaderboards—verified automatically.',
+            'One AI computer vision platform for competitive skill across any game or live video challenge. Enter 1v1 duels, 5-player Blitz tournaments, and fair skill leaderboards—verified automatically.',
             style: HigTypography.body(color: HigColors.labelSecondary)
                 .copyWith(fontSize: compact ? 14.5 : 15.5, height: 1.5),
           ),

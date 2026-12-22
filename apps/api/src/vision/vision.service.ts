@@ -149,7 +149,7 @@ export class VisionService {
     if (current >= limit) {
       throw new BadRequestException(
         isPaidContest
-          ? 'Daily computer-vision verification limit reached. Please contact support if you need higher limits.'
+          ? 'Daily AI computer vision verification limit reached. Please contact support if you need higher limits.'
           : `You have used all ${this.freeDailyLimit} free daily AI computer-vision checks. Paid USDC matches and Blitz Heats include priority verification.`,
       );
     }
@@ -172,7 +172,7 @@ export class VisionService {
 
     if (frames.length === 0 && !hasVideo) {
       throw new BadRequestException(
-        'Provide at least one captured frame or a short challenge video for computer-vision verification.',
+        'Provide at least one live captured frame for automatic AI computer vision verification.',
       );
     }
     if (frames.length > MAX_FRAMES) {

@@ -70,7 +70,7 @@ class _TournamentsScreenState extends ConsumerState<TournamentsScreen> {
             'Joined Showdown Heat!',
             body: code != null
                 ? 'Your live verification code is $code. Show or speak it in your capture.'
-                : 'Submit your computer-vision verified run before the heat closes.',
+                : 'Complete your automatic live AI computer vision run before the heat closes.',
             tone: ToastTone.success,
           );
     } on ApiException catch (e) {
