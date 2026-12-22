@@ -36,16 +36,20 @@ class _CreateMatchScreenState extends ConsumerState<CreateMatchScreen> {
   String _region = 'East Africa';
   bool _countryLocked = false;
   bool _creating = false;
+  bool _customUnranked = false;
   String? _rivalErr;
   String? _stakeErr;
+  String? _ruleErr;
 
   final _rivalCtrl = TextEditingController();
   final _customStakeCtrl = TextEditingController();
+  final _ruleCtrl = TextEditingController();
 
   @override
   void dispose() {
     _rivalCtrl.dispose();
     _customStakeCtrl.dispose();
+    _ruleCtrl.dispose();
     super.dispose();
   }
 
@@ -67,16 +71,25 @@ class _CreateMatchScreenState extends ConsumerState<CreateMatchScreen> {
     setState(() {
       _rivalErr = null;
       _stakeErr = null;
+      _ruleErr = null;
     });
 
     final effectiveMode =
         (activeGame.isBuiltInBoardGame && _mode == 'PARTY_SQUAD')
             ? '1V1_OPEN'
             : _mode;
+    final effectiveFormat = activeGame.isBuiltInBoardGame ? 'BO1' : _format;
+    final isCustomVideo = !activeGame.isBuiltInBoardGame && _customUnranked;
 
     if (effectiveMode == 'DIRECT_RIVAL' && _rivalCtrl.text.trim().isEmpty) {
       setState(() => _rivalErr =
           'Type the opponent’s playverzus.xyz username here so we know who to invite.');
+      return;
+    }
+
+    if (isCustomVideo && _ruleCtrl.text.trim().length < 6) {
+      setState(() => _ruleErr =
+          'Describe the custom challenge rule (e.g. "Most push-ups in 60s" or "Highest score in 1 run").');
       return;
     }
 
@@ -95,6 +108,12 @@ class _CreateMatchScreenState extends ConsumerState<CreateMatchScreen> {
       }
     }
 
+    if (isCustomVideo && _isCash && _effectiveStakeUsd > 25.0) {
+      setState(() => _stakeErr =
+          'Custom unranked video challenges are capped at USDC 25.00 maximum stake.');
+      return;
+    }
+
     setState(() => _creating = true);
     try {
       final created = await ref.read(arenaDataProvider.notifier).createChallenge(
@@ -102,13 +121,18 @@ class _CreateMatchScreenState extends ConsumerState<CreateMatchScreen> {
             hostName: session.username,
             mode: effectiveMode,
             squadSize: effectiveMode == 'PARTY_SQUAD' ? _squadSize : '1v1',
-            format: _format,
+            format: effectiveFormat,
             stakeUsd: _effectiveStakeUsd,
             isCash: _isCash,
             region: _region,
             countryLock: _countryLocked ? session.countryCode : null,
             invitedOpponent:
                 effectiveMode == 'DIRECT_RIVAL' ? _rivalCtrl.text.trim() : null,
+            isRanked: !isCustomVideo,
+            challengeRule: isCustomVideo ? _ruleCtrl.text.trim() : null,
+            verificationMode: activeGame.isBuiltInBoardGame
+                ? 'BOARD_ENGINE'
+                : (isCustomVideo ? 'VIDEO_CHALLENGE' : 'GAME_HUD'),
           );
       if (!mounted) return;
       ref.read(toastProvider.notifier).show(
@@ -256,19 +280,139 @@ class _CreateMatchScreenState extends ConsumerState<CreateMatchScreen> {
 
                 const SizedBox(height: 18),
 
-                // 2. SERIES FORMAT (Lag-free HigSegmentedControl)
+                // 2. SERIES FORMAT (Built-in Board Duels locked to single BO1 Blitz)
                 Text('Series Format', style: HigTypography.headline()),
                 const SizedBox(height: 8),
-                HigSegmentedControl<String>(
-                  backgroundColor: HigColors.surfaceGrouped,
-                  groupValue: _format,
-                  onChanged: (v) => setState(() => _format = v),
-                  segments: const {
-                    'BO1': 'Best of 1',
-                    'BO3': 'Best of 3',
-                    'BO5': 'Best of 5',
-                  },
-                ),
+                if (activeGame.isBuiltInBoardGame)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 11),
+                    decoration: BoxDecoration(
+                      color: HigColors.surfaceGrouped,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: HigColors.brand.withValues(alpha: 0.4),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          CupertinoIcons.clock_fill,
+                          size: 16,
+                          color: HigColors.brandBright,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Single Blitz Game (BO1) · 3+2 Server Clock',
+                            style: HigTypography.headline(
+                              color: HigColors.labelPrimary,
+                            ).copyWith(fontSize: 13),
+                          ),
+                        ),
+                        const HigBadge(
+                          label: 'BO1 LOCKED',
+                          tone: HigBadgeTone.copper,
+                        ),
+                      ],
+                    ),
+                  )
+                else
+                  HigSegmentedControl<String>(
+                    backgroundColor: HigColors.surfaceGrouped,
+                    groupValue: _format,
+                    onChanged: (v) => setState(() => _format = v),
+                    segments: const {
+                      'BO1': 'Best of 1',
+                      'BO3': 'Best of 3',
+                      'BO5': 'Best of 5',
+                    },
+                  ),
+
+                if (!activeGame.isBuiltInBoardGame) ...[
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: HigColors.surfaceGrouped,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: _customUnranked
+                            ? HigColors.brand.withValues(alpha: 0.5)
+                            : HigColors.glassBorder,
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Wrap(
+                                    spacing: 6,
+                                    runSpacing: 4,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
+                                    children: [
+                                      Text(
+                                        'Custom Video / Unranked Challenge',
+                                        style: HigTypography.headline()
+                                            .copyWith(fontSize: 13.5),
+                                      ),
+                                      const HigBadge(
+                                        label: 'UNRANKED · MAX \$25',
+                                        tone: HigBadgeTone.indigo,
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    'Compete on any game mode or real-world video skill test judged by computer vision.',
+                                    style: HigTypography.caption(),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            CupertinoSwitch(
+                              value: _customUnranked,
+                              activeTrackColor: HigColors.brand,
+                              onChanged: (v) => setState(() {
+                                _customUnranked = v;
+                                if (v && _stakeUsd > 25.0) _stakeUsd = 25.0;
+                              }),
+                            ),
+                          ],
+                        ),
+                        if (_customUnranked) ...[
+                          const SizedBox(height: 10),
+                          HigTextField(
+                            controller: _ruleCtrl,
+                            placeholder:
+                                'Rule (e.g. Most push-ups in 60s, or highest 1-run score)',
+                            prefixIcon: CupertinoIcons.videocam_fill,
+                            errorText: _ruleErr,
+                            onChanged: (_) {
+                              if (_ruleErr != null) {
+                                setState(() => _ruleErr = null);
+                              }
+                            },
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Excluded from ranked leaderboards · Verified via live session code (PVZ-XXXX) · Max USDC 25 stake.',
+                            style: HigTypography.caption(
+                              color: HigColors.brandBright,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
 
                 const SizedBox(height: 18),
 

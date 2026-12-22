@@ -24,6 +24,7 @@ import '../board_arena/board_models.dart';
 import '../board_arena/playverzus_board_arena.dart';
 import '../games/installed_games_sheet.dart';
 import 'pre_match_permissions_sheet.dart';
+import 'vision_capture.dart';
 
 class MatchRoomScreen extends ConsumerStatefulWidget {
   final String matchId;
@@ -40,6 +41,12 @@ class _MatchRoomScreenState extends ConsumerState<MatchRoomScreen> {
   bool _submittingProof = false;
   bool _settling = false;
   bool _syncingOfficial = false;
+  bool _visionBusy = false;
+  String? _visionNonce;
+  String? _visionSummary;
+  bool _visionVerified = false;
+  String? _challengeRule;
+  bool _isRankedMatch = true;
   int _telemetrySeq = 0;
   final List<ScoreFrameSample> _localFrameHistory = [];
   String? _lastAntiFraudSummary;
@@ -181,6 +188,13 @@ class _MatchRoomScreenState extends ConsumerState<MatchRoomScreen> {
 
     _format = (remote?['format'] ?? local?.format ?? 'BO1').toString();
     _matchStatus = status;
+    if (remote != null) {
+      _isRankedMatch = remote['isRanked'] != false;
+      final rule = remote['challengeRule']?.toString().trim();
+      if (rule != null && rule.isNotEmpty) {
+        _challengeRule = rule;
+      }
+    }
     final winnerId = (remote?['winner'] ?? remote?['winner_id'])?.toString();
     if (winnerId != null && winnerId.isNotEmpty) {
       _winnerName =
@@ -342,6 +356,80 @@ class _MatchRoomScreenState extends ConsumerState<MatchRoomScreen> {
       ref.read(toastProvider.notifier).show(e.message, tone: ToastTone.error);
     } finally {
       if (mounted) setState(() => _settling = false);
+    }
+  }
+
+  Future<void> _mintVisionNonce() async {
+    if (_visionBusy) return;
+    setState(() => _visionBusy = true);
+    try {
+      final res = await ApiClient.post('/matches/${widget.matchId}/vision-session');
+      if (res is Map<String, dynamic> && res['nonce'] != null) {
+        _visionNonce = res['nonce'].toString();
+        if (!mounted) return;
+        ref.read(toastProvider.notifier).show(
+              'Live Code Ready: $_visionNonce',
+              body: 'Show or speak this code at the start of your capture or clip.',
+              tone: ToastTone.success,
+            );
+      }
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ref.read(toastProvider.notifier).show(e.message, tone: ToastTone.error);
+    } finally {
+      if (mounted) setState(() => _visionBusy = false);
+    }
+  }
+
+  Future<void> _submitVisionMedia() async {
+    if (_visionBusy) return;
+    final picked = await VisionCapture.pickMedia();
+    if (picked == null) {
+      if (!mounted) return;
+      ref.read(toastProvider.notifier).show(
+            'No media selected',
+            body: 'Choose a screenshot or short video clip for computer vision verification.',
+            tone: ToastTone.info,
+          );
+      return;
+    }
+
+    setState(() => _visionBusy = true);
+    try {
+      final res = await ApiClient.post(
+        '/matches/${widget.matchId}/vision-submit',
+        data: {
+          if (picked.frames.isNotEmpty) 'frames': picked.frames,
+          if (picked.videoBase64 != null) 'videoBase64': picked.videoBase64,
+          if (picked.videoMimeType != null) 'videoMimeType': picked.videoMimeType,
+          if (_visionNonce != null) 'expectedNonce': _visionNonce,
+          'isFinal': _scoreProofFinal,
+        },
+      );
+      if (res is Map<String, dynamic>) {
+        final vision = res['vision'] as Map<String, dynamic>?;
+        final verified = vision?['verified'] == true;
+        final metric = vision?['metricValue'];
+        final unit = (vision?['unit'] ?? 'pts').toString();
+        final conf = ((vision?['confidence'] as num?)?.toDouble() ?? 0.0) * 100;
+        final flags = (vision?['flags'] as List?)?.join(' ') ?? '';
+        _visionVerified = verified;
+        _visionSummary = verified
+            ? 'Vision Verified: ${vision?['rawSummary'] ?? '$metric $unit'} (${conf.toStringAsFixed(0)}% confidence)'
+            : (flags.isNotEmpty ? flags : 'Could not verify score cleanly from media.');
+        if (!mounted) return;
+        ref.read(toastProvider.notifier).show(
+              verified ? 'Computer Vision Proof Verified' : 'Capture Needs Review',
+              body: _visionSummary,
+              tone: verified ? ToastTone.success : ToastTone.warning,
+            );
+        await _loadMatchState(silent: true);
+      }
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ref.read(toastProvider.notifier).show(e.message, tone: ToastTone.error);
+    } finally {
+      if (mounted) setState(() => _visionBusy = false);
     }
   }
 
@@ -1028,7 +1116,117 @@ class _MatchRoomScreenState extends ConsumerState<MatchRoomScreen> {
                   label: 'PROTECTED ESCROW',
                   tone: HigBadgeTone.emerald,
                 ),
+                if (!_isRankedMatch)
+                  const HigBadge(
+                    label: 'UNRANKED CUSTOM',
+                    tone: HigBadgeTone.indigo,
+                  ),
               ],
+            ),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: HigColors.brand.withValues(alpha: 0.07),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: HigColors.brand.withValues(alpha: 0.35),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(
+                        CupertinoIcons.videocam_fill,
+                        size: 15,
+                        color: HigColors.brandBright,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'Computer Vision Proof (Video / Capture)',
+                          style: HigTypography.headline().copyWith(fontSize: 12.5),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (_challengeRule != null && _challengeRule!.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      'Rule: $_challengeRule',
+                      style: HigTypography.caption(color: HigColors.labelPrimary),
+                    ),
+                  ],
+                  if (_visionNonce != null) ...[
+                    const SizedBox(height: 6),
+                    GestureDetector(
+                      onTap: () {
+                        Clipboard.setData(ClipboardData(text: _visionNonce!));
+                        ref.read(toastProvider.notifier).show(
+                              'Live Code Copied: $_visionNonce',
+                              tone: ToastTone.info,
+                            );
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 9, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: HigColors.emerald.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: HigColors.emerald.withValues(alpha: 0.45),
+                          ),
+                        ),
+                        child: Text(
+                          'LIVE CODE: $_visionNonce (tap to copy)',
+                          style: HigTypography.mono(
+                            size: 11,
+                            color: HigColors.emerald,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                  if (_visionSummary != null) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      _visionSummary!,
+                      style: HigTypography.caption(
+                        color: _visionVerified
+                            ? HigColors.emerald
+                            : HigColors.amber,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      HigButton(
+                        label: _visionNonce == null
+                            ? 'Get Live Code'
+                            : 'Refresh Code',
+                        icon: CupertinoIcons.qrcode,
+                        size: HigButtonSize.small,
+                        variant: HigButtonVariant.secondary,
+                        loading: _visionBusy,
+                        onPressed: _mintVisionNonce,
+                      ),
+                      HigButton(
+                        label: 'Upload Clip / Capture',
+                        icon: CupertinoIcons.cloud_upload_fill,
+                        size: HigButtonSize.small,
+                        variant: HigButtonVariant.primary,
+                        loading: _visionBusy,
+                        onPressed: _submitVisionMedia,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
             if (_lastAntiFraudSummary != null) ...[
               const SizedBox(height: 4),

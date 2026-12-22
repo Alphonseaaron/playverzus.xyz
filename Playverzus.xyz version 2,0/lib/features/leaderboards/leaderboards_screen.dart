@@ -64,7 +64,12 @@ class _LeaderboardsScreenState extends ConsumerState<LeaderboardsScreen> {
     });
 
     try {
-      final res = await ApiClient.get('/leaderboard/$gameType?limit=100');
+      dynamic res;
+      try {
+        res = await ApiClient.get('/leaderboard/game/${activeGame.uuid}?limit=100');
+      } catch (_) {
+        res = await ApiClient.get('/leaderboard/$gameType?limit=100');
+      }
       if (res is List) {
         _rows = res.whereType<Map<String, dynamic>>().toList();
       } else if (res is Map && res['leaderboard'] is List) {
@@ -77,13 +82,26 @@ class _LeaderboardsScreenState extends ConsumerState<LeaderboardsScreen> {
 
       if (session.isAuthenticated && session.userId.isNotEmpty) {
         try {
-          final rankRes =
-              await ApiClient.get('/leaderboard/$gameType/rank/${session.userId}');
+          dynamic rankRes;
+          try {
+            rankRes = await ApiClient.get(
+              '/leaderboard/game/${activeGame.uuid}/rank/${session.userId}',
+            );
+          } catch (_) {
+            rankRes = await ApiClient.get(
+              '/leaderboard/$gameType/rank/${session.userId}',
+            );
+          }
           if (rankRes is Map<String, dynamic>) _myRank = rankRes;
         } catch (_) {}
 
         try {
-          final rRes = await ApiClient.get('/ratings/me');
+          dynamic rRes;
+          try {
+            rRes = await ApiClient.get('/ratings/me/by-game');
+          } catch (_) {
+            rRes = await ApiClient.get('/ratings/me');
+          }
           if (rRes is List) {
             _myRatings = rRes.whereType<Map<String, dynamic>>().toList();
           } else if (rRes is Map && rRes['ratings'] is List) {
@@ -268,6 +286,10 @@ class _LeaderboardsScreenState extends ConsumerState<LeaderboardsScreen> {
                                       label: _scoringModelLabel(
                                           activeGame.gameType),
                                       tone: HigBadgeTone.copper,
+                                    ),
+                                    const HigBadge(
+                                      label: 'ISOLATED LADDER · FAIR PLAY',
+                                      tone: HigBadgeTone.emerald,
                                     ),
                                     HigBadge(label: activeGame.primaryPlatform),
                                   ],
@@ -521,11 +543,17 @@ class _LeaderboardsScreenState extends ConsumerState<LeaderboardsScreen> {
   }
 
   Widget _buildMyRatingsTab(BuildContext context, PlayerSession session) {
+    final byProfile = <String, Map<String, dynamic>>{};
     final byType = <String, Map<String, dynamic>>{};
     for (final r in _myRatings) {
-      final gt =
-          (r['game_type'] ?? r['gameType'] ?? '').toString().toUpperCase();
-      if (gt.isNotEmpty) byType[gt] = r;
+      final pid = (r['profileId'] ?? r['profile_id'] ?? '').toString().toLowerCase();
+      if (pid.isNotEmpty) {
+        byProfile[pid] = r;
+      } else {
+        final gt =
+            (r['game_type'] ?? r['gameType'] ?? '').toString().toUpperCase();
+        if (gt.isNotEmpty) byType[gt] = r;
+      }
     }
 
     return LayoutBuilder(
@@ -541,11 +569,15 @@ class _LeaderboardsScreenState extends ConsumerState<LeaderboardsScreen> {
           spacing: 12,
           runSpacing: 12,
           children: officialGames.map((g) {
-            final rec = byType[g.gameType.toUpperCase()];
-            final rating = (rec?['rating'] as num?)?.round();
+            final rec = byProfile[g.uuid.toLowerCase()] ??
+                (byProfile.isEmpty ? byType[g.gameType.toUpperCase()] : null);
+            final rating = ((rec?['elo'] ?? rec?['rating']) as num?)?.round();
             final wins = (rec?['wins'] as num?)?.toInt() ?? 0;
             final losses = (rec?['losses'] as num?)?.toInt() ?? 0;
-            final played = (rec?['games_played'] as num?)?.toInt() ??
+            final played = ((rec?['matchesPlayed'] ??
+                        rec?['matches_played'] ??
+                        rec?['games_played']) as num?)
+                    ?.toInt() ??
                 (wins + losses);
 
             return SizedBox(

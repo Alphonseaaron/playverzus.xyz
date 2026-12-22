@@ -12,6 +12,7 @@ import '../../core/storage/app_state.dart';
 import '../../design_system/layout/responsive.dart';
 import '../../design_system/tokens/hig_tokens.dart';
 import '../../design_system/widgets/hig_primitives.dart';
+import '../matchroom/vision_capture.dart';
 
 class TournamentsScreen extends ConsumerStatefulWidget {
   const TournamentsScreen({super.key});
@@ -25,6 +26,128 @@ class _TournamentsScreenState extends ConsumerState<TournamentsScreen> {
   int _blitzTier = 0; // 0 = All, 1..5
   int _feeFilter = 0; // 0 = All, 1 = Free, 2 = Cash
   String? _joiningId;
+  bool _heatsLoading = false;
+  List<Map<String, dynamic>> _heats = const [];
+  String? _heatBusyId;
+  final Map<String, String> _heatNonces = {};
+  final Map<String, String> _heatResults = {};
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadHeats());
+  }
+
+  Future<void> _loadHeats() async {
+    if (!mounted) return;
+    setState(() => _heatsLoading = true);
+    try {
+      final res = await ApiClient.get('/tournaments/heats');
+      if (res is List) {
+        _heats = res.whereType<Map<String, dynamic>>().toList();
+      }
+    } catch (_) {}
+    if (mounted) setState(() => _heatsLoading = false);
+  }
+
+  Future<void> _joinShowdownHeat(Map<String, dynamic> heat) async {
+    final heatId = (heat['id'] ?? '').toString();
+    if (heatId.isEmpty) return;
+    setState(() => _heatBusyId = heatId);
+    try {
+      final res = await ApiClient.post('/tournaments/heats/$heatId/join');
+      if (res is Map<String, dynamic>) {
+        final session = res['session'] as Map<String, dynamic>?;
+        final nonce = session?['nonce']?.toString();
+        if (nonce != null && nonce.isNotEmpty) {
+          _heatNonces[heatId] = nonce;
+        }
+      }
+      await _loadHeats();
+      if (!mounted) return;
+      final code = _heatNonces[heatId];
+      ref.read(toastProvider.notifier).show(
+            'Joined Showdown Heat!',
+            body: code != null
+                ? 'Your live verification code is $code. Show or speak it in your capture.'
+                : 'Submit your computer-vision verified run before the heat closes.',
+            tone: ToastTone.success,
+          );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ref.read(toastProvider.notifier).show(e.message, tone: ToastTone.error);
+    } finally {
+      if (mounted) setState(() => _heatBusyId = null);
+    }
+  }
+
+  Future<void> _refreshHeatCode(String heatId) async {
+    setState(() => _heatBusyId = heatId);
+    try {
+      final res = await ApiClient.post('/tournaments/heats/$heatId/session');
+      if (res is Map<String, dynamic> && res['nonce'] != null) {
+        _heatNonces[heatId] = res['nonce'].toString();
+        if (!mounted) return;
+        ref.read(toastProvider.notifier).show(
+              'Live Code Ready: ${_heatNonces[heatId]}',
+              body: 'Include this code at the start of your video or screen capture.',
+              tone: ToastTone.info,
+            );
+      }
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ref.read(toastProvider.notifier).show(e.message, tone: ToastTone.error);
+    } finally {
+      if (mounted) setState(() => _heatBusyId = null);
+    }
+  }
+
+  Future<void> _submitHeatMedia(Map<String, dynamic> heat) async {
+    final heatId = (heat['id'] ?? '').toString();
+    if (heatId.isEmpty) return;
+    final picked = await VisionCapture.pickMedia();
+    if (picked == null) {
+      if (!mounted) return;
+      ref.read(toastProvider.notifier).show(
+            'No media selected',
+            body: 'Choose a short video clip or screenshot showing your run and live code.',
+            tone: ToastTone.info,
+          );
+      return;
+    }
+
+    setState(() => _heatBusyId = heatId);
+    try {
+      final res = await ApiClient.post('/tournaments/heats/$heatId/submit', data: {
+        if (picked.frames.isNotEmpty) 'frames': picked.frames,
+        if (picked.videoBase64 != null) 'videoBase64': picked.videoBase64,
+        if (picked.videoMimeType != null) 'videoMimeType': picked.videoMimeType,
+        if (_heatNonces[heatId] != null) 'expectedNonce': _heatNonces[heatId],
+      });
+      if (res is Map<String, dynamic>) {
+        final vision = res['vision'] as Map<String, dynamic>?;
+        final accepted = res['accepted'] == true;
+        final metric = vision?['metricValue'];
+        final unit = (vision?['unit'] ?? heat['unit'] ?? 'pts').toString();
+        final flags = (vision?['flags'] as List?)?.join(' ') ?? '';
+        _heatResults[heatId] = accepted
+            ? 'Verified: $metric $unit (Rank #${res['rank'] ?? '-'})'
+            : (flags.isNotEmpty ? flags : 'Could not verify score from clip.');
+        if (!mounted) return;
+        ref.read(toastProvider.notifier).show(
+              accepted ? 'Showdown Run Verified!' : 'Verification Flagged',
+              body: _heatResults[heatId],
+              tone: accepted ? ToastTone.success : ToastTone.warning,
+            );
+      }
+      await _loadHeats();
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ref.read(toastProvider.notifier).show(e.message, tone: ToastTone.error);
+    } finally {
+      if (mounted) setState(() => _heatBusyId = null);
+    }
+  }
 
   String _fmt(PaymentGatewayMode gw, double usd) {
     if (usd == 0) return 'FREE';
@@ -214,10 +337,12 @@ class _TournamentsScreenState extends ConsumerState<TournamentsScreen> {
                     icon: CupertinoIcons.refresh,
                     size: HigButtonSize.small,
                     variant: HigButtonVariant.secondary,
-                    loading: arena.loading,
+                    loading: arena.loading || _heatsLoading,
                     fullWidth: constraints.maxWidth < 520,
-                    onPressed: () =>
-                        ref.read(arenaDataProvider.notifier).refreshFromApi(),
+                    onPressed: () {
+                      ref.read(arenaDataProvider.notifier).refreshFromApi();
+                      _loadHeats();
+                    },
                   );
                   if (constraints.maxWidth < 520) {
                     return Column(
@@ -240,6 +365,257 @@ class _TournamentsScreenState extends ConsumerState<TournamentsScreen> {
               ),
 
               const SizedBox(height: 22),
+
+              // ===============================================================
+              // 1B. COMPUTER VISION SHOWDOWN HEATS (ASYNC 5-PLAYER)
+              // ===============================================================
+              if (_heats.isNotEmpty) ...[
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          CupertinoIcons.videocam_fill,
+                          color: HigColors.brandBright,
+                          size: 18,
+                        ),
+                        const SizedBox(width: 6),
+                        Text('Computer Vision Showdown Heats',
+                            style: HigTypography.title3()),
+                      ],
+                    ),
+                    const HigBadge(
+                      label: 'ASYNC 5-PLAYER · 70/30 SPLIT',
+                      tone: HigBadgeTone.indigo,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Play on your own schedule inside the heat window. Mint your PVZ-XXXX live code, submit a verified clip or run capture, and rank #1–#5 automatically.',
+                  style: HigTypography.footnote(),
+                ),
+                const SizedBox(height: 12),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final cols = constraints.maxWidth >= 980
+                        ? 2
+                        : 1;
+                    final cardWidth =
+                        (constraints.maxWidth - (cols - 1) * 14) / cols;
+                    final openHeats = _heats
+                        .where((h) => h['status'] != 'COMPLETED')
+                        .take(4)
+                        .toList();
+                    return Wrap(
+                      spacing: 14,
+                      runSpacing: 14,
+                      children: openHeats.map((heat) {
+                        final heatId = (heat['id'] ?? '').toString();
+                        final name = (heat['name'] ?? 'Showdown Heat').toString();
+                        final rule = (heat['challengeRule'] ?? '').toString();
+                        final cat = (heat['category'] ?? 'MOBILE_GAME')
+                            .toString()
+                            .replaceAll('_', ' ');
+                        final fee = (heat['entryFeeUsdc'] as num?)?.toDouble() ?? 0.0;
+                        final prize = (heat['prizePoolUsdc'] as num?)?.toDouble() ?? 0.0;
+                        final count = (heat['entrantsCount'] as num?)?.toInt() ?? 0;
+                        final maxP = (heat['maxPlayers'] as num?)?.toInt() ?? 5;
+                        final unit = (heat['unit'] ?? 'pts').toString();
+                        final leaderboard = (heat['leaderboard'] as List?)
+                                ?.whereType<Map<String, dynamic>>()
+                                .toList() ??
+                            const [];
+                        final alreadyIn = leaderboard.any((e) =>
+                            (e['userId'] ?? '').toString() == session.userId &&
+                            session.userId.isNotEmpty);
+                        final nonce = _heatNonces[heatId];
+                        final resultNote = _heatResults[heatId];
+
+                        return SizedBox(
+                          width: cardWidth,
+                          child: GlassCard(
+                            radius: 18,
+                            padding: const EdgeInsets.all(16),
+                            borderColor: HigColors.brand.withValues(alpha: 0.42),
+                            backgroundColor:
+                                HigColors.brand.withValues(alpha: 0.05),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 6,
+                                  alignment: WrapAlignment.spaceBetween,
+                                  children: [
+                                    HigBadge(
+                                      label: cat,
+                                      tone: HigBadgeTone.indigo,
+                                    ),
+                                    HigBadge(
+                                      label: fee > 0
+                                          ? 'ENTRY ${_fmt(gateway, fee)} · PRIZE ${_fmt(gateway, prize)}'
+                                          : 'FREE PRACTICE HEAT',
+                                      tone: fee > 0
+                                          ? HigBadgeTone.emerald
+                                          : HigBadgeTone.copper,
+                                    ),
+                                    Text(
+                                      '$count/$maxP',
+                                      style: HigTypography.mono(
+                                        size: 12,
+                                        color: HigColors.labelPrimary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 10),
+                                Text(name, style: HigTypography.headline()),
+                                const SizedBox(height: 4),
+                                Text(
+                                  rule,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: HigTypography.caption(),
+                                ),
+                                if (leaderboard.isNotEmpty) ...[
+                                  const SizedBox(height: 10),
+                                  Container(
+                                    padding: const EdgeInsets.all(10),
+                                    decoration: BoxDecoration(
+                                      color: HigColors.surfaceGrouped,
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Column(
+                                      children: leaderboard.take(3).map((row) {
+                                        final pl = row['placement'];
+                                        final uname = (row['username'] ?? 'player').toString();
+                                        final score = row['bestScore'];
+                                        return Padding(
+                                          padding: const EdgeInsets.symmetric(vertical: 2),
+                                          child: Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.spaceBetween,
+                                            children: [
+                                              Text(
+                                                '${pl != null ? '#$pl' : '•'} @$uname',
+                                                style: HigTypography.caption(
+                                                  color: HigColors.labelPrimary,
+                                                ),
+                                              ),
+                                              Text(
+                                                score != null
+                                                    ? '$score $unit'
+                                                    : 'Awaiting clip',
+                                                style: HigTypography.mono(
+                                                  size: 11,
+                                                  color: score != null
+                                                      ? HigColors.emerald
+                                                      : HigColors.labelTertiary,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        );
+                                      }).toList(),
+                                    ),
+                                  ),
+                                ],
+                                if (nonce != null) ...[
+                                  const SizedBox(height: 8),
+                                  GestureDetector(
+                                    onTap: () {
+                                      Clipboard.setData(ClipboardData(text: nonce));
+                                      ref.read(toastProvider.notifier).show(
+                                            'Live Code Copied: $nonce',
+                                            tone: ToastTone.info,
+                                          );
+                                    },
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 10, vertical: 6),
+                                      decoration: BoxDecoration(
+                                        color: HigColors.emerald
+                                            .withValues(alpha: 0.14),
+                                        borderRadius: BorderRadius.circular(8),
+                                        border: Border.all(
+                                          color: HigColors.emerald
+                                              .withValues(alpha: 0.45),
+                                        ),
+                                      ),
+                                      child: Text(
+                                        'LIVE CODE: $nonce (tap to copy)',
+                                        style: HigTypography.mono(
+                                          size: 11.5,
+                                          color: HigColors.emerald,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                                if (resultNote != null) ...[
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    resultNote,
+                                    style: HigTypography.caption(
+                                      color: HigColors.brandBright,
+                                    ),
+                                  ),
+                                ],
+                                const SizedBox(height: 12),
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: [
+                                    if (!alreadyIn)
+                                      HigButton(
+                                        label: fee > 0
+                                            ? 'Join Heat (${_fmt(gateway, fee)})'
+                                            : 'Join Free Heat',
+                                        icon: CupertinoIcons.videocam_fill,
+                                        size: HigButtonSize.small,
+                                        loading: _heatBusyId == heatId,
+                                        onPressed: () => _joinShowdownHeat(heat),
+                                      )
+                                    else ...[
+                                      HigButton(
+                                        label: nonce == null
+                                            ? 'Get Live Code'
+                                            : 'New Code',
+                                        icon: CupertinoIcons.qrcode,
+                                        size: HigButtonSize.small,
+                                        variant: HigButtonVariant.secondary,
+                                        loading: _heatBusyId == heatId,
+                                        onPressed: () => _refreshHeatCode(heatId),
+                                      ),
+                                      HigButton(
+                                        label: 'Submit Video / Capture',
+                                        icon: CupertinoIcons.cloud_upload_fill,
+                                        size: HigButtonSize.small,
+                                        variant: HigButtonVariant.emerald,
+                                        loading: _heatBusyId == heatId,
+                                        onPressed: () => _submitHeatMedia(heat),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    );
+                  },
+                ),
+                const SizedBox(height: 24),
+                const Divider(height: 1),
+                const SizedBox(height: 20),
+              ],
 
               // ===============================================================
               // 2. 5-PLAYER BLITZ SIT & GO SECTION (TIERS 1-5 + AUTO-CLONE)

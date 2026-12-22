@@ -14,7 +14,9 @@ import 'package:playverzus_v2/features/board_arena/board_models.dart';
 import 'package:playverzus_v2/features/board_arena/board_pieces_painter.dart';
 import 'package:playverzus_v2/features/board_arena/local_board_engine.dart';
 import 'package:playverzus_v2/features/board_arena/playverzus_board_arena.dart';
+import 'package:playverzus_v2/features/matchroom/create_match_screen.dart';
 import 'package:playverzus_v2/features/matchroom/matchroom_screen.dart';
+import 'package:playverzus_v2/features/leaderboards/leaderboards_screen.dart';
 import 'package:playverzus_v2/core/security/anti_fraud_engine.dart';
 import 'package:playverzus_v2/core/storage/app_state.dart';
 import 'package:playverzus_v2/core/storage/app_update_provider.dart';
@@ -1659,6 +1661,53 @@ void main() {
     await tester.pump(const Duration(milliseconds: 700));
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
+  });
+
+  testWidgets(
+      'CreateMatchScreen locks built-in board duels to BO1, supports Custom Video challenges, and LeaderboardsScreen shows isolated ladder badge',
+      (WidgetTester tester) async {
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(1280, 960);
+
+    final chessGame = findOfficialGameById('pvz_chess');
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    container.read(activeGameProvider.notifier).selectGame(chessGame);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          home: Scaffold(body: CreateMatchScreen()),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('BO1 LOCKED'), findsOneWidget);
+    expect(find.text('Single Blitz Game (BO1) · 3+2 Server Clock'), findsOneWidget);
+    expect(find.text('Best of 3'), findsNothing);
+    expect(find.text('Best of 5'), findsNothing);
+
+    // Switch to non-built-in game (EA FC) -> BO3/BO5 & Custom Video / Unranked Challenge appear
+    container.read(activeGameProvider.notifier).selectGame(findOfficialGameById('eafc'));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Best of 3'), findsOneWidget);
+    expect(find.text('Custom Video / Unranked Challenge'), findsOneWidget);
+    expect(find.text('UNRANKED · MAX \$25'), findsOneWidget);
+
+    // LeaderboardsScreen renders isolated per-game ladder fair-play badge
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          home: Scaffold(body: LeaderboardsScreen()),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(find.text('ISOLATED LADDER · FAIR PLAY'), findsOneWidget);
   });
 }
 

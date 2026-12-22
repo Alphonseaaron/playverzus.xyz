@@ -20,12 +20,20 @@ import { SecurityService } from '../security/security.service';
 import { WalletService } from '../wallet/wallet.service';
 import { OCRService } from '../ocr/ocr.service';
 import { OfficialGameApiService } from './official-game-api.service';
+import { VisionService } from '../vision/vision.service';
+import type { VisionScoringMode } from '../vision/vision.types';
+
+export const CUSTOM_UNRANKED_MAX_STAKE_USDC = 25;
 
 export interface MatchEscrowConfig {
   isRealCash: boolean;
   stakeUsdc: number;
   mode?: string;
   squadSize?: string;
+  isRanked?: boolean;
+  challengeRule?: string;
+  verificationMode?: 'GAME_HUD' | 'VIDEO_CHALLENGE' | 'BOARD_ENGINE';
+  scoringMode?: VisionScoringMode;
 }
 
 @Injectable()
@@ -41,6 +49,7 @@ export class MatchService {
     @Optional() private readonly walletService?: WalletService,
     @Optional() private readonly officialGameApi?: OfficialGameApiService,
     @Optional() private readonly ocrService?: OCRService,
+    @Optional() private readonly visionService?: VisionService,
   ) {
     this.redis =
       redis ??
@@ -112,6 +121,15 @@ export class MatchService {
           stakeUsdc: meta.stakeUsdc,
           mode: typeof meta.mode === 'string' ? meta.mode : undefined,
           squadSize: typeof meta.squadSize === 'string' ? meta.squadSize : undefined,
+          isRanked: typeof meta.isRanked === 'boolean' ? meta.isRanked : true,
+          challengeRule: typeof meta.challengeRule === 'string' ? meta.challengeRule : undefined,
+          verificationMode:
+            meta.verificationMode === 'VIDEO_CHALLENGE' ||
+            meta.verificationMode === 'BOARD_ENGINE' ||
+            meta.verificationMode === 'GAME_HUD'
+              ? meta.verificationMode
+              : undefined,
+          scoringMode: typeof meta.scoringMode === 'string' ? (meta.scoringMode as VisionScoringMode) : undefined,
         };
         await this.redis.set(`match:escrow:${matchId}`, JSON.stringify(cfg), 60 * 60 * 24 * 60);
         return cfg;
@@ -198,6 +216,10 @@ export class MatchService {
         prize_pool: prizePool,
         prizePool,
         isCash: escrow.isRealCash,
+        isRanked: escrow.isRanked !== false,
+        ...(escrow.challengeRule ? { challengeRule: escrow.challengeRule } : {}),
+        ...(escrow.verificationMode ? { verificationMode: escrow.verificationMode } : {}),
+        ...(escrow.scoringMode ? { scoringMode: escrow.scoringMode } : {}),
         ...(escrow.mode ? { mode: escrow.mode } : {}),
         ...(escrow.squadSize ? { squadSize: escrow.squadSize } : {}),
         readyA: readyState.readyA,
@@ -275,7 +297,31 @@ export class MatchService {
     isCash?: boolean,
     mode?: string,
     squadSize?: string,
+    options?: {
+      isRanked?: boolean;
+      challengeRule?: string;
+      verificationMode?: 'GAME_HUD' | 'VIDEO_CHALLENGE' | 'BOARD_ENGINE';
+      scoringMode?: VisionScoringMode;
+    },
   ) {
+    const stakeUsdc = Math.max(0, Math.round(Number(entryFee || 0) * 100) / 100);
+    const useRealCash =
+      stakeUsdc > 0 && (isCash === true || (isCash !== false && Boolean(this.walletService)));
+    const isRanked = options?.isRanked !== false;
+    const challengeRule = options?.challengeRule?.trim()
+      ? options.challengeRule.trim().slice(0, 240)
+      : undefined;
+    const verificationMode =
+      options?.verificationMode ||
+      (!isRanked || Boolean(challengeRule) ? 'VIDEO_CHALLENGE' : undefined);
+    const scoringMode = options?.scoringMode;
+
+    if (!isRanked && useRealCash && stakeUsdc > CUSTOM_UNRANKED_MAX_STAKE_USDC) {
+      throw new BadRequestException(
+        `Custom unranked challenges are capped at $${CUSTOM_UNRANKED_MAX_STAKE_USDC.toFixed(2)} USDC maximum stake per player.`,
+      );
+    }
+
     const resolvedProfileId = await resolveAndEnsureGameProfileId(this.supabase, profileId);
     let resolvedOpponentId = opponentId ? opponentId.trim() : null;
     if (
@@ -309,10 +355,6 @@ export class MatchService {
       resolvedOpponentId = matchedId;
     }
 
-    const stakeUsdc = Math.max(0, Math.round(Number(entryFee || 0) * 100) / 100);
-    const useRealCash =
-      stakeUsdc > 0 && (isCash === true || (isCash !== false && Boolean(this.walletService)));
-
     // Pre-check creator funds before creating DB match row
     if (useRealCash && this.walletService) {
       const cash = await this.walletService.getRealCash(creatorId);
@@ -341,7 +383,16 @@ export class MatchService {
         }
         await this.saveMatchEscrowConfig(
           match.id,
-          { isRealCash: true, stakeUsdc, mode, squadSize },
+          {
+            isRealCash: true,
+            stakeUsdc,
+            mode,
+            squadSize,
+            isRanked,
+            challengeRule,
+            verificationMode,
+            scoringMode,
+          },
           creatorId,
         );
       } catch (err) {
@@ -356,7 +407,31 @@ export class MatchService {
         .eq('id', match.id);
       await this.saveMatchEscrowConfig(
         match.id,
-        { isRealCash: false, stakeUsdc: ptsFee, mode, squadSize },
+        {
+          isRealCash: false,
+          stakeUsdc: ptsFee,
+          mode,
+          squadSize,
+          isRanked,
+          challengeRule,
+          verificationMode,
+          scoringMode,
+        },
+        creatorId,
+      );
+    } else if (match?.id && (!isRanked || challengeRule || verificationMode || scoringMode || mode || squadSize)) {
+      await this.saveMatchEscrowConfig(
+        match.id,
+        {
+          isRealCash: false,
+          stakeUsdc: 0,
+          mode,
+          squadSize,
+          isRanked,
+          challengeRule,
+          verificationMode,
+          scoringMode,
+        },
         creatorId,
       );
     }
@@ -895,6 +970,168 @@ export class MatchService {
       }
       throw err;
     }
+  }
+
+  /**
+   * Generates a unique per-attempt live verification code (`PVZ-XXXX`) for a match
+   * so uploaded game clips or real-world video challenges cannot be recycled.
+   */
+  async createVisionSession(
+    matchId: string,
+    userId: string,
+    body?: { challengeRule?: string; scoringMode?: VisionScoringMode },
+  ) {
+    if (!this.visionService) {
+      throw new BadRequestException('Computer vision referee service is unavailable.');
+    }
+    const match = await this.getMatch(matchId);
+    if (match.playerA !== userId && match.playerB !== userId) {
+      throw new ForbiddenException('Only match participants can request a live verification code.');
+    }
+    if (['SETTLED', 'CANCELLED', 'VOIDED'].includes(match.status)) {
+      throw new BadRequestException(`This match is already ${match.status}.`);
+    }
+
+    const escrow = await this.getMatchEscrowConfig(matchId, match.entryFee);
+    const profile = await this.coreMatchService.getProfile(match.profileId);
+    const inferredMode: VisionScoringMode =
+      body?.scoringMode ||
+      escrow.scoringMode ||
+      (profile?.gameType === 'HIGH_SCORE'
+        ? 'HIGH_SCORE'
+        : profile?.gameType === 'LOW_TIME'
+          ? 'LOW_TIME'
+          : profile?.gameType === 'PHYSICAL'
+            ? 'REP_COUNT'
+            : profile?.gameType === 'BINARY_RESULT'
+              ? 'BINARY'
+              : 'SCOREBOARD');
+
+    const rule =
+      body?.challengeRule?.trim() ||
+      escrow.challengeRule ||
+      `${profile?.displayName || 'Playverzus Duel'} — Verified Match Score`;
+
+    return this.visionService.createSessionNonce({
+      userId,
+      entityType: 'match',
+      entityId: matchId,
+      challengeRule: rule,
+      scoringMode: inferredMode,
+    });
+  }
+
+  /**
+   * Evaluates submitted keyframes or short challenge video via multimodal Vision
+   * (with local OCR fallback), validates the live verification code & continuity,
+   * and feeds verified match scores directly into MatchService settlement.
+   */
+  async submitVisionProof(
+    matchId: string,
+    userId: string,
+    body: {
+      frames?: string[];
+      videoBase64?: string;
+      videoMimeType?: string;
+      expectedNonce?: string;
+      challengeRule?: string;
+      scoringMode?: VisionScoringMode;
+      isFinal?: boolean;
+    },
+  ) {
+    if (!this.visionService) {
+      throw new BadRequestException('Computer vision referee service is unavailable.');
+    }
+    const match = await this.getMatch(matchId);
+    if (match.playerA !== userId && match.playerB !== userId) {
+      throw new ForbiddenException('Only match participants can submit verification media.');
+    }
+    if (['SETTLED', 'CANCELLED', 'VOIDED'].includes(match.status)) {
+      return {
+        submitted: false,
+        settled: match.status === 'SETTLED',
+        match,
+        reason: `Match already ${match.status}`,
+      };
+    }
+
+    const escrow = await this.getMatchEscrowConfig(matchId, match.entryFee);
+    const profile = await this.coreMatchService.getProfile(match.profileId);
+    const storedNonce = await this.visionService.getSessionNonce('match', matchId, userId);
+
+    const scoringMode: VisionScoringMode =
+      body.scoringMode ||
+      escrow.scoringMode ||
+      storedNonce?.scoringMode ||
+      (profile?.gameType === 'HIGH_SCORE'
+        ? 'HIGH_SCORE'
+        : profile?.gameType === 'LOW_TIME'
+          ? 'LOW_TIME'
+          : profile?.gameType === 'PHYSICAL'
+            ? 'REP_COUNT'
+            : profile?.gameType === 'BINARY_RESULT'
+              ? 'BINARY'
+              : 'SCOREBOARD');
+
+    const challengeRule =
+      body.challengeRule?.trim() ||
+      escrow.challengeRule ||
+      storedNonce?.challengeRule ||
+      `${profile?.displayName || 'Playverzus Duel'} — Verified Match Score`;
+
+    const vision = await this.visionService.judgeMedia({
+      userId,
+      entityType: 'match',
+      entityId: matchId,
+      challengeRule,
+      scoringMode,
+      frames: body.frames,
+      videoBase64: body.videoBase64,
+      videoMimeType: body.videoMimeType,
+      expectedNonce: body.expectedNonce || storedNonce?.nonce,
+      requireNonce: Boolean(body.expectedNonce || storedNonce?.nonce),
+      isPaidContest: Boolean(escrow.isRealCash && escrow.stakeUsdc > 0),
+      roi: profile?.roi,
+    });
+
+    let submitted = false;
+    let frame: unknown = null;
+    if (vision.verified && vision.metricValue !== null) {
+      let rawText: string;
+      if (scoringMode === 'SCOREBOARD') {
+        rawText = `${vision.metricValue} - ${vision.secondaryValue ?? 0}`;
+      } else if (scoringMode === 'BINARY') {
+        rawText = vision.metricValue >= 1 ? 'VICTORY' : 'DEFEAT';
+      } else {
+        rawText = String(vision.metricValue);
+      }
+
+      try {
+        frame = await this.submitScore(
+          matchId,
+          userId,
+          rawText,
+          vision.confidence,
+          Boolean(body.isFinal ?? true),
+          vision.mediaDigest,
+          'SERVER_OCR',
+        );
+        submitted = true;
+      } catch {
+        // Non-fatal if custom challenge text does not match legacy strict game regex;
+        // full verified Vision result is still recorded in audit_log & returned to client.
+        submitted = false;
+      }
+    }
+
+    const updated = await this.getMatch(matchId);
+    return {
+      vision,
+      submitted,
+      settled: updated.status === 'SETTLED',
+      frame,
+      match: updated,
+    };
   }
 
   /**

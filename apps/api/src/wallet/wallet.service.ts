@@ -1328,6 +1328,96 @@ export class WalletService {
     });
   }
 
+  /**
+   * Settles an Async 5-Player Vision Showdown Heat using explicit entrant lock records
+   * (no FK dependency on Postgres `tournaments` table). Idempotent per heatId.
+   */
+  async settleShowdownHeatRealCash(
+    heatId: string,
+    entrants: Array<{ userId: string; entryFeeUsdc: number }>,
+    winners: Array<{ userId: string; placement: number; prizeUsdc: number }>,
+    grossPoolUsdc: number,
+  ): Promise<void> {
+    return this.redis.withLock(`settle:heat:${heatId}`, 15_000, async () => {
+      const settledKey = `escrow:settled:t:${heatId}`;
+      if (await this.redis.get(settledKey)) return;
+
+      for (const e of entrants) {
+        const amtUsdc = Math.round(e.entryFeeUsdc * 100) / 100;
+        if (!e.userId || amtUsdc <= 0) continue;
+        const amtCents = Math.round(amtUsdc * 100);
+        const cash = await this.getRealCash(e.userId);
+        cash.locked = Math.max(0, Math.round((cash.locked - amtUsdc) * 100) / 100);
+        cash.balance = Math.max(0, Math.round((cash.balance - amtUsdc) * 100) / 100);
+        await this.setRealCash(e.userId, cash);
+        await this.redis.del(`escrow:lock:t:${heatId}:${e.userId}`);
+
+        try {
+          await this.supabase.from('transactions').insert({
+            user_id: e.userId,
+            amount: -amtCents,
+            balance_after: Math.round(cash.balance * 100),
+            reason: 'Showdown Heat Entry Settled',
+            idempotency_key: `heat-entry-${heatId}-${e.userId}`,
+            metadata: { heatId, currency: 'USDC', type: 'TOURNAMENT_ENTRY' },
+          });
+        } catch {}
+      }
+
+      let disbursedUsdc = 0;
+      for (const w of winners) {
+        if (!w.userId || w.prizeUsdc <= 0) continue;
+        const prizeRounded = Math.round(w.prizeUsdc * 100) / 100;
+        const prizeCents = Math.round(prizeRounded * 100);
+        disbursedUsdc = Math.round((disbursedUsdc + prizeRounded) * 100) / 100;
+
+        const cash = await this.getRealCash(w.userId);
+        cash.balance = Math.round((cash.balance + prizeRounded) * 100) / 100;
+        await this.setRealCash(w.userId, cash);
+
+        try {
+          await this.supabase.from('transactions').insert({
+            user_id: w.userId,
+            amount: prizeCents,
+            balance_after: Math.round(cash.balance * 100),
+            reason: `Showdown Heat #${w.placement} Prize`,
+            idempotency_key: `heat-prize-${heatId}-${w.userId}`,
+            metadata: { heatId, placement: w.placement, currency: 'USDC', type: 'TOURNAMENT_PRIZE' },
+          });
+        } catch {}
+
+        await this.push.sendToUser(w.userId, {
+          title: 'Showdown Heat Prize Credited',
+          body: `+$${prizeRounded.toFixed(2)} USDC awarded for finishing #${w.placement}!`,
+          type: 'wallet',
+          url: '/cashier',
+        });
+      }
+
+      const rakeUsdc = Math.max(0, Math.round((grossPoolUsdc - disbursedUsdc) * 100) / 100);
+      if (rakeUsdc > 0) {
+        try {
+          await this.supabase.from('audit_log').insert({
+            actor_id: winners[0]?.userId || null,
+            action: 'PLATFORM_RAKE_COLLECTED',
+            entity_type: 'heat',
+            entity_id: heatId,
+            metadata: {
+              currency: 'USDC',
+              source: 'SHOWDOWN_HEAT',
+              grossPoolUsdc,
+              disbursedUsdc,
+              rakeUsdc,
+              entrants: entrants.length,
+            },
+          });
+        } catch {}
+      }
+
+      await this.redis.set(settledKey, '1', 60 * 60 * 24 * 90);
+    });
+  }
+
   getPaysafeConfig() {
     return {
       ...this.paysafe.getPublicConfig(),

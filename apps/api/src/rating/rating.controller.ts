@@ -9,6 +9,12 @@ export class RatingController {
   constructor(private readonly ratingService: RatingService) {}
 
   @UseGuards(SupabaseAuthGuard)
+  @Get('me/by-game')
+  async getMeByGame(@CurrentUser() user: AuthUser) {
+    return this.ratingService.getUserRatingsByGame(user.id);
+  }
+
+  @UseGuards(SupabaseAuthGuard)
   @Get('me')
   async getMe(@CurrentUser() user: AuthUser) {
     return this.ratingService.getUserRatings(user.id);

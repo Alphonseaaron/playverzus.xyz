@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900" width="600" height="900">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0B0C10"/>
+      <stop offset="50%" stop-color="#1E1233"/>
+      <stop offset="100%" stop-color="#3B1663"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="38%" r="48%">
+      <stop offset="0%" stop-color="#A855F7" stop-opacity="0.58"/>
+      <stop offset="100%" stop-color="#A855F7" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="discLight" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F5F3FF"/>
+      <stop offset="100%" stop-color="#C4B5FD"/>
+    </linearGradient>
+    <linearGradient id="discPurple" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#A855F7"/>
+      <stop offset="100%" stop-color="#6D28D9"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="900" fill="url(#bg)"/>
+  <rect width="600" height="900" fill="url(#glow)"/>
+  <!-- Diagonal checkerboard tile pattern -->
+  <g opacity="0.22" transform="translate(60, 140)">
+    <rect x="0" y="0" width="480" height="480" rx="24" fill="#100C1C" stroke="#C084FC" stroke-width="2"/>
+    <g fill="#A855F7">
+      <rect x="60" y="0" width="60" height="60"/><rect x="180" y="0" width="60" height="60"/><rect x="300" y="0" width="60" height="60"/><rect x="420" y="0" width="60" height="60"/>
+      <rect x="0" y="60" width="60" height="60"/><rect x="120" y="60" width="60" height="60"/><rect x="240" y="60" width="60" height="60"/><rect x="360" y="60" width="60" height="60"/>
+      <rect x="60" y="120" width="60" height="60"/><rect x="180" y="120" width="60" height="60"/><rect x="300" y="120" width="60" height="60"/><rect x="420" y="120" width="60" height="60"/>
+      <rect x="0" y="180" width="60" height="60"/><rect x="120" y="180" width="60" height="60"/><rect x="240" y="180" width="60" height="60"/><rect x="360" y="180" width="60" height="60"/>
+      <rect x="60" y="240" width="60" height="60"/><rect x="180" y="240" width="60" height="60"/><rect x="300" y="240" width="60" height="60"/><rect x="420" y="240" width="60" height="60"/>
+      <rect x="0" y="300" width="60" height="60"/><rect x="120" y="300" width="60" height="60"/><rect x="240" y="300" width="60" height="60"/><rect x="360" y="300" width="60" height="60"/>
+      <rect x="60" y="360" width="60" height="60"/><rect x="180" y="360" width="60" height="60"/><rect x="300" y="360" width="60" height="60"/><rect x="420" y="360" width="60" height="60"/>
+      <rect x="0" y="420" width="60" height="60"/><rect x="120" y="420" width="60" height="60"/><rect x="240" y="420" width="60" height="60"/><rect x="360" y="420" width="60" height="60"/>
+    </g>
+  </g>
+  <!-- Stacked Flying King Draft Pieces -->
+  <g transform="translate(300, 365)">
+    <!-- Background Light Piece -->
+    <circle cx="-78" cy="-42" r="88" fill="url(#discLight)" stroke="#FFFFFF" stroke-width="4"/>
+    <circle cx="-78" cy="-42" r="66" fill="none" stroke="#8B5CF6" stroke-width="3" stroke-dasharray="10 6"/>
+    <!-- Foreground Flying King Purple Piece -->
+    <circle cx="54" cy="36" r="108" fill="url(#discPurple)" stroke="#F5D0FE" stroke-width="5"/>
+    <circle cx="54" cy="36" r="84" fill="none" stroke="#E9D5FF" stroke-width="2.5"/>
+    <!-- Gold/White Crown Icon for Flying King -->
+    <path d="M12 62 L6 16 L34 38 L54 4 L74 38 L102 16 L96 62 Z" fill="#FDE047" stroke="#FFFFFF" stroke-width="2.5" stroke-linejoin="round"/>
+    <rect x="14" y="68" width="80" height="12" rx="6" fill="#FDE047"/>
+  </g>
+  <!-- Title Block -->
+  <rect x="48" y="675" width="232" height="32" rx="16" fill="#10B981" fill-opacity="0.22" stroke="#34D399" stroke-width="1.2"/>
+  <text x="164" y="696" fill="#A7F3D0" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="800" text-anchor="middle" letter-spacing="2">KENYAN FLYING KING</text>
+  <text x="48" y="758" fill="#FFFFFF" font-family="system-ui, -apple-system, sans-serif" font-size="46" font-weight="900">DRAFT &amp; CHECKERS</text>
+  <text x="48" y="800" fill="#E9D5FF" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="600">8×8 Chain Captures · Instant Escrow</text>
+  <text x="48" y="852" fill="#A855F7" font-family="system-ui, -apple-system, sans-serif" font-size="16" font-weight="800" letter-spacing="3">PLAYVERZUS.XYZ</text>
+</svg>

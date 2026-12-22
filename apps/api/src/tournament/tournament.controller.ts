@@ -1,12 +1,16 @@
-import { Body, Controller, Get, Param, Post, UseGuards, ForbiddenException } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, UseGuards, ForbiddenException, Optional } from '@nestjs/common';
 import { TournamentService } from './tournament.service';
+import { ShowdownHeatsService } from './showdown-heats.service';
 import { SupabaseAuthGuard } from '../common/guards/supabase-auth.guard';
 import { CurrentUser, type AuthUser } from '../common/decorators/current-user.decorator';
 import type { TournamentFormat } from '@playverzus/core';
 
 @Controller('tournaments')
 export class TournamentController {
-  constructor(private readonly tournamentService: TournamentService) {}
+  constructor(
+    private readonly tournamentService: TournamentService,
+    @Optional() private readonly showdownHeats?: ShowdownHeatsService,
+  ) {}
 
   @Get()
   async list() {
@@ -34,6 +38,39 @@ export class TournamentController {
   @Get('blitz-pools')
   async listBlitzPools() {
     return this.tournamentService.listBlitzPools();
+  }
+
+  @Get('heats')
+  async listShowdownHeats() {
+    return this.showdownHeats ? this.showdownHeats.listHeats() : [];
+  }
+
+  @UseGuards(SupabaseAuthGuard)
+  @Post('heats/:id/join')
+  async joinShowdownHeat(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.showdownHeats!.joinHeat(id, user.id);
+  }
+
+  @UseGuards(SupabaseAuthGuard)
+  @Post('heats/:id/session')
+  async createHeatSession(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.showdownHeats!.createHeatSession(id, user.id);
+  }
+
+  @UseGuards(SupabaseAuthGuard)
+  @Post('heats/:id/submit')
+  async submitHeatRun(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthUser,
+    @Body()
+    body: {
+      frames?: string[];
+      videoBase64?: string;
+      videoMimeType?: string;
+      expectedNonce?: string;
+    },
+  ) {
+    return this.showdownHeats!.submitHeatRun(id, user.id, body);
   }
 
   @Post('auto-seed')

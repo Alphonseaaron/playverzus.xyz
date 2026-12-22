@@ -433,6 +433,10 @@ class ArenaDataNotifier extends StateNotifier<ArenaDataState> {
     required String region,
     String? countryLock,
     String? invitedOpponent,
+    bool isRanked = true,
+    String? challengeRule,
+    String? verificationMode,
+    String? scoringMode,
   }) async {
     final session = _ref.read(playerSessionProvider);
     final game = findOfficialGameById(gameId);
@@ -473,6 +477,13 @@ class ArenaDataNotifier extends StateNotifier<ArenaDataState> {
         'isCash': isCash,
         'mode': mode,
         'squadSize': squadSize,
+        'isRanked': isRanked,
+        if (challengeRule != null && challengeRule.trim().isNotEmpty)
+          'challengeRule': challengeRule.trim(),
+        if (verificationMode != null && verificationMode.isNotEmpty)
+          'verificationMode': verificationMode,
+        if (scoringMode != null && scoringMode.isNotEmpty)
+          'scoringMode': scoringMode,
       });
       if (res is Map && res['id'] != null) {
         id = res['id'].toString();

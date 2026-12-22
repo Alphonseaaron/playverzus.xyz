@@ -3,6 +3,7 @@ import { APP_INTERCEPTOR } from '@nestjs/core';
 
 import { RedisModule } from './redis/redis.module';
 import { PushModule } from './push/push.module';
+import { VisionModule } from './vision/vision.module';
 import { HealthModule } from './health/health.module';
 import { AuthModule } from './auth/auth.module';
 import { ProfileModule } from './profile/profile.module';
@@ -37,6 +38,7 @@ import { AuditInterceptor } from './common/interceptors/audit.interceptor';
     // Global infrastructure first
     RedisModule,   // Global — available to all modules
     PushModule,    // Global — Web Push notifications
+    VisionModule,  // Global — Multimodal Computer Vision referee & nonce verifier
     // Feature modules
     HealthModule,
     AuthModule,

@@ -15,6 +15,7 @@ import { SecurityService } from '../security/security.service';
 import { SupabaseAuthGuard } from '../common/guards/supabase-auth.guard';
 import { CurrentUser, type AuthUser } from '../common/decorators/current-user.decorator';
 import type { MatchFormat, ScoreFrame } from '@playverzus/core';
+import type { VisionScoringMode } from '../vision/vision.types';
 
 @Controller('matches')
 @UseGuards(SupabaseAuthGuard)
@@ -46,6 +47,10 @@ export class MatchController {
       isCash?: boolean;
       mode?: string;
       squadSize?: string;
+      isRanked?: boolean;
+      challengeRule?: string;
+      verificationMode?: 'GAME_HUD' | 'VIDEO_CHALLENGE' | 'BOARD_ENGINE';
+      scoringMode?: VisionScoringMode;
     },
   ) {
     return this.matchService.createMatch(
@@ -57,6 +62,12 @@ export class MatchController {
       body.isCash,
       body.mode,
       body.squadSize,
+      {
+        isRanked: body.isRanked,
+        challengeRule: body.challengeRule,
+        verificationMode: body.verificationMode,
+        scoringMode: body.scoringMode,
+      },
     );
   }
 
@@ -205,6 +216,33 @@ export class MatchController {
     @Body() body: { image: string; isFinal?: boolean },
   ) {
     return this.matchService.submitFrameOcr(id, user.id, body);
+  }
+
+  @Post(':id/vision-session')
+  async createVisionSession(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthUser,
+    @Body() body?: { challengeRule?: string; scoringMode?: VisionScoringMode },
+  ) {
+    return this.matchService.createVisionSession(id, user.id, body);
+  }
+
+  @Post(':id/vision-submit')
+  async submitVisionProof(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthUser,
+    @Body()
+    body: {
+      frames?: string[];
+      videoBase64?: string;
+      videoMimeType?: string;
+      expectedNonce?: string;
+      challengeRule?: string;
+      scoringMode?: VisionScoringMode;
+      isFinal?: boolean;
+    },
+  ) {
+    return this.matchService.submitVisionProof(id, user.id, body);
   }
 
   @Post(':id/settle')
