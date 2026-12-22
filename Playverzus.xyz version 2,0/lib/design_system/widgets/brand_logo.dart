@@ -40,25 +40,34 @@ class BrandLogo extends StatelessWidget {
   Widget build(BuildContext context) {
     switch (_variant) {
       case _BrandLogoVariant.playverzusFull:
-        return Image.asset(
-          'assets/branding/playverzus_logo_transparent.png',
-          height: height,
-          fit: BoxFit.contain,
-          filterQuality: FilterQuality.high,
-          semanticLabel: 'playverzus.xyz Logo',
+        return Semantics(
+          label: 'playverzus.xyz',
+          child: Image.asset(
+            'assets/branding/playverzus_logo_transparent.png',
+            height: height,
+            width: height * (747.0 / 137.0),
+            fit: BoxFit.contain,
+            filterQuality: FilterQuality.high,
+            semanticLabel: 'playverzus.xyz',
+          ),
         );
       case _BrandLogoVariant.playverzusMark:
-        return Image.asset(
-          'assets/branding/playverzus_mark_transparent.png',
-          height: height,
-          fit: BoxFit.contain,
-          filterQuality: FilterQuality.high,
-          semanticLabel: 'playverzus.xyz Mark',
+        return Semantics(
+          label: 'playverzus.xyz',
+          child: Image.asset(
+            'assets/branding/playverzus_mark_transparent.png',
+            height: height,
+            width: height * (491.0 / 264.0),
+            fit: BoxFit.contain,
+            filterQuality: FilterQuality.high,
+            semanticLabel: 'playverzus.xyz',
+          ),
         );
       case _BrandLogoVariant.crossmint:
         return Image.asset(
           'assets/branding/crossmint_logo.png',
           height: height,
+          width: height * (1280.0 / 245.0),
           fit: BoxFit.contain,
           filterQuality: FilterQuality.high,
           semanticLabel: 'Crossmint Logo',
@@ -201,7 +210,7 @@ class BrandInlineText extends StatelessWidget {
       return [TextSpan(text: text)];
     }
 
-    final h = logoHeight ?? (fontSize * 1.18);
+    final h = logoHeight ?? (fontSize * 1.12);
     final spans = <InlineSpan>[];
     var cursor = 0;
     for (final m in matches) {
@@ -212,7 +221,7 @@ class BrandInlineText extends StatelessWidget {
         WidgetSpan(
           alignment: PlaceholderAlignment.middle,
           child: Padding(
-            padding: EdgeInsets.only(bottom: fontSize * 0.08),
+            padding: EdgeInsets.fromLTRB(2.5, 0, 2.5, fontSize * 0.06),
             child: BrandLogo.full(height: h),
           ),
         ),

@@ -289,27 +289,38 @@ class _LandingNavBar extends StatelessWidget {
                   children: [
                     GestureDetector(
                       onTap: onPlayNow,
-                      child: width < 360
+                      child: width < 410
                           ? const BrandLogo.mark(height: 24)
-                          : const BrandLogo.full(height: 22),
+                          : const BrandLogo.full(height: 20),
                     ),
                     const Spacer(),
                     if (showCenterNav) ...[
-                      _NavBarItem(
-                        label: 'GAMES',
-                        trailingIcon: gamesMenuOpen
-                            ? CupertinoIcons.chevron_up
-                            : CupertinoIcons.chevron_down,
-                        active: gamesMenuOpen,
-                        onTap: onToggleGamesMenu,
-                      ),
-                      const SizedBox(width: 24),
-                      _NavBarItem(label: 'DOWNLOAD', onTap: onDownload),
-                      const SizedBox(width: 24),
-                      _NavBarItem(
-                        label: 'SEARCH',
-                        leadingIcon: CupertinoIcons.search,
-                        onTap: onOpenSearch,
+                      Flexible(
+                        flex: 3,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _NavBarItem(
+                                label: 'GAMES',
+                                trailingIcon: gamesMenuOpen
+                                    ? CupertinoIcons.chevron_up
+                                    : CupertinoIcons.chevron_down,
+                                active: gamesMenuOpen,
+                                onTap: onToggleGamesMenu,
+                              ),
+                              const SizedBox(width: 20),
+                              _NavBarItem(label: 'DOWNLOAD', onTap: onDownload),
+                              const SizedBox(width: 20),
+                              _NavBarItem(
+                                label: 'SEARCH',
+                                leadingIcon: CupertinoIcons.search,
+                                onTap: onOpenSearch,
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                       const Spacer(),
                     ] else ...[

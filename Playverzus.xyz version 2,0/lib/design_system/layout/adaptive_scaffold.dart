@@ -229,7 +229,12 @@ class _AdaptiveScaffoldState extends ConsumerState<AdaptiveScaffold> {
 
   void _handleBack(BuildContext context, PlayerSession session) {
     HapticFeedback.selectionClick();
-    if (context.canPop()) {
+    // Always route Matchroom back reliably to Duels/Challenges (avoids ShellRoute pop no-op)
+    if (_isMatchroom(widget.currentPath)) {
+      context.go('/challenges');
+      return;
+    }
+    if (GoRouter.of(context).canPop()) {
       context.pop();
     } else {
       context.go(_fallbackBackRoute(widget.currentPath, session));
@@ -1138,14 +1143,22 @@ class _AdaptiveScaffoldState extends ConsumerState<AdaptiveScaffold> {
                       ),
                       const SizedBox(width: 8),
                       if (!isCompact) ...[
-                        Flexible(
-                          child: Text(
+                        if (!isMatch)
+                          Expanded(
+                            child: Text(
+                              _secondaryTitle(widget.currentPath),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: HigTypography.headline(),
+                            ),
+                          )
+                        else
+                          Text(
                             _secondaryTitle(widget.currentPath),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: HigTypography.headline(),
                           ),
-                        ),
                         const SizedBox(width: 12),
                       ],
                     ] else if (isCompact) ...[
@@ -1184,7 +1197,10 @@ class _AdaptiveScaffoldState extends ConsumerState<AdaptiveScaffold> {
                       ),
                     ],
 
-                    if (!isCompact) const Spacer() else const SizedBox(width: 6),
+                    if (!isCompact && !(showBack && !isMatch))
+                      const Spacer()
+                    else if (isCompact)
+                      const SizedBox(width: 6),
 
                     if (!isAdmin) ...[
                       if (isCompact) const Spacer(),

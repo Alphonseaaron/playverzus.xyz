@@ -99,6 +99,25 @@ class _MatchRoomScreenState extends ConsumerState<MatchRoomScreen> {
         .findChallengeByIdOrCode(widget.matchId);
 
     if (!silent) {
+      // Pre-attach local challenge immediately if available so the previous match never bleeds through
+      if (local != null && ref.read(liveMatchEngineProvider).matchId != widget.matchId) {
+        final localGame = findOfficialGameById(local.gameId);
+        ref.read(liveMatchEngineProvider.notifier).attachMatch(
+              matchId: widget.matchId,
+              roomCode: local.roomCode,
+              game: localGame,
+              hostName: local.hostName,
+              opponentName: local.opponentName ?? '',
+              stakeUsd: local.stakeUsd,
+              opponentSeated:
+                  local.opponentName != null && local.opponentName!.trim().isNotEmpty,
+              hostReady: false,
+              opponentReady: false,
+              scoreA: 0,
+              scoreB: 0,
+              initialPhase: LiveMatchPhase.waitingReady,
+            );
+      }
       setState(() {
         _loading = true;
         _error = null;
@@ -1372,6 +1391,27 @@ class _MatchRoomScreenState extends ConsumerState<MatchRoomScreen> {
         ],
       ),
     );
+
+    final isStaleMatchLoading = live.matchId != widget.matchId && _loading;
+    if (isStaleMatchLoading) {
+      return ListView(
+        padding: const EdgeInsets.only(bottom: 100),
+        children: [
+          HigMaxWidthContainer(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const HigLoadingCard(message: 'Loading matchroom...'),
+                if (_error != null) ...[
+                  const SizedBox(height: 14),
+                  HigErrorBanner(message: _error!, onRetry: _loadMatchState),
+                ],
+              ],
+            ),
+          ),
+        ],
+      );
+    }
 
     return RefreshIndicator(
       onRefresh: _loadMatchState,

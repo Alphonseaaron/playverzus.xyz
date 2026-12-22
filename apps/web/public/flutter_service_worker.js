@@ -3,8 +3,8 @@ const MANIFEST = 'flutter-app-manifest';
 const TEMP = 'flutter-temp-cache';
 const CACHE_NAME = 'flutter-app-cache';
 
-const RESOURCES = {"assets/AssetManifest.bin": "76af58883a1b415f74ee6443c6209b96",
-"assets/AssetManifest.bin.json": "04fba3f63621281fe48aba39284eff66",
+const RESOURCES = {"assets/AssetManifest.bin": "c55613f73a4f7ff4ce1b58f916b5a954",
+"assets/AssetManifest.bin.json": "624e124ae283522100d4fd64ab2122ec",
 "assets/assets/branding/app_icon.png": "6b657576b06d3b09a21efcdccddeb546",
 "assets/assets/branding/crossmint_icon.png": "b0683fde975587be44f3a13d83e17d29",
 "assets/assets/branding/crossmint_logo.png": "25d2ac9dc55c8a76d46819eb9a27a790",
@@ -17,8 +17,12 @@ const RESOURCES = {"assets/AssetManifest.bin": "76af58883a1b415f74ee6443c6209b96
 "assets/assets/games/8ballpool_poster.jpg": "2fa37311185e6b8c19c8e418ed50691f",
 "assets/assets/games/apex_banner.jpg": "d8111297794a83e741d2265bfbb0d6b7",
 "assets/assets/games/apex_poster.jpg": "fe5725d0fc2934155df5c20e190b06ec",
+"assets/assets/games/checkers_banner.jpg": "d587bf1dba9ea05f242833825b2c96f7",
+"assets/assets/games/checkers_poster.jpg": "d460b3dd66e0353af1c8f96abb4af35c",
 "assets/assets/games/chess_banner.jpg": "2d0d7ed199ea2d673e59a2cf3e037cda",
 "assets/assets/games/chess_poster.jpg": "fb79692c15f06f8ebadca153a46992b5",
+"assets/assets/games/chess_pvz_banner.jpg": "b34a9711aa7a4ab602c498e405502c75",
+"assets/assets/games/chess_pvz_poster.jpg": "dbb1b0b803c0bd399319e7634cf5941d",
 "assets/assets/games/clean_fcm_logo_white.png": "3f92a5a0eaec4d0f751edce11b08728c",
 "assets/assets/games/cs2_banner.jpg": "7c4c51b6476508290510a55f63e043c4",
 "assets/assets/games/cs2_poster.jpg": "136f20c925d9fe60a4ad78275c9e405f",
@@ -67,14 +71,14 @@ const RESOURCES = {"assets/AssetManifest.bin": "76af58883a1b415f74ee6443c6209b96
 "downloads/playverzus-v2-revenue-model.pdf": "bf424bcfec9f066424b00fdf319d2581",
 "favicon.png": "c020eae8ee9b442e587d4c4957598039",
 "flutter.js": "24bc71911b75b5f8135c949e27a2984e",
-"flutter_bootstrap.js": "4d0c4ddecc3437415c35ec103391329e",
+"flutter_bootstrap.js": "8448ba4b5acdadb34805dc304c6f9e32",
 "icons/Icon-192.png": "05a5d95de285c415b1421211179ace6d",
 "icons/Icon-512.png": "6b657576b06d3b09a21efcdccddeb546",
 "icons/Icon-maskable-192.png": "e8042da600fb4ab51350948771e0b983",
 "icons/Icon-maskable-512.png": "98f6cb788f0a7fd33f4d59880d1da132",
 "index.html": "4ee0f68080d10d0b509e702075becf53",
 "/": "4ee0f68080d10d0b509e702075becf53",
-"main.dart.js": "7929c0bb225aced3071338c69e2b7d36",
+"main.dart.js": "f17df725551693bc8156d9a3dea03a50",
 "manifest.json": "2d0e9fa2297a7540024e81053bbf83ff",
 "version.json": "c90b081b4f0366ca0d89d5642ef73156"};
 // The application shell files that are downloaded before a service worker can
