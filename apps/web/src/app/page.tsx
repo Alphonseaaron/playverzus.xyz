@@ -281,20 +281,20 @@ function HomeContent() {
         {/* Eyebrow Badge */}
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-zinc-900 border border-zinc-800 text-primary text-xs font-bold tracking-wider uppercase shadow-sm">
           <ShieldCheck className="w-4 h-4 text-primary" />
-          <span>COMPETITIVE ESPORTS INFRASTRUCTURE</span>
+          <span>COMPUTER VISION SKILL COMPETITION PLATFORM</span>
         </div>
 
         {/* Main Headline */}
         <h1 className="text-4xl sm:text-6xl lg:text-7xl font-black uppercase tracking-tight text-foreground leading-[1.05] max-w-4xl">
-          The Global Infrastructure for <br />
+          Any Game. Any Video. <br />
           <span className="text-primary block mt-1 sm:mt-2">
-            Skill-Based Competition
+            Verified Skill Competition
           </span>
         </h1>
 
         {/* Sub-headline: Clear & Gamer-Focused */}
         <p className="text-base sm:text-xl text-muted-foreground max-w-2xl leading-relaxed font-medium">
-          <strong className="text-foreground font-black">Play. Verify. Get Paid.</strong> It’s that simple. Compete across PC, Console, and Mobile with automated match verification and instant USDC settlements.
+          <strong className="text-foreground font-black">Play. Record. Verify. Get Paid.</strong> One computer-vision platform collecting stats across any game or video challenge—powering fair leaderboards, 1v1 duels, and 5-player Blitz tournaments with Base USDC escrow.
         </p>
 
         {/* Trust Bar with Visual Crossmint Logo */}
@@ -311,7 +311,7 @@ function HomeContent() {
           <span className="text-zinc-700 hidden sm:inline">|</span>
           <span className="flex items-center gap-1.5 text-purple-400">
             <Scan className="w-3.5 h-3.5" />
-            <span>Visual Verification Engine™</span>
+            <span>Computer Vision Verification</span>
           </span>
         </div>
 
@@ -360,18 +360,18 @@ function HomeContent() {
           </Card>
 
           <Card className="p-4 sm:p-5 rounded-xl bg-card/80 backdrop-blur-sm border-border hover:border-primary/40 hover:-translate-y-1 transition-all duration-300 shadow-sm flex flex-col items-center text-center group">
-            <span className="font-mono text-xl sm:text-2xl font-black text-primary">&lt; 2 Seconds</span>
-            <span className="text-[11px] text-muted-foreground uppercase font-bold tracking-wider mt-1">Visual Verification™</span>
+            <span className="font-mono text-xl sm:text-2xl font-black text-primary">Computer Vision</span>
+            <span className="text-[11px] text-muted-foreground uppercase font-bold tracking-wider mt-1">Any Game or Video</span>
           </Card>
 
           <Card className="p-4 sm:p-5 rounded-xl bg-card/80 backdrop-blur-sm border-border hover:border-zinc-700 hover:-translate-y-1 transition-all duration-300 shadow-sm flex flex-col items-center text-center group">
-            <span className="font-mono text-xl sm:text-2xl font-black text-foreground">USDC Standard</span>
-            <span className="text-[11px] text-muted-foreground uppercase font-bold tracking-wider mt-1">Instant Liquidity</span>
+            <span className="font-mono text-xl sm:text-2xl font-black text-foreground">Base USDC</span>
+            <span className="text-[11px] text-muted-foreground uppercase font-bold tracking-wider mt-1">Smart Escrow Payouts</span>
           </Card>
 
           <Card className="p-4 sm:p-5 rounded-xl bg-card/80 backdrop-blur-sm border-border hover:border-purple-500/40 hover:-translate-y-1 transition-all duration-300 shadow-sm flex flex-col items-center text-center group">
-            <span className="font-mono text-xl sm:text-2xl font-black text-purple-400">Zero Referees</span>
-            <span className="text-[11px] text-muted-foreground uppercase font-bold tracking-wider mt-1">Universal Ingest</span>
+            <span className="font-mono text-xl sm:text-2xl font-black text-purple-400">Fair Ladders</span>
+            <span className="text-[11px] text-muted-foreground uppercase font-bold tracking-wider mt-1">Duels &amp; 5-Player Blitz</span>
           </Card>
         </div>
       </section>

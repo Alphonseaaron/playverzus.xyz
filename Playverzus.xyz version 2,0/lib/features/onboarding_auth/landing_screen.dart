@@ -24,7 +24,7 @@ class LandingScreen extends ConsumerStatefulWidget {
 }
 
 class _LandingScreenState extends ConsumerState<LandingScreen> {
-  static const List<String> _heroKeywords = ['GAME.', 'SKILL.', 'RANK.', 'SQUAD.'];
+  static const List<String> _heroKeywords = ['GAME.', 'VIDEO.', 'SKILL.', 'RANK.'];
   static const List<String> _showcaseGameIds = [
     'eafc',
     'eafcm',
@@ -615,7 +615,7 @@ class _HeroCopyColumn extends StatelessWidget {
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 460),
           child: BrandInlineText(
-            'Players come to playverzus.xyz for competitive gaming at its best. Enter 1v1 brackets, 5-player Blitz divisions, or squad rankings with zero ceiling.',
+            'One computer-vision platform for competitive skill across any game or video challenge. Enter 1v1 duels, 5-player Blitz tournaments, and fair skill leaderboards—verified automatically.',
             style: HigTypography.body(color: HigColors.labelSecondary)
                 .copyWith(fontSize: compact ? 14.5 : 15.5, height: 1.5),
           ),
@@ -921,39 +921,39 @@ class _MoreThanMatchmakingSection extends StatelessWidget {
 
     final cards = [
       _FormatFeatureCard(
-        badgeLabel: 'LIVE',
+        badgeLabel: 'COMPUTER VISION',
         badgeTone: HigBadgeTone.emerald,
         badgeDot: true,
-        title: '1v1 & Squad Matchmaking',
+        title: '1v1 Game & Video Challenges',
         description:
-            'Head-to-head matches or squad lobbies in ${selectedGame.shortName} with automated score verification and ELO tracking.',
+            'Compete in ${selectedGame.shortName}, any supported title, or skill video challenges—computer vision extracts stats and verifies outcomes automatically.',
         primaryActionLabel: 'PLAY NOW',
         onPrimaryAction: onPlayNow,
       ),
       _FormatFeatureCard(
-        badgeLabel: '5-PLAYER BRACKETS',
+        badgeLabel: '5-PLAYER BLITZ',
         badgeTone: HigBadgeTone.copper,
-        title: 'Blitz Division Cups',
+        title: 'Blitz Tournaments & Heats',
         description:
-            'Compete in 5-player skill brackets for ${selectedGame.shortName} with verified 1st & 2nd podium finishes.',
+            'Enter 5-player Blitz brackets and timed showdown heats for ${selectedGame.shortName} and official skill categories with verified 1st & 2nd podium finishes.',
         primaryActionLabel: 'JOIN BLITZ',
         onPrimaryAction: onPlayNow,
       ),
       _FormatFeatureCard(
-        badgeLabel: 'PRACTICE & PRIZES',
+        badgeLabel: 'PRACTICE & USDC ESCROW',
         badgeTone: HigBadgeTone.emerald,
-        title: 'Sponsored & Regional Cups',
+        title: 'Fair Play & Smart Escrow',
         description:
-            'Start free with Practice Points, enter regional cups via M-PESA, or join global brackets via Visa, Apple Pay & USDC.',
+            'Start free with Practice Points or compete globally using Base USDC smart escrow—pure skill contests with zero house odds and instant verified payouts.',
         primaryActionLabel: 'Create Account',
         onPrimaryAction: onPlayNow,
       ),
       _FormatFeatureCard(
-        badgeLabel: 'COMPANION & DEVELOPERS',
+        badgeLabel: 'ONE UNIVERSAL PLATFORM',
         badgeTone: HigBadgeTone.indigo,
-        title: 'Verified Cups & Blitz',
+        title: 'Any Screen or Camera Challenge',
         description:
-            'Official tournaments and competitive Blitz brackets across PC, console, and mobile.',
+            'Works across PC, console, mobile, live streams, and camera video challenges without waiting on publisher APIs—plus studio support in the Developer Portal.',
         primaryActionLabel: 'DOWNLOAD CLIENT',
         onPrimaryAction: onDownload,
         secondaryActionLabel: 'DEVELOPER API',
@@ -971,14 +971,14 @@ class _MoreThanMatchmakingSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'MORE THAN\nMATCHMAKING.',
+            'ANY GAME.\nANY VIDEO.\nONE REFEREE.',
             style: _displayStyle(size: compact ? 30 : 42),
           ),
           const SizedBox(height: 14),
           ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 500),
+            constraints: const BoxConstraints(maxWidth: 520),
             child: BrandInlineText(
-              'playverzus.xyz is home to every ambition, offering distinct competitive formats across supported titles for every player and squad.',
+              'playverzus.xyz uses computer vision to collect stats from any game screen or challenge video—powering verified 1v1 duels, 5-player Blitz tournaments, and fair competitive ladders.',
               style: HigTypography.body(color: HigColors.labelSecondary)
                   .copyWith(fontSize: 14.5),
             ),
@@ -1273,15 +1273,15 @@ class _RankingsSection extends StatelessWidget {
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 680),
             child: Text(
-              'RANKINGS FOR BOTH\nINDIVIDUAL PLAYERS\nAND TEAMS.',
+              'FAIR LEADERBOARDS\nFOR EVERY SKILL\nAND ARENA.',
               style: _displayStyle(size: compact ? 28 : 40),
             ),
           ),
           const SizedBox(height: 14),
           ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 520),
+            constraints: const BoxConstraints(maxWidth: 540),
             child: Text(
-              'Climb Level 1–10 ELO rankings in ${selectedGame.displayName} as a solo player or squad, tracked first across Kenya and built for global seasons.',
+              'Climb verified Division 1–10 ELO rankings in ${selectedGame.displayName} and official skill categories. Custom one-off challenges stay unranked so every competitive ladder remains fair.',
               style: HigTypography.body(color: HigColors.labelSecondary)
                   .copyWith(fontSize: 14.5),
             ),
@@ -1733,16 +1733,16 @@ class _BiggerThanOneTitleSection extends StatelessWidget {
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 640),
             child: Text(
-              'THE SPORT OF\nGAMING IS BIGGER\nTHAN ONE TITLE.',
+              'COMPETITION IS\nBIGGER THAN\nONE TITLE.',
               textAlign: TextAlign.center,
               style: _displayStyle(size: compact ? 30 : 42),
             ),
           ),
           const SizedBox(height: 16),
           ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 580),
+            constraints: const BoxConstraints(maxWidth: 590),
             child: BrandInlineText(
-              'Every game on playverzus.xyz supports its own competitive formats: 1v1 matches, 5-player Blitz brackets, and Cups across ${games.length}+ PC, console, and mobile titles — launching first in Kenya & East Africa and built for the world.',
+              'From ${games.length}+ featured PC, console, mobile, and built-in arenas to custom video skill challenges, playverzus.xyz collects stats with computer vision to power 1v1 duels, 5-player Blitz tournaments, and global ladders.',
               textAlign: TextAlign.center,
               style: HigTypography.footnote(color: HigColors.labelSecondary)
                   .copyWith(fontSize: 14, height: 1.55),
@@ -1894,11 +1894,11 @@ class _FinalConversionBanner extends StatelessWidget {
             text: TextSpan(
               children: [
                 TextSpan(
-                  text: 'READY TO CHALLENGE\nYOUR ',
+                  text: 'READY TO PROVE\nYOUR ',
                   style: _displayStyle(size: size),
                 ),
                 TextSpan(
-                  text: 'GAME?',
+                  text: 'SKILL?',
                   style: _displayStyle(size: size, color: HigColors.brand),
                 ),
               ],
@@ -1967,7 +1967,7 @@ class _LandingFooter extends StatelessWidget {
           children: [
             CountryFlag(code: 'KE', width: 20, height: 14),
             HigBadge(
-              label: 'SKILL ESPORTS ARENA',
+              label: 'COMPUTER VISION SKILL ARENA',
               tone: HigBadgeTone.neutral,
             ),
           ],
@@ -1978,10 +1978,10 @@ class _LandingFooter extends StatelessWidget {
     final platformLinks = _FooterLinkColumn(
       heading: 'Platform',
       items: [
-        _FooterLinkItem('1v1 & Blitz Brackets', onPlayNow),
-        _FooterLinkItem('Leaderboards', onSignIn),
+        _FooterLinkItem('1v1 & Video Challenges', onPlayNow),
+        _FooterLinkItem('5-Player Blitz Pools', onPlayNow),
+        _FooterLinkItem('Fair Leaderboards', onSignIn),
         _FooterLinkItem('Download Client', onDownload),
-        _FooterLinkItem('Sign In', onSignIn),
       ],
     );
     final ecosystemLinks = _FooterLinkColumn(
@@ -2051,7 +2051,7 @@ class _LandingFooter extends StatelessWidget {
               alignment: WrapAlignment.spaceBetween,
               children: [
                 Text(
-                  '© 2026 Playverzus Technologies Inc. · Nairobi · Delaware · London · Skill-Based Competition Infrastructure',
+                  '© 2026 Playverzus Technologies Inc. · Nairobi · Delaware · London · Computer Vision Skill Competition Infrastructure',
                   style: HigTypography.caption(color: HigColors.labelTertiary)
                       .copyWith(fontSize: 11.5),
                 ),
@@ -2402,7 +2402,7 @@ class _CookieAndPermissionsDialogState
               ),
               const SizedBox(height: 8),
               BrandInlineText(
-                'playverzus.xyz uses essential authentication cookies only — zero third-party ad trackers. Optional features requiring device access (such as Live Match Alerts) prompt you explicitly before enabling.',
+                'playverzus.xyz uses essential authentication cookies only — zero third-party ad trackers. Optional features requiring device access (such as Match Alerts, live screen verification, or camera capture for video challenges) prompt you explicitly before enabling.',
                 style: HigTypography.footnote(color: HigColors.labelSecondary),
               ),
               const SizedBox(height: 16),

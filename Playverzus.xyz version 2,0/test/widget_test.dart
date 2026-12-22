@@ -166,17 +166,17 @@ void main() {
     // 3. Expanded Laptop (1280x800)
     tester.view.physicalSize = const Size(1280, 800);
     await tester.pump(const Duration(milliseconds: 200));
-    expect(find.text('MORE THAN\nMATCHMAKING.'), findsOneWidget);
+    expect(find.text('ANY GAME.\nANY VIDEO.\nONE REFEREE.'), findsOneWidget);
 
     // 4. Ultra-Wide Monitor (1600x900)
     tester.view.physicalSize = const Size(1600, 900);
     await tester.pump(const Duration(milliseconds: 200));
     expect(
-      find.text('THE SPORT OF\nGAMING IS BIGGER\nTHAN ONE TITLE.'),
+      find.text('COMPETITION IS\nBIGGER THAN\nONE TITLE.'),
       findsOneWidget,
     );
     expect(find.text('GET STARTED NOW'), findsOneWidget);
-    expect(find.text('Blitz Division Cups'), findsOneWidget);
+    expect(find.text('Blitz Tournaments & Heats'), findsOneWidget);
     expect(find.text('Blitz Instant Pools'), findsNothing);
     expect(find.text('Cashier & Payouts'), findsNothing);
     expect(find.text('Ground Agents'), findsNothing);
@@ -441,7 +441,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('PLAYER PRIVACY POLICY'), findsOneWidget);
     expect(
-      find.text('Authoritative Zero Video Storage Guarantee'),
+      find.text('Privacy-First Computer Vision & Video Verification'),
       findsOneWidget,
     );
 

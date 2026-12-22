@@ -17,7 +17,7 @@ import { Button } from '../../components/ui/button';
 
 export const metadata = {
   title: 'Terms of Service | Playverzus.xyz',
-  description: 'Terms of Service and Competitive Skill Gaming Rules for Playverzus.xyz.',
+  description: 'Terms of Service governing computer-vision verified skill contests across games and video challenges on Playverzus.xyz.',
 };
 
 export default function TermsOfServicePage() {
@@ -41,14 +41,14 @@ export default function TermsOfServicePage() {
                   Legal Agreement
                 </Badge>
                 <Badge variant="secondary" className="font-mono text-[10px] text-muted-foreground">
-                  Effective: October 2026
+                  Effective: December 2026
                 </Badge>
               </div>
               <h1 className="text-3xl sm:text-4xl font-black uppercase tracking-tight text-foreground">
                 Terms of Service & Rules
               </h1>
               <p className="text-sm text-muted-foreground mt-1">
-                Governing competitive skill contests, escrow settlement, and fair-play participation on Playverzus.xyz.
+                Governing computer-vision verified skill contests across games and video challenges, fair leaderboards, 5-player Blitz tournaments, and smart escrow on Playverzus.xyz.
               </p>
             </div>
 
@@ -70,7 +70,7 @@ export default function TermsOfServicePage() {
               <span>Skill-Based Only</span>
             </div>
             <p className="text-[11px] text-muted-foreground leading-relaxed">
-              Every match is governed by the legal Predominance Test. Pure skill, strategy, and dexterity. No chance or casino mechanics.
+              Every game duel and video challenge is governed by the Predominance Test: pure skill, speed, accuracy, and strategy. No chance or casino mechanics.
             </p>
           </Card>
 
@@ -80,17 +80,17 @@ export default function TermsOfServicePage() {
               <span>Secured Escrow</span>
             </div>
             <p className="text-[11px] text-muted-foreground leading-relaxed">
-              Contest prize pools are locked in escrow upon match launch and automatically credited to the verified winner upon settlement.
+              Contest prize pools are locked in Base USDC smart escrow upon confirmation and credited to verified winners upon computer-vision or authoritative settlement.
             </p>
           </Card>
 
           <Card className="bg-card/50 border-border p-4">
             <div className="flex items-center gap-2.5 text-amber-400 mb-1.5 font-bold text-xs">
               <ShieldCheck className="w-4 h-4" />
-              <span>Anti-Cheat Integrity</span>
+              <span>Computer Vision Integrity</span>
             </div>
             <p className="text-[11px] text-muted-foreground leading-relaxed">
-              Proprietary automated visual verification protects fair play in volatile memory. Cheating, replays, or collusion trigger permanent bans.
+              Automated computer-vision verification protects fair play across games, video challenges, leaderboards, and Blitz tournaments. Cheating or tampering triggers permanent bans.
             </p>
           </Card>
         </div>
@@ -104,8 +104,8 @@ export default function TermsOfServicePage() {
               <span>Acceptance of Agreement & Eligibility</span>
             </h2>
             <p>
-              By creating an account, connecting a game stream, or entering any contest on Playverzus.xyz (the &ldquo;Platform&rdquo;),
-              you agree to be bound by these Terms of Service (&ldquo;Terms&rdquo;), our Privacy Policy, and all official game rules.
+              By creating an account, connecting a game stream or client, submitting a challenge video, or entering any contest on Playverzus.xyz (the &ldquo;Platform&rdquo;),
+              you agree to be bound by these Terms of Service (&ldquo;Terms&rdquo;), our Privacy Policy, and all official challenge rules.
               If you do not agree to these Terms, you must not use or access the Platform.
             </p>
             <p>
@@ -127,9 +127,8 @@ export default function TermsOfServicePage() {
               <span>Classification as Contests of Pure Skill</span>
             </h2>
             <p>
-              Playverzus.xyz operates exclusively as an esports platform hosting contests governed by the <strong>Predominance Test</strong>.
-              Match outcomes depend predominantly upon the physical dexterity, reaction speed, strategic decision-making, game knowledge,
-              and execution of the competing players.
+              Playverzus.xyz operates exclusively as a competitive skill platform hosting contests governed by the <strong>Predominance Test</strong> across both digital games and measurable real-world video skill challenges.
+              Outcomes depend predominantly upon physical dexterity, athletic execution, reaction speed, strategic decision-making, accuracy, and performance.
             </p>
             <p>
               Games of chance, lotteries, slots, roulette, dice, and house-banked games are strictly barred from the Platform catalog.
@@ -142,26 +141,26 @@ export default function TermsOfServicePage() {
           <section className="space-y-3">
             <h2 className="text-base font-bold uppercase tracking-wider text-foreground flex items-center gap-2">
               <span className="text-primary font-mono">03.</span>
-              <span>Proprietary Automated Match Verification & Video Telemetry</span>
+              <span>Computer Vision Verification, Video Challenges &amp; Leaderboard Fairness</span>
             </h2>
             <p>
-              To eliminate the necessity of developer API integrations, manual screenshot uploads, and delayed disputes, the Platform
-              employs proprietary automated visual verification technology and video telemetry ingestion.
+              Playverzus.xyz operates as one unified competitive platform that uses automated computer vision to collect stats, scores, counts, times,
+              and verified outcomes directly from live game screens, linked streams, built-in arenas, or submitted skill challenge videos—without waiting on third-party game publisher APIs.
             </p>
             <ul className="list-disc pl-5 space-y-1.5">
               <li>
-                <strong>Ephemeral Volatile Analysis:</strong> Game feeds, scoreboard regions, and HUD elements captured during active
-                matches are analyzed transiently in volatile system memory. Raw video streams are never permanently recorded or stored on disk.
+                <strong>Live Screen &amp; Opt-In Video Verification:</strong> Live screen verification checks game states transiently without archiving personal desktop recordings.
+                Opt-in video skill challenges and timed Blitz showdown heats may require continuous in-app camera recording and a fresh per-attempt session verification code to confirm authenticity.
               </li>
               <li>
-                <strong>Proprietary Technology Protections:</strong> All visual verification engines, mathematical algorithms, detection models,
-                and validation architectures are strictly proprietary trade secrets of Playverzus.xyz. No licenses, technical schematics,
-                or blueprints are granted to players or third parties.
+                <strong>Fair Leaderboards (Ranked vs. Custom Challenges):</strong> Official calibrated games and certified skill categories award Ranked ELO on fair, separated ladders.
+                Custom one-off challenges stay Unranked so ratings cannot be farmed, while still supporting match history and mutually agreed stakes subject to verification tier limits.
               </li>
               <li>
-                <strong>Display Integrity:</strong> Participants are required to maintain clear, unobstructed visibility of the designated
-                in-game scoreboard and gamertag during competitive match sessions. Obscuring, modifying, or cropping HUD elements constitutes
-                a match violation.
+                <strong>Proprietary Technology Protections:</strong> All computer-vision models, scoring pipelines, integrity checks, and platform architectures are strictly proprietary trade secrets of Playverzus.xyz.
+              </li>
+              <li>
+                <strong>Clear Visibility &amp; Authentic Capture:</strong> Participants must keep active scoreboards, live session verification codes, and required challenge actions clearly visible, continuous, and unobstructed.
               </li>
             </ul>
           </section>
@@ -182,8 +181,8 @@ export default function TermsOfServicePage() {
                 <span>Strictly Prohibited Infractions (Immediate Permanent Ban & Forfeiture):</span>
               </div>
               <ul className="list-disc pl-5 space-y-1 text-muted-foreground">
-                <li>Injecting pre-recorded game replays, video loops, or pre-rendered match footage.</li>
-                <li>Displaying fabricated digital text overlays or splicing modified score graphics onto screen feeds.</li>
+                <li>Injecting pre-recorded game replays, recycled clips, frozen video loops, spliced edits, sped-up footage, or AI-generated synthetic video.</li>
+                <li>Bypassing or forging live session verification codes, or displaying fabricated digital overlays and modified score graphics.</li>
                 <li>Utilizing virtual webcam software (e.g., OBS Virtual Cam) to feed external or non-live media.</li>
                 <li>Stream hijacking, including broadcasting another player&apos;s live stream or archival VOD as your own.</li>
                 <li>Multi-accounting, running duplicate browser instances on identical devices, or local subnet collisions.</li>
@@ -222,9 +221,9 @@ export default function TermsOfServicePage() {
                 becoming eligible for withdrawal. Net prizes resulting from completed matches are immediately withdrawable.
               </li>
               <li>
-                <strong>Transaction Thresholds:</strong> The minimum deposit is 5.00 USDC; maximum single deposit is 5,000.00 USDC.
-                The minimum withdrawal is 10.00 USDC; maximum single withdrawal is 10,000.00 USDC. Payout requests are processed through regulated
-                banking and stablecoin gateways.
+                <strong>Transaction Thresholds &amp; Stake Caps:</strong> All real-money balances and prize pools are denominated in Base USDC via Crossmint smart escrow.
+                Minimum direct Base USDC deposit is 5.00 USDC (0% platform deposit fee); minimum withdrawal is 5.00 USDC (flat 1.00 USDC on-chain payout fee).
+                Custom uncalibrated challenges may carry lower maximum stake caps than official calibrated arenas and 5-player Blitz tournaments.
               </li>
             </ul>
           </section>
@@ -236,12 +235,11 @@ export default function TermsOfServicePage() {
               <span>Match Settlement, Finality & Disputes</span>
             </h2>
             <p>
-              Match outcomes certified by our automated verification engine and confirmed by dual-player telemetry are considered final.
-              If a technical anomaly occurs or scores are flagged for human review, the match enters the Review Queue for manual adjudication
-              by our verification officers.
+              Match and challenge outcomes certified by automated computer-vision verification or authoritative in-app rules settle immediately.
+              If confidence falls below threshold or results are contested, escrow freezes cleanly and the match routes to our Verification &amp; Review Queue for manual adjudication.
             </p>
             <p>
-              Players have a window of fifteen (15) minutes post-match to file an official dispute ticket with accompanying context.
+              Players have fifteen (15) minutes following a live match (or the posted review window for timed video Blitz heats) to file an official dispute ticket with accompanying context.
               Decisions rendered by Platform dispute referees are final and binding upon all participants.
             </p>
           </section>

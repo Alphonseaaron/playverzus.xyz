@@ -1055,10 +1055,10 @@ class _PrivacyDocument extends StatelessWidget {
         const _LegalHeader(
           categoryBadge: 'DATA PROTECTION',
           badgeTone: HigBadgeTone.emerald,
-          effectiveLabel: 'EFFECTIVE: NOVEMBER 2026',
+          effectiveLabel: 'EFFECTIVE: DECEMBER 2026',
           title: 'PLAYER PRIVACY POLICY',
           subtitle:
-              'Our strict Zero Video Storage commitment, data minimization standards, and security safeguards under GDPR and the Kenya Data Protection Act (2019).',
+              'Our computer-vision privacy safeguards, minimal data retention rules for live screen checks and submitted video challenges, and compliance with GDPR and the Kenya Data Protection Act (2019).',
         ),
         const SizedBox(height: 20),
 
@@ -1089,7 +1089,7 @@ class _PrivacyDocument extends StatelessWidget {
                       const SizedBox(width: 8),
                       Flexible(
                         child: Text(
-                          'Authoritative Zero Video Storage Guarantee',
+                          'Privacy-First Computer Vision & Video Verification',
                           style:
                               HigTypography.headline(color: HigColors.emerald),
                         ),
@@ -1097,14 +1097,14 @@ class _PrivacyDocument extends StatelessWidget {
                     ],
                   ),
                   const HigBadge(
-                    label: 'ZERO-RETENTION ACTIVE',
+                    label: 'MINIMAL RETENTION ACTIVE',
                     tone: HigBadgeTone.emerald,
                   ),
                 ],
               ),
               const SizedBox(height: 10),
               const _Paragraph(
-                'playverzus.xyz confirms competitive match outcomes strictly to uphold fair play and instant escrow payouts. We never record, never archive, and never retain gameplay videos or personal desktop recordings on our servers.',
+                'playverzus.xyz uses computer vision strictly to verify scores, stats, and challenge outcomes across live games and submitted skill videos. Live screen verification never archives personal desktop recordings, and opt-in video challenge clips are stored encrypted solely for scoring, opponent proof review, and dispute windows before scheduled automatic deletion.',
               ),
             ],
           ),
@@ -1139,9 +1139,9 @@ class _PrivacyDocument extends StatelessWidget {
               dotColor: HigColors.emerald,
             ),
             _BulletItem(
-              lead: 'Match Scores & Outcomes:',
+              lead: 'Computer Vision Stats & Challenge Media:',
               body:
-                  'Numeric game scores, match timestamps, and verified final outcome records used to update skill ratings and settle prizes.',
+                  'Extracted scores, rep/action counts, completion times, timestamps, verification codes, and—only when you participate in an opt-in video challenge or Blitz heat—the encrypted challenge video clip needed to verify results and allow opponent proof review.',
               dotColor: HigColors.emerald,
             ),
             _BulletItem(
@@ -1163,10 +1163,10 @@ class _PrivacyDocument extends StatelessWidget {
           sectionKey: sectionKeys[2],
           number: '03.',
           accentColor: HigColors.emerald,
-          heading: 'How Match Verification Protects Your Privacy',
+          heading: 'How Computer Vision Verification Protects Your Privacy',
           children: [
             const _Paragraph(
-              'Every step of match verification prioritizes player privacy:',
+              'Every step of automated computer-vision verification prioritizes player privacy and minimal retention:',
             ),
             Container(
               padding: const EdgeInsets.all(16),
@@ -1188,7 +1188,7 @@ class _PrivacyDocument extends StatelessWidget {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Permission-First Verification Standards',
+                          'Permission-First Verification & Retention Standards',
                           style: HigTypography.headline().copyWith(fontSize: 13),
                         ),
                       ),
@@ -1196,13 +1196,16 @@ class _PrivacyDocument extends StatelessWidget {
                   ),
                   const SizedBox(height: 10),
                   const _Paragraph(
-                    '1. Device permissions prompt you clearly before any live competitive match begins.',
+                    '1. Explicit Permission First: Screen sharing, linked streams, or camera recording prompt you clearly before any live match or video challenge begins.',
                   ),
                   const _Paragraph(
-                    '2. playverzus.xyz confirms only the official numeric match outcome and final winner cleanly.',
+                    '2. Live Screen Verification (No Personal Archiving): During live game sessions, computer vision extracts only challenge-relevant stats and outcomes without archiving personal desktop recordings.',
                   ),
                   const _Paragraph(
-                    '3. playverzus.xyz never archives full gameplay streams, personal files, or desktop recordings.',
+                    '3. Opt-In Video Challenges (Temporary Encrypted Retention): Videos you explicitly record or submit for a video challenge or Blitz heat are stored encrypted only for automated scoring, opponent proof review, and dispute adjudication, then automatically purged after settlement closure (typically 7–14 days, unless held for an active dispute or legal obligation).',
+                  ),
+                  const _Paragraph(
+                    '4. Zero Ad Monetization: Your screen feeds and submitted challenge clips are never sold or shared with third-party advertisers.',
                   ),
                 ],
               ),
@@ -1222,19 +1225,19 @@ class _PrivacyDocument extends StatelessWidget {
             _BulletItem(
               lead: '',
               body:
-                  'Facilitating real-time 1v1, 5-player Blitz, and tournament matchmaking based on per-game ELO Division 1–10 ratings.',
+                  'Collecting stats via computer vision to verify 1v1 duels, video skill challenges, 5-player Blitz tournaments, and fair skill leaderboards.',
               dotColor: HigColors.emerald,
             ),
             _BulletItem(
               lead: '',
               body:
-                  'Validating match outcomes and releasing prize pools held in smart escrow.',
+                  'Validating challenge outcomes, enforcing ranked vs. unranked ladder integrity, and releasing prize pools held in smart escrow.',
               dotColor: HigColors.emerald,
             ),
             _BulletItem(
               lead: '',
               body:
-                  'Detecting and penalizing cheating, stream hijacking, pre-recorded loops, and multi-account collusion.',
+                  'Detecting and penalizing cheating, edited or recycled videos, stream hijacking, pre-recorded loops, and multi-account collusion.',
               dotColor: HigColors.emerald,
             ),
             _BulletItem(
@@ -1289,7 +1292,7 @@ class _PrivacyDocument extends StatelessWidget {
           heading: 'Cookies, Device Permissions & Session Security',
           children: const [
             _Paragraph(
-              'playverzus.xyz utilizes essential authentication cookies and encrypted local storage tokens strictly to maintain your logged-in session state, region selection, and verified machine binding. We do not deploy third-party behavioral advertising trackers or cross-site ad networks. Functions requiring elevated OS permissions (Notifications and Screen/Window Sharing during matches) prompt your device explicitly for approval and may be revoked in browser or device settings at any time.',
+              'playverzus.xyz utilizes essential authentication cookies and encrypted local storage tokens strictly to maintain your logged-in session state, region selection, and verified machine binding. We do not deploy third-party behavioral advertising trackers or cross-site ad networks. Functions requiring elevated OS permissions (Notifications, Screen/Window Sharing during live games, and Camera/Video access for video challenges) prompt your device explicitly for approval and may be revoked in browser or device settings at any time.',
             ),
           ],
         ),
@@ -1430,10 +1433,10 @@ class _TermsDocument extends StatelessWidget {
         const _LegalHeader(
           categoryBadge: 'LEGAL AGREEMENT',
           badgeTone: HigBadgeTone.copper,
-          effectiveLabel: 'EFFECTIVE: NOVEMBER 2026',
+          effectiveLabel: 'EFFECTIVE: DECEMBER 2026',
           title: 'TERMS OF SERVICE & RULES',
           subtitle:
-              'Governing competitive skill contests, smart escrow settlement, upfront processor fee disclosure, and fair-play rules on playverzus.xyz.',
+              'Governing computer-vision verified skill contests across games and video challenges, fair leaderboards, 5-player Blitz tournaments, smart escrow, and fair-play rules on playverzus.xyz.',
         ),
         const SizedBox(height: 20),
 
@@ -1446,21 +1449,21 @@ class _TermsDocument extends StatelessWidget {
                 color: HigColors.brand,
                 title: 'Skill-Based Only',
                 body:
-                    'Every match is governed by the Predominance Test: Prize, Consideration, and predominant Skill/Dexterity — zero chance or casino mechanics.',
+                    'Every game duel and video challenge is governed by the Predominance Test: pure skill, accuracy, speed, and strategy—zero chance or casino mechanics.',
               ),
               _HighlightMiniCard(
                 icon: CupertinoIcons.lock_shield_fill,
                 color: HigColors.emerald,
                 title: 'Secured Escrow',
                 body:
-                    'Contest prize pools lock automatically upon dual-Ready launch and credit the verified winner upon Full Time settlement.',
+                    'Contest prize pools lock automatically upon confirmation and credit verified winners upon computer-vision or authoritative settlement.',
               ),
               _HighlightMiniCard(
                 icon: CupertinoIcons.shield_lefthalf_fill,
                 color: HigColors.amber,
-                title: 'Fair-Play Integrity',
+                title: 'Computer Vision Integrity',
                 body:
-                    'Proprietary automated verification protects fair play across every duel and bracket. Collusion, bots, or tampering trigger permanent bans.',
+                    'Automated computer-vision verification protects fair play across games, video challenges, leaderboards, and Blitz pools. Tampering triggers permanent bans.',
               ),
             ];
             if (!rowLayout) {
@@ -1497,7 +1500,7 @@ class _TermsDocument extends StatelessWidget {
           heading: 'Acceptance of Agreement & Eligibility',
           children: const [
             _Paragraph(
-              'By creating an account, connecting a game client, or entering any contest on playverzus.xyz (the "Platform", operated by Playverzus Technologies Inc.), you agree to be bound by these Terms of Service ("Terms"), our Privacy Policy, and all official game rules. If you do not agree to these Terms, you must not access the Platform.',
+              'By creating an account, connecting a game client or stream, submitting a challenge video, or entering any contest on playverzus.xyz (the "Platform", operated by Playverzus Technologies Inc.), you agree to be bound by these Terms of Service ("Terms"), our Privacy Policy, and all official challenge rules. If you do not agree to these Terms, you must not access the Platform.',
             ),
             _BulletItem(
               lead: 'Age Limitations:',
@@ -1519,12 +1522,12 @@ class _TermsDocument extends StatelessWidget {
           heading: 'The Skill vs. Chance Doctrine & Predominance Test',
           children: const [
             _Paragraph(
-              'Under common-law and statutory jurisprudence, gambling requires three concurrent elements: Prize, Consideration, and Chance. playverzus.xyz operates strictly on contests governed by the Predominance Test, where outcomes depend predominantly upon player physical dexterity, tactical decision-making, reflex accuracy, map knowledge, and execution:',
+              'Under common-law and statutory jurisprudence, gambling requires three concurrent elements: Prize, Consideration, and Chance. playverzus.xyz operates strictly on contests governed by the Predominance Test, across both digital games and measurable real-world video skill challenges where outcomes depend predominantly upon physical dexterity, athletic execution, tactical decision-making, reflex accuracy, and strategy:',
             ),
             _BulletItem(
               lead: 'Predominance Test Compliance:',
               body:
-                  'Over standard match durations, RNG elements in eligible titles must never outweigh participant skill. Winners are determined by verified highest score, lowest completion time, or official round victory.',
+                  'Over standard match or attempt durations, random chance must never outweigh participant skill. Winners are determined by computer-vision verified highest score, valid rep/action count, lowest completion time, placement rank, or decisive match victory.',
             ),
             _BulletItem(
               lead: 'Zero Gambling or House Bank:',
@@ -1538,25 +1541,30 @@ class _TermsDocument extends StatelessWidget {
           sectionKey: sectionKeys[2],
           number: '03.',
           accentColor: HigColors.brand,
-          heading: 'Proprietary Match Verification',
+          heading: 'Computer Vision Verification & Leaderboard Fairness',
           children: const [
             _Paragraph(
-              'To eliminate delayed manual disputes across 21+ PC, console, mobile, and partner titles, playverzus.xyz uses proprietary automated verification:',
+              'playverzus.xyz is a unified competitive platform that uses automated computer vision to collect stats and verify results across any supported game screen, live stream, built-in arena, or submitted skill video:',
             ),
             _BulletItem(
-              lead: 'Zero Video Retention:',
+              lead: 'Live Screen & Video Challenge Verification:',
               body:
-                  'Match confirmation runs strictly during active competitive sessions without permanently recording or archiving personal video streams.',
+                  'Live screen checks extract match stats transiently without archiving personal desktops. Opt-in video challenges and timed Blitz heats may require continuous in-app camera recording and a fresh per-attempt session verification code to confirm authenticity.',
+            ),
+            _BulletItem(
+              lead: 'Fair Leaderboards (Ranked vs. Custom Challenges):',
+              body:
+                  'Only official calibrated games and certified skill categories update Ranked ELO leaderboards. Custom one-off challenges stay Unranked so players cannot farm ratings, while still supporting match history and mutually agreed stakes subject to verification tier limits.',
             ),
             _BulletItem(
               lead: 'Proprietary Technology Protections:',
               body:
-                  'All verification engines, integrity checks, and official game integration connectors are confidential proprietary trade secrets of playverzus.xyz.',
+                  'All computer-vision models, scoring pipelines, integrity checks, and platform connectors are confidential proprietary trade secrets of playverzus.xyz.',
             ),
             _BulletItem(
-              lead: 'Fair Display Rules:',
+              lead: 'Clear Visibility & Authentic Capture:',
               body:
-                  'Participants must play honestly without tampering, third-party overlays, or hiding active match screens during live competitions.',
+                  'Participants must keep active scoreboards, session verification codes, and required challenge actions clearly visible, continuous, and unobstructed.',
             ),
           ],
         ),
@@ -1603,13 +1611,13 @@ class _TermsDocument extends StatelessWidget {
                   const _BulletItem(
                     lead: '',
                     body:
-                        'Injecting pre-recorded game replays, frozen video loops, or synthetic match footage.',
+                        'Injecting pre-recorded game replays, recycled clips, frozen video loops, spliced edits, sped-up footage, or AI-generated synthetic video.',
                     dotColor: HigColors.crimson,
                   ),
                   const _BulletItem(
                     lead: '',
                     body:
-                        'Displaying fabricated digital overlays or splicing modified score graphics onto captured feeds.',
+                        'Bypassing or forging live session verification codes, or displaying fabricated digital overlays and modified score graphics.',
                     dotColor: HigColors.crimson,
                   ),
                   const _BulletItem(
@@ -1667,9 +1675,9 @@ class _TermsDocument extends StatelessWidget {
                   'Complimentary tokens strictly for skill rehearsal. Demo PTS hold zero cash value and cannot be exchanged, sold, or withdrawn.',
             ),
             _BulletItem(
-              lead: 'Contest Escrow & Tiered Service Fees:',
+              lead: 'Contest Escrow, Stake Tiers & Service Fees:',
               body:
-                  'When both players confirm Ready, stakes lock in segregated escrow. Verified winners receive prize pools less published arena facilitation fees (1v1 Duels: 15% under \$10 / 12.5% \$10+; 5-Player Blitz Pods: 16%–22% by Division tier; Tournaments: 15%–20%). Third-party payment processor deposit/withdrawal fees are calculated transparently upfront before payment approval.',
+                  'When participants confirm entry, stakes lock in segregated escrow. Verified winners receive prize pools less published arena facilitation fees (1v1 Duels: 15% under \$10 / 12.5% \$10+; 5-Player Blitz Pools & Heats: 16%–22% by Division tier; Tournaments: 15%–20%). Custom uncalibrated challenges may carry lower maximum stake caps than official calibrated arenas. Third-party payment processor fees are disclosed upfront.',
             ),
             _BulletItem(
               lead: 'AML 1x Competitive Play-Through Invariant:',
@@ -1691,10 +1699,10 @@ class _TermsDocument extends StatelessWidget {
           heading: 'Match Settlement, Finality & Disputes',
           children: const [
             _Paragraph(
-              'Outcomes confirmed automatically settle immediately under Consumer Protection Act (2012) fairness standards. Contested matches route cleanly to our Player Support Desk for final adjudication.',
+              'Outcomes confirmed by automated computer-vision verification or authoritative in-app rules settle immediately under Consumer Protection Act (2012) fairness standards. Low-confidence readings or contested matches freeze escrow and route cleanly to our Verification & Support Desk for final adjudication.',
             ),
             _Paragraph(
-              'Participants have fifteen (15) minutes following match completion to submit an official dispute ticket with accompanying context. Determinations issued by Platform dispute officers are final and binding.',
+              'Participants have fifteen (15) minutes following a live match (or the posted review window for timed video Blitz heats) to submit an official dispute ticket with accompanying context. Determinations issued by Platform dispute officers are final and binding.',
             ),
           ],
         ),
@@ -1776,7 +1784,7 @@ class _ResponsibleGamingDocument extends StatelessWidget {
       'European Union',
       'Member-state dependent',
       'Varies by nation',
-      'Strict GDPR data minimization, Zero Video Storage privacy compliance, age verification.',
+      'Strict GDPR data minimization, minimal-retention computer vision privacy compliance, age verification.',
     ),
     (
       'India',
@@ -1797,7 +1805,7 @@ class _ResponsibleGamingDocument extends StatelessWidget {
           effectiveLabel: 'BCLB · GDPR · PREDOMINANCE TEST',
           title: 'RESPONSIBLE SKILL-BASED GAMING',
           subtitle:
-              'playverzus.xyz is committed to transparent, fair, and legally compliant competitive esports operating on skill-based rules and institutional escrow.',
+              'playverzus.xyz is committed to transparent, fair, and legally compliant skill competitions across games and video challenges, verified by computer vision and backed by institutional escrow.',
         ),
         const SizedBox(height: 20),
 
@@ -1810,7 +1818,7 @@ class _ResponsibleGamingDocument extends StatelessWidget {
                 color: HigColors.brand,
                 title: '100% Skill-Determined',
                 body:
-                    'All duels, 5-player Blitz pods, and brackets are decided purely by verified player skill across official esports titles. Chance elements are absent.',
+                    'All duels, video skill challenges, 5-player Blitz tournaments, and brackets are decided purely by computer-vision verified skill and performance. Chance elements are absent.',
               ),
               _HighlightMiniCard(
                 icon: CupertinoIcons.lock_shield_fill,
@@ -1881,7 +1889,7 @@ class _ResponsibleGamingDocument extends StatelessWidget {
             _BulletItem(
               lead: 'Kenya Data Protection Act (2019):',
               body:
-                  'Enforces our Zero Video Storage commitment: only official match scores and outcome records are retained.',
+                  'Enforces our minimal-retention computer-vision privacy safeguards: live screen feeds are never archived, and opt-in video challenge clips are stored encrypted only through verification and dispute closure before automatic deletion.',
               dotColor: HigColors.indigo,
             ),
             _BulletItem(

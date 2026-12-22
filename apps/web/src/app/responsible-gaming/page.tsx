@@ -24,7 +24,7 @@ export default function ResponsibleGamingPage() {
           Responsible Skill-Based Gaming
         </h1>
         <p className="text-sm text-muted-foreground leading-relaxed">
-          Playverzus is committed to transparent, fair, and responsible competitive esports. Our platform operates exclusively on skill-based competition rules and institutional infrastructure.
+          Playverzus is committed to transparent, fair, and responsible skill competitions across games and video challenges—verified by computer vision and backed by institutional smart escrow.
         </p>
       </div>
 
@@ -35,7 +35,7 @@ export default function ResponsibleGamingPage() {
           </div>
           <h2 className="font-bold text-sm text-foreground">100% Skill-Determined</h2>
           <p className="text-xs text-muted-foreground leading-relaxed">
-            All duels and tournaments are decided solely by player skill, strategy, and in-game performance in certified esports titles. Chance elements are completely absent.
+            All duels, video skill challenges, and 5-player Blitz tournaments are decided solely by computer-vision verified skill and performance. Chance elements are completely absent.
           </p>
         </Card>
 
@@ -87,9 +87,9 @@ export default function ResponsibleGamingPage() {
         </section>
 
         <section className="space-y-2">
-          <h2 className="text-base font-bold text-foreground">4. Visual Verification & Anti-Fraud Guarantee</h2>
+          <h2 className="text-base font-bold text-foreground">4. Computer Vision Verification &amp; Anti-Fraud Guarantee</h2>
           <p>
-            Match integrity is certified by the proprietary Visual Verification Engine™, which monitors official game outcomes with zero human referee intervention. Any participant found using unauthorized third-party software, smurfing, or fraudulent reporting faces immediate disqualification and forfeiture of entry stakes.
+            Contest integrity across live games and video skill challenges is certified by automated computer-vision verification, backed by fair ranked vs. unranked leaderboard safeguards. Any participant found submitting edited or recycled footage, bypassing live session codes, using unauthorized software, or colluding faces immediate disqualification and forfeiture of entry stakes.
           </p>
         </section>
       </div>
