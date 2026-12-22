@@ -507,7 +507,7 @@ const List<OfficialGame> officialGames = [
     uuid: '00000000-0000-0000-0000-000000000023',
     displayName: 'Playverzus Draft & Checkers',
     shortName: 'DRAFT',
-    tagline: '8×8 Flying Kings Kenyan Draft · Mandatory Chain Captures',
+    tagline: '8×8 Flying-King Draft & Checkers · Mandatory Chain Captures',
     primaryPlatform: 'WEB',
     platforms: ['PC', 'MOBILE', 'ANDROID', 'IOS', 'WEB'],
     gameType: 'BINARY_RESULT',

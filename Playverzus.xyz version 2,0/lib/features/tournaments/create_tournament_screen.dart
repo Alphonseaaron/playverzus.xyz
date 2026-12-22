@@ -26,7 +26,7 @@ class _CreateTournamentScreenState
   String _format = 'SINGLE_ELIM';
   int _size = 8;
   double _entryFeeUsd = 5.0;
-  String _region = 'East Africa';
+  String _region = 'Global';
   bool _creating = false;
 
   static const _formatDetails = {
@@ -275,7 +275,14 @@ class _CreateTournamentScreenState
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
-                      children: ['Global', 'East Africa', 'Kenya Only', 'Europe']
+                      children: [
+                        'Global',
+                        'North America',
+                        'Europe',
+                        'Asia-Pacific',
+                        'Africa',
+                        'Latin America',
+                      ]
                           .map((r) {
                         final sel = _region == r;
                         return GestureDetector(

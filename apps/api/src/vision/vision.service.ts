@@ -150,7 +150,7 @@ export class VisionService {
       throw new BadRequestException(
         isPaidContest
           ? 'Daily computer-vision verification limit reached. Please contact support if you need higher limits.'
-          : `You have used all ${this.freeDailyLimit} free daily computer-vision checks. Paid USDC matches and Blitz Heats include priority verification.`,
+          : `You have used all ${this.freeDailyLimit} free daily AI computer-vision checks. Paid USDC matches and Blitz Heats include priority verification.`,
       );
     }
     const next = current + 1;
@@ -289,7 +289,7 @@ export class VisionService {
     const parts: Array<Record<string, unknown>> = [
       {
         text: [
-          'You are the Playverzus Computer Vision Referee judging a skill challenge.',
+          'You are the Playverzus AI Computer Vision Referee judging a skill challenge.',
           `Challenge Rule: ${params.challengeRule}`,
           `Scoring Mode: ${params.scoringMode}`,
           params.expectedNonce
@@ -513,7 +513,8 @@ export class VisionService {
     raw: string,
     mode: VisionScoringMode,
   ): { metricValue: number | null; secondaryValue?: number | null; summary: string } {
-    const text = (raw || '').trim();
+    // Strip live session verification tokens (e.g. PVZ-97AB) so digits inside the nonce never skew scores
+    const text = (raw || '').replace(/\bPVZ-[A-Z0-9]{4,8}\b/gi, ' ').trim();
     if (!text) return { metricValue: null, summary: '' };
 
     if (mode === 'SCOREBOARD') {

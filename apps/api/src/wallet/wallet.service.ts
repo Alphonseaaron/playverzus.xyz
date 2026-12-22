@@ -647,7 +647,7 @@ export class WalletService {
       const requestedChain = String(methodObj?.chain || 'base').toLowerCase();
       const isExpress = methodObj?.expressPayout === true;
       const isDirectCryptoPayout = methodType === 'CROSSMINT_USDC' || Boolean(destinationAddress);
-      const payoutFeeUsd = isDirectCryptoPayout ? (isExpress ? 1.50 : 1.00) : 0;
+      const payoutFeeUsd = isDirectCryptoPayout ? (isExpress ? 2.50 : 1.50) : 0;
       const netTransferUsd = Math.round((roundedAmount - payoutFeeUsd) * 100) / 100;
 
       if (isDirectCryptoPayout && !/^0x[a-fA-F0-9]{40}$/.test(destinationAddress)) {

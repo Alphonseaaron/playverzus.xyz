@@ -1,19 +1,19 @@
+enum AutoVisionSource { liveScreen, liveCamera }
+
 class VisionCaptureResult {
   final List<String> frames;
-  final String? videoBase64;
-  final String? videoMimeType;
-  final String fileName;
-  final bool isVideo;
+  final AutoVisionSource source;
 
   const VisionCaptureResult({
     this.frames = const [],
-    this.videoBase64,
-    this.videoMimeType,
-    required this.fileName,
-    required this.isVideo,
+    this.source = AutoVisionSource.liveScreen,
   });
 }
 
-Future<VisionCaptureResult?> pickVisionMediaPlatform() async {
+Future<VisionCaptureResult?> captureAutoLiveVisionPlatform({
+  required AutoVisionSource source,
+  int frameCount = 3,
+  int intervalMs = 900,
+}) async {
   return null;
 }

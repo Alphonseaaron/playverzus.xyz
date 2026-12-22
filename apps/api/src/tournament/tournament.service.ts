@@ -148,7 +148,7 @@ export class TournamentService {
     const prizePoolUsdc =
       params.prizePool != null
         ? Math.max(0, Math.round(Number(params.prizePool) * 100) / 100)
-        : Math.round(entryFeeUsdc * params.size * 0.8 * 100) / 100;
+        : Math.round(entryFeeUsdc * params.size * 0.78 * 100) / 100;
 
     const { data, error } = await this.supabase.rpc('create_tournament', {
       p_creator: creatorId,

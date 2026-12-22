@@ -33,7 +33,7 @@ class _CreateMatchScreenState extends ConsumerState<CreateMatchScreen> {
   String _format = 'BO1';
   bool _isCash = true;
   double _stakeUsd = 5.0;
-  String _region = 'East Africa';
+  String _region = 'Global';
   bool _countryLocked = false;
   bool _creating = false;
   bool _customUnranked = false;
@@ -371,7 +371,7 @@ class _CreateMatchScreenState extends ConsumerState<CreateMatchScreen> {
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    'Compete on any game mode or real-world video skill test judged by computer vision.',
+                                    'Compete on any game mode or live camera skill test verified automatically by AI computer vision (no manual file uploads).',
                                     style: HigTypography.caption(),
                                   ),
                                 ],
@@ -403,7 +403,7 @@ class _CreateMatchScreenState extends ConsumerState<CreateMatchScreen> {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            'Excluded from ranked leaderboards · Verified via live session code (PVZ-XXXX) · Max USDC 25 stake.',
+                            'Excluded from ranked leaderboards · Verified automatically via live AI computer vision + PVZ-XXXX code · Max USDC 25 stake.',
                             style: HigTypography.caption(
                               color: HigColors.brandBright,
                             ),

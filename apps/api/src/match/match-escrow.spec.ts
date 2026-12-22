@@ -274,17 +274,17 @@ describe('Real-Cash USDC Escrow, Tiered Rake & Treasury Accounting', () => {
       5,
       true,
     );
-    expect(settlement).toEqual({ totalPot: 10, winnerPrize: 8.5, platformRake: 1.5 });
+    expect(settlement).toEqual({ totalPot: 10, winnerPrize: 8.2, platformRake: 1.8 });
 
     // Re-calling settle must be strictly idempotent
     await wallet.settleMatchStake('match-starter-1', playerA, playerB, playerA, 5, true);
 
     const cashA = await wallet.getRealCash(playerA);
     const cashB = await wallet.getRealCash(playerB);
-    expect(cashA).toEqual({ balance: 28.5, locked: 0 });
+    expect(cashA).toEqual({ balance: 28.2, locked: 0 });
     expect(cashB).toEqual({ balance: 20, locked: 0 });
 
-    // Pro duel ($10.00 stake -> 12.5% rake on $20.00 pot = $2.50 rake, $17.50 prize)
+    // Standard duel ($10.00 stake -> 15% rake on $20.00 pot = $3.00 rake, $17.00 prize)
     await wallet.lockMatchStake(playerA, 10, 'match-pro-1', true);
     await wallet.lockMatchStake(playerB, 10, 'match-pro-1', true);
     const proSettle = await wallet.settleMatchStake(
@@ -295,10 +295,10 @@ describe('Real-Cash USDC Escrow, Tiered Rake & Treasury Accounting', () => {
       10,
       true,
     );
-    expect(proSettle).toEqual({ totalPot: 20, winnerPrize: 17.5, platformRake: 2.5 });
+    expect(proSettle).toEqual({ totalPot: 20, winnerPrize: 17, platformRake: 3 });
 
-    expect(await wallet.getRealCash(playerA)).toEqual({ balance: 18.5, locked: 0 });
-    expect(await wallet.getRealCash(playerB)).toEqual({ balance: 27.5, locked: 0 });
+    expect(await wallet.getRealCash(playerA)).toEqual({ balance: 18.2, locked: 0 });
+    expect(await wallet.getRealCash(playerB)).toEqual({ balance: 27, locked: 0 });
 
     // Postgres double-entry transactions sum MUST equal live Redis cash balance for both players
     const sumCents = (uid: string) =>
@@ -306,8 +306,8 @@ describe('Real-Cash USDC Escrow, Tiered Rake & Treasury Accounting', () => {
         .filter((t) => t.user_id === uid)
         .reduce((acc, t) => acc + Number(t.amount || 0), 0);
 
-    expect(sumCents(playerA)).toBe(1850);
-    expect(sumCents(playerB)).toBe(2750);
+    expect(sumCents(playerA)).toBe(1820);
+    expect(sumCents(playerB)).toBe(2700);
   });
 
   it('rejects real-cash wager lock when player available cash is insufficient', async () => {

@@ -242,8 +242,8 @@ describe('Computer Vision Referee, Isolated Leaderboards & Showdown Heats', () =
 
     const players = [
       { id: 'p1', reps: 42 },
-      { id: 'p2', reps: 68 }, // #1 -> 70% of $22.50 = $15.75
-      { id: 'p3', reps: 55 }, // #2 -> 30% of $22.50 = $6.75
+      { id: 'p2', reps: 68 }, // #1 -> 70% of $20.00 (20% rake on $25) = $14.00
+      { id: 'p3', reps: 55 }, // #2 -> 30% of $20.00 = $6.00
       { id: 'p4', reps: 31 },
       { id: 'p5', reps: 49 },
     ];
@@ -268,8 +268,8 @@ describe('Computer Vision Referee, Isolated Leaderboards & Showdown Heats', () =
     expect(settledPayouts.length).toBe(1);
     expect(settledPayouts[0]!.grossPoolUsdc).toBe(25);
     expect(settledPayouts[0]!.winners).toEqual([
-      { userId: 'p2', placement: 1, prizeUsdc: 15.75 },
-      { userId: 'p3', placement: 2, prizeUsdc: 6.75 },
+      { userId: 'p2', placement: 1, prizeUsdc: 14 },
+      { userId: 'p3', placement: 2, prizeUsdc: 6 },
     ]);
 
     // Verify replacement OPEN heat automatically spawned for pushups_60s_5

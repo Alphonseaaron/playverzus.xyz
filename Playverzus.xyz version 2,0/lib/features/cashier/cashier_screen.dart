@@ -453,7 +453,7 @@ class _CashierScreenState extends ConsumerState<CashierScreen> {
                         BrandInlineText(
                           _tab == 0
                               ? 'Send USDC (Base network) directly to your dedicated playverzus.xyz deposit address — 0% platform deposit fee, No KYC/KYB required.'
-                              : 'Send USDC from your balance directly to any Base / EVM wallet (0x...). Flat USDC 1.00 network fee — we suggest USDC 20+ for best value.',
+                              : 'Send USDC from your balance directly to any Base / EVM wallet (0x...). Flat USDC 1.50 network & payout fee — we suggest USDC 25+ for best value.',
                           style: HigTypography.caption(),
                         ),
                         const SizedBox(height: 14),
@@ -474,25 +474,25 @@ class _CashierScreenState extends ConsumerState<CashierScreen> {
                               (
                                 usdc: 5.0,
                                 label: 'USDC 5 (Min)',
-                                sub: '20% fee · \$4.00 net',
+                                sub: '30% fee · \$3.50 net',
                                 recommended: false,
                               ),
                               (
                                 usdc: 10.0,
                                 label: 'USDC 10',
-                                sub: '10% fee · \$9.00 net',
+                                sub: '15% fee · \$8.50 net',
                                 recommended: false,
                               ),
                               (
-                                usdc: 20.0,
-                                label: 'USDC 20 · Best Value',
-                                sub: '5% fee · \$19.00 net',
+                                usdc: 25.0,
+                                label: 'USDC 25 · Best Value',
+                                sub: '6% fee · \$23.50 net',
                                 recommended: true,
                               ),
                               (
                                 usdc: 50.0,
                                 label: 'USDC 50 · Optimal',
-                                sub: '2% fee · \$49.00 net',
+                                sub: '3% fee · \$48.50 net',
                                 recommended: true,
                               ),
                             ]
@@ -543,8 +543,8 @@ class _CashierScreenState extends ConsumerState<CashierScreen> {
                             groupValue: _expressPayout,
                             onChanged: (v) => setState(() => _expressPayout = v),
                             segments: const {
-                              false: 'Standard (USDC 1)',
-                              true: 'VIP (+USDC 0.50)',
+                              false: 'Standard (USDC 1.50)',
+                              true: 'VIP (+USDC 1.00)',
                             },
                           ),
                           const SizedBox(height: 12),
@@ -774,13 +774,13 @@ class _CashierScreenState extends ConsumerState<CashierScreen> {
       );
     }
 
-    final usd = hasTyped ? parsed : 20.0;
+    final usd = hasTyped ? parsed : 25.0;
     final b = PaymentFeeSchedule.crossmintWithdrawalBreakdown(
       usd,
       expressPayout: _expressPayout,
     );
     final pct = usd > 0 ? (b.feeUsd / usd) * 100.0 : 0.0;
-    final isEfficient = usd >= 20.0;
+    final isEfficient = usd >= 25.0;
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -795,7 +795,7 @@ class _CashierScreenState extends ConsumerState<CashierScreen> {
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
               child: Text(
-                'SUGGESTED BEST WITHDRAWAL PREVIEW (USDC 20.00)',
+                'SUGGESTED BEST WITHDRAWAL PREVIEW (USDC 25.00)',
                 style: HigTypography.caption(color: HigColors.emerald)
                     .copyWith(fontWeight: FontWeight.w700, fontSize: 10.5),
               ),
@@ -846,8 +846,8 @@ class _CashierScreenState extends ConsumerState<CashierScreen> {
                 Expanded(
                   child: Text(
                     isEfficient
-                        ? 'Best value withdrawal (${pct.toStringAsFixed(1)}% fee impact): Withdrawing USDC 20+ keeps ${(100 - pct).clamp(0, 100).toStringAsFixed(1)}% of your payout after the flat \$1.00 on-chain fee.'
-                        : 'On-chain payout fee is a flat USDC 1.00 per transfer. Suggested best withdrawal: USDC 20+ to keep the fee at 5% or less.',
+                        ? 'Best value withdrawal (${pct.toStringAsFixed(1)}% fee impact): Withdrawing USDC 25+ keeps ${(100 - pct).clamp(0, 100).toStringAsFixed(1)}% of your payout after the flat \$1.50 payout fee.'
+                        : 'On-chain payout fee is a flat USDC 1.50 per transfer. Suggested best withdrawal: USDC 25+ to keep the fee at 6% or less.',
                     style: HigTypography.caption(
                       color: HigColors.labelPrimary,
                     ),

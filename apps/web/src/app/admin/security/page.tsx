@@ -254,7 +254,7 @@ export default function SecurityDashboardPage() {
         <Card className="border border-border bg-card">
           <CardHeader className="p-4 pb-2">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Computer Vision</span>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">AI Computer Vision</span>
               <Cpu className="w-4 h-4 text-emerald-400" />
             </div>
             <CardTitle className="text-xl font-black">Dual Consensus</CardTitle>

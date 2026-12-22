@@ -619,7 +619,7 @@ class LocalBoardArenaSession {
     return BoardMatchState(
       matchId: state.matchId,
       variant: BoardVariant.checkersDraft,
-      rulePreset: 'KENYAN_DRAFT_8X8',
+      rulePreset: 'FLYING_KING_DRAFT_8X8',
       status: outcome != null ? 'FINISHED' : 'ACTIVE',
       version: _version,
       turn: _turn,

@@ -17,7 +17,7 @@ import { Button } from '../../components/ui/button';
 
 export const metadata = {
   title: 'Privacy Policy | Playverzus.xyz',
-  description: 'Player Privacy Policy, Computer Vision verification safeguards, and minimal data retention standards for Playverzus.xyz.',
+  description: 'Player Privacy Policy, AI Computer Vision verification safeguards, and minimal data retention standards for Playverzus.xyz.',
 };
 
 export default function PrivacyPolicyPage() {
@@ -48,7 +48,7 @@ export default function PrivacyPolicyPage() {
                 Player Privacy Policy
               </h1>
               <p className="text-sm text-muted-foreground mt-1">
-                Our computer-vision privacy safeguards, minimal data retention rules for live screens and video challenges, and security standards.
+                Our AI computer-vision privacy safeguards, minimal data retention rules for automated live screen and camera verification, and global security standards.
               </p>
             </div>
 
@@ -68,11 +68,11 @@ export default function PrivacyPolicyPage() {
             <div className="space-y-1.5">
               <div className="flex items-center gap-2 text-emerald-400 font-bold text-base">
                 <EyeOff className="w-5 h-5" />
-                <span>Privacy-First Computer Vision &amp; Video Verification</span>
+                <span>Privacy-First AI Computer Vision &amp; Live Verification</span>
               </div>
               <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed max-w-2xl">
-                Playverzus.xyz uses computer vision strictly to verify scores, stats, and challenge outcomes across live games and submitted skill videos.
-                <strong className="text-foreground"> Live screen checks never archive personal desktop recordings</strong>, and opt-in video challenge clips are stored encrypted solely for scoring, opponent proof review, and dispute windows before scheduled automatic deletion.
+                Playverzus.xyz uses automated AI computer vision strictly to verify scores, stats, and challenge outcomes across live games and live camera skill sessions—with zero manual video or image uploads.
+                <strong className="text-foreground"> Live screen checks never archive personal desktop recordings</strong>, and opt-in live camera challenge frames are stored encrypted solely for automated scoring and dispute windows before scheduled automatic deletion.
               </p>
             </div>
             <Badge variant="success" className="px-3 py-1 font-mono text-xs flex-shrink-0">
@@ -92,7 +92,7 @@ export default function PrivacyPolicyPage() {
             <p>
               At Playverzus.xyz, we believe competitive integrity and personal privacy must coexist. We adhere to the
               principles of <strong>Data Minimization</strong> and <strong>Privacy by Design</strong> under global data protection
-              regulations, including the European Union General Data Protection Regulation (GDPR) and the Kenya Data Protection Act (2019).
+              regulations, including the European Union General Data Protection Regulation (GDPR) and equivalent international privacy frameworks.
               We collect only the minimum information required to operate fair matchmaking, enforce anti-cheat rules, and settle financial escrow.
             </p>
           </section>
@@ -109,8 +109,7 @@ export default function PrivacyPolicyPage() {
                 <strong>Account Credentials:</strong> Username, public gamertag, email address, and cryptographically hashed passwords.
               </li>
               <li>
-                <strong>Computer Vision Stats &amp; Challenge Media:</strong> Extracted scores, rep/action counts, completion times, match timestamps, session verification codes,
-                and—only when you participate in an opt-in video skill challenge or Blitz heat—the encrypted challenge clip required for automated scoring and opponent proof review.
+                <strong>AI Computer Vision Stats &amp; Live Capture Summaries:</strong> Extracted scores, rep/action counts, completion times, match timestamps, and live session verification codes captured automatically during active competitions.
               </li>
               <li>
                 <strong>Financial & Transactional Records:</strong> Ledger entries (deposits, entry fee locks, prize payouts, withdrawals),
@@ -128,21 +127,21 @@ export default function PrivacyPolicyPage() {
           <section className="space-y-3">
             <h2 className="text-base font-bold uppercase tracking-wider text-foreground flex items-center gap-2">
               <span className="text-emerald-400 font-mono">03.</span>
-              <span>How Computer Vision Verification &amp; Video Data are Handled</span>
+              <span>How AI Computer Vision Live Verification Protects Your Privacy</span>
             </h2>
             <p>
-              To ensure full transparency regarding how live game feeds and opt-in video challenges are verified:
+              To ensure full transparency regarding how automated live game feeds and live camera sessions are verified:
             </p>
             <div className="bg-card border border-border rounded-xl p-4 space-y-2">
               <div className="flex items-center gap-2 font-bold text-foreground text-xs">
                 <Server className="w-4 h-4 text-primary" />
-                <span>Permission-First Verification &amp; Minimal Retention Standards:</span>
+                <span>Permission-First Automatic Capture &amp; Minimal Retention Standards:</span>
               </div>
               <p className="text-xs text-muted-foreground">
-                1. Explicit device permissions prompt you before screen sharing, linked stream checks, or in-app camera capture begin.<br />
-                2. Live screen verification extracts only challenge-relevant stats and outcomes transiently without archiving personal desktop recordings.<br />
-                3. Opt-in video challenge clips are stored encrypted only for automated computer-vision scoring, opponent proof review, and dispute adjudication, then automatically purged after settlement closure (typically 7–14 days, unless preserved for an active dispute or legal obligation).<br />
-                4. Screen feeds and submitted challenge media are never sold or used for third-party advertising.
+                1. Explicit device permissions prompt you before automated live screen capture, linked stream checks, or in-app camera sessions begin.<br />
+                2. Live screen verification extracts only challenge-relevant stats and outcomes automatically without archiving personal desktop recordings or requiring manual file uploads.<br />
+                3. Proof summaries and integrity hashes are retained strictly for automated AI computer-vision scoring and dispute windows, then automatically purged (typically 7 days, unless preserved for an active dispute or legal obligation).<br />
+                4. Live feeds are never sold or used for third-party advertising.
               </p>
             </div>
           </section>
@@ -155,7 +154,7 @@ export default function PrivacyPolicyPage() {
             </h2>
             <p>We process collected data strictly for the following operational purposes:</p>
             <ul className="list-disc pl-5 space-y-1.5">
-              <li>Collecting stats via computer vision to verify 1v1 duels, video skill challenges, 5-player Blitz tournaments, and fair skill leaderboards.</li>
+              <li>Collecting stats automatically via AI computer vision to verify 1v1 duels, live camera skill challenges, 5-player Blitz tournaments, and fair skill leaderboards.</li>
               <li>Validating challenge outcomes, enforcing ranked vs. unranked ladder integrity, and releasing prize funds held in smart escrow.</li>
               <li>Detecting and penalizing cheating, edited or recycled videos, stream hijacking, and collusion.</li>
               <li>Complying with Anti-Money Laundering (AML) regulatory standards, including 1x competitive play-through verification.</li>
@@ -244,7 +243,7 @@ export default function PrivacyPolicyPage() {
 
         {/* Footer info */}
         <div className="pt-6 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted-foreground font-mono">
-          <span>Playverzus.xyz — Privacy by Design &amp; Minimal-Retention Computer Vision</span>
+          <span>Playverzus.xyz — Privacy by Design &amp; Minimal-Retention AI Computer Vision</span>
           <Link href="/terms" className="text-primary hover:underline">
             View Terms of Service →
           </Link>

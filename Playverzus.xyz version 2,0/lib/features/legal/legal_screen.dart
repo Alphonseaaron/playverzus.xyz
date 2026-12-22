@@ -456,7 +456,7 @@ class _LegalScreenState extends ConsumerState<LegalScreen> {
         ],
       LegalDocType.responsibleGaming => const [
           ('01', 'Skill Standard'),
-          ('02', 'Kenya Law'),
+          ('02', 'Global Framework'),
           ('03', 'Global Matrix'),
           ('04', 'Self-Exclusion'),
         ],
@@ -672,7 +672,7 @@ class _LegalScreenState extends ConsumerState<LegalScreen> {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       BrandInlineText(
-                        'Playverzus Technologies Inc. · playverzus.xyz · Nairobi · Delaware · London',
+                        'Playverzus Technologies Inc. · playverzus.xyz · Global Worldwide Operations',
                         style: HigTypography.caption(
                           color: HigColors.labelTertiary,
                         ),
@@ -1058,7 +1058,7 @@ class _PrivacyDocument extends StatelessWidget {
           effectiveLabel: 'EFFECTIVE: DECEMBER 2026',
           title: 'PLAYER PRIVACY POLICY',
           subtitle:
-              'Our computer-vision privacy safeguards, minimal data retention rules for live screen checks and submitted video challenges, and compliance with GDPR and the Kenya Data Protection Act (2019).',
+              'Our AI computer-vision privacy safeguards, minimal data retention rules for automated live screen and camera verification, and compliance with GDPR and global data protection standards.',
         ),
         const SizedBox(height: 20),
 
@@ -1089,7 +1089,7 @@ class _PrivacyDocument extends StatelessWidget {
                       const SizedBox(width: 8),
                       Flexible(
                         child: Text(
-                          'Privacy-First Computer Vision & Video Verification',
+                          'Privacy-First AI Computer Vision & Live Verification',
                           style:
                               HigTypography.headline(color: HigColors.emerald),
                         ),
@@ -1104,7 +1104,7 @@ class _PrivacyDocument extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               const _Paragraph(
-                'playverzus.xyz uses computer vision strictly to verify scores, stats, and challenge outcomes across live games and submitted skill videos. Live screen verification never archives personal desktop recordings, and opt-in video challenge clips are stored encrypted solely for scoring, opponent proof review, and dispute windows before scheduled automatic deletion.',
+                'playverzus.xyz uses automated AI computer vision strictly to verify scores, stats, and challenge outcomes across live games and live camera skill sessions—with zero manual video or image uploads. Live screen verification never archives personal desktop recordings, and temporary proof summaries are stored encrypted solely for automated scoring and dispute windows before scheduled automatic deletion.',
               ),
             ],
           ),
@@ -1118,7 +1118,7 @@ class _PrivacyDocument extends StatelessWidget {
           heading: 'Our Privacy Philosophy & Data Controller',
           children: const [
             _Paragraph(
-              'playverzus.xyz is operated by Playverzus Technologies Inc. (Global Operations: Nairobi · Delaware · London). We believe competitive integrity and personal privacy must coexist. We adhere strictly to the principles of Data Minimization and Privacy by Design under international data protection frameworks, including the European Union General Data Protection Regulation (GDPR) and the Kenya Data Protection Act (2019). We collect only the minimum information required to operate fair matchmaking, enforce anti-cheat rules, and settle financial escrow.',
+              'playverzus.xyz is operated by Playverzus Technologies Inc. (Global Worldwide Operations). We believe competitive integrity and personal privacy must coexist. We adhere strictly to the principles of Data Minimization and Privacy by Design under international data protection frameworks, including the European Union General Data Protection Regulation (GDPR) and equivalent worldwide privacy laws. We collect only the minimum information required to operate fair matchmaking, enforce anti-cheat rules, and settle financial escrow.',
             ),
           ],
         ),
@@ -1139,9 +1139,9 @@ class _PrivacyDocument extends StatelessWidget {
               dotColor: HigColors.emerald,
             ),
             _BulletItem(
-              lead: 'Computer Vision Stats & Challenge Media:',
+              lead: 'AI Computer Vision Stats & Live Capture Summaries:',
               body:
-                  'Extracted scores, rep/action counts, completion times, timestamps, verification codes, and—only when you participate in an opt-in video challenge or Blitz heat—the encrypted challenge video clip needed to verify results and allow opponent proof review.',
+                  'Extracted scores, rep/action counts, completion times, timestamps, and live session verification codes captured automatically during active competitions without requiring manual file uploads.',
               dotColor: HigColors.emerald,
             ),
             _BulletItem(
@@ -1163,10 +1163,10 @@ class _PrivacyDocument extends StatelessWidget {
           sectionKey: sectionKeys[2],
           number: '03.',
           accentColor: HigColors.emerald,
-          heading: 'How Computer Vision Verification Protects Your Privacy',
+          heading: 'How AI Computer Vision Verification Protects Your Privacy',
           children: [
             const _Paragraph(
-              'Every step of automated computer-vision verification prioritizes player privacy and minimal retention:',
+              'Every step of automated AI computer-vision verification prioritizes player privacy and minimal retention:',
             ),
             Container(
               padding: const EdgeInsets.all(16),
@@ -1199,10 +1199,10 @@ class _PrivacyDocument extends StatelessWidget {
                     '1. Explicit Permission First: Screen sharing, linked streams, or camera recording prompt you clearly before any live match or video challenge begins.',
                   ),
                   const _Paragraph(
-                    '2. Live Screen Verification (No Personal Archiving): During live game sessions, computer vision extracts only challenge-relevant stats and outcomes without archiving personal desktop recordings.',
+                    '2. Live Screen Verification (No Personal Archiving): During live game sessions, automated AI computer vision extracts only challenge-relevant stats and outcomes without archiving personal desktop recordings.',
                   ),
                   const _Paragraph(
-                    '3. Opt-In Video Challenges (Temporary Encrypted Retention): Videos you explicitly record or submit for a video challenge or Blitz heat are stored encrypted only for automated scoring, opponent proof review, and dispute adjudication, then automatically purged after settlement closure (typically 7–14 days, unless held for an active dispute or legal obligation).',
+                    '3. Automated Live Camera Sessions (No File Uploads): Live camera challenges capture frames automatically inside an active session—manual gallery or pre-recorded video/image uploads are never accepted. Proof summaries are stored encrypted solely for automated scoring and dispute adjudication, then automatically purged after settlement closure (typically 7 days, unless held for an active dispute or legal obligation).',
                   ),
                   const _Paragraph(
                     '4. Zero Ad Monetization: Your screen feeds and submitted challenge clips are never sold or shared with third-party advertisers.',
@@ -1225,7 +1225,7 @@ class _PrivacyDocument extends StatelessWidget {
             _BulletItem(
               lead: '',
               body:
-                  'Collecting stats via computer vision to verify 1v1 duels, video skill challenges, 5-player Blitz tournaments, and fair skill leaderboards.',
+                  'Collecting stats automatically via AI computer vision to verify 1v1 duels, live camera skill challenges, 5-player Blitz tournaments, and fair skill leaderboards.',
               dotColor: HigColors.emerald,
             ),
             _BulletItem(
@@ -1304,7 +1304,7 @@ class _PrivacyDocument extends StatelessWidget {
           heading: 'Your Rights as a Player',
           children: [
             const _Paragraph(
-              'Under GDPR, Kenya DPA (2019), and international privacy laws, you possess the following rights regarding your personal data:',
+              'Under GDPR and international data protection laws, you possess the following rights regarding your personal data:',
             ),
             LayoutBuilder(
               builder: (context, constraints) {
@@ -1436,7 +1436,7 @@ class _TermsDocument extends StatelessWidget {
           effectiveLabel: 'EFFECTIVE: DECEMBER 2026',
           title: 'TERMS OF SERVICE & RULES',
           subtitle:
-              'Governing computer-vision verified skill contests across games and video challenges, fair leaderboards, 5-player Blitz tournaments, smart escrow, and fair-play rules on playverzus.xyz.',
+              'Governing AI computer-vision verified skill contests across games and live challenges, fair leaderboards, 5-player Blitz tournaments, smart escrow, and fair-play rules on playverzus.xyz.',
         ),
         const SizedBox(height: 20),
 
@@ -1456,14 +1456,14 @@ class _TermsDocument extends StatelessWidget {
                 color: HigColors.emerald,
                 title: 'Secured Escrow',
                 body:
-                    'Contest prize pools lock automatically upon confirmation and credit verified winners upon computer-vision or authoritative settlement.',
+                    'Contest prize pools lock automatically upon confirmation and credit verified winners upon AI computer-vision or authoritative settlement.',
               ),
               _HighlightMiniCard(
                 icon: CupertinoIcons.shield_lefthalf_fill,
                 color: HigColors.amber,
-                title: 'Computer Vision Integrity',
+                title: 'AI Computer Vision Integrity',
                 body:
-                    'Automated computer-vision verification protects fair play across games, video challenges, leaderboards, and Blitz pools. Tampering triggers permanent bans.',
+                    'Automated AI computer-vision verification protects fair play across games, live challenges, leaderboards, and Blitz pools. Tampering triggers permanent bans.',
               ),
             ];
             if (!rowLayout) {
@@ -1527,7 +1527,7 @@ class _TermsDocument extends StatelessWidget {
             _BulletItem(
               lead: 'Predominance Test Compliance:',
               body:
-                  'Over standard match or attempt durations, random chance must never outweigh participant skill. Winners are determined by computer-vision verified highest score, valid rep/action count, lowest completion time, placement rank, or decisive match victory.',
+                  'Over standard match or attempt durations, random chance must never outweigh participant skill. Winners are determined by AI computer-vision verified highest score, valid rep/action count, lowest completion time, placement rank, or decisive match victory.',
             ),
             _BulletItem(
               lead: 'Zero Gambling or House Bank:',
@@ -1541,15 +1541,15 @@ class _TermsDocument extends StatelessWidget {
           sectionKey: sectionKeys[2],
           number: '03.',
           accentColor: HigColors.brand,
-          heading: 'Computer Vision Verification & Leaderboard Fairness',
+          heading: 'AI Computer Vision Verification & Leaderboard Fairness',
           children: const [
             _Paragraph(
-              'playverzus.xyz is a unified competitive platform that uses automated computer vision to collect stats and verify results across any supported game screen, live stream, built-in arena, or submitted skill video:',
+              'playverzus.xyz is a unified competitive platform that uses automated AI computer vision to collect stats and verify results across any supported game screen, live stream, built-in arena, or live camera session:',
             ),
             _BulletItem(
-              lead: 'Live Screen & Video Challenge Verification:',
+              lead: 'Automatic Live Capture (Zero Manual Uploads):',
               body:
-                  'Live screen checks extract match stats transiently without archiving personal desktops. Opt-in video challenges and timed Blitz heats may require continuous in-app camera recording and a fresh per-attempt session verification code to confirm authenticity.',
+                  'Live screen and camera checks extract match stats automatically during active play without archiving personal desktops or accepting manual pre-recorded video/image file uploads.',
             ),
             _BulletItem(
               lead: 'Fair Leaderboards (Ranked vs. Custom Challenges):',
@@ -1559,7 +1559,7 @@ class _TermsDocument extends StatelessWidget {
             _BulletItem(
               lead: 'Proprietary Technology Protections:',
               body:
-                  'All computer-vision models, scoring pipelines, integrity checks, and platform connectors are confidential proprietary trade secrets of playverzus.xyz.',
+                  'All AI computer-vision models, scoring pipelines, integrity checks, and platform connectors are confidential proprietary trade secrets of playverzus.xyz.',
             ),
             _BulletItem(
               lead: 'Clear Visibility & Authentic Capture:',
@@ -1677,7 +1677,7 @@ class _TermsDocument extends StatelessWidget {
             _BulletItem(
               lead: 'Contest Escrow, Stake Tiers & Service Fees:',
               body:
-                  'When participants confirm entry, stakes lock in segregated escrow. Verified winners receive prize pools less published arena facilitation fees (1v1 Duels: 15% under \$10 / 12.5% \$10+; 5-Player Blitz Pools & Heats: 16%–22% by Division tier; Tournaments: 15%–20%). Custom uncalibrated challenges may carry lower maximum stake caps than official calibrated arenas. Third-party payment processor fees are disclosed upfront.',
+                  'When participants confirm entry, stakes lock in segregated escrow. Verified winners receive prize pools less published arena facilitation fees (1v1 Duels: 18% up to \$5 / 15% \$5.01–\$49.99 / 12.5% \$50+; 5-Player Blitz Pools & Heats: 20%–25% by Division tier; Bracket Tournaments: 22%). Custom uncalibrated challenges may carry lower maximum stake caps than official calibrated arenas. All fees are disclosed upfront.',
             ),
             _BulletItem(
               lead: 'AML 1x Competitive Play-Through Invariant:',
@@ -1687,7 +1687,7 @@ class _TermsDocument extends StatelessWidget {
             _BulletItem(
               lead: 'Global Crossmint Base USDC Thresholds:',
               body:
-                  'All balances, entry fees, and prize pools are denominated in USDC on Base. Direct Base USDC deposits carry 0% platform deposit fee with a 5.00 USDC minimum. Minimum withdrawal is 5.00 USDC to any valid Base / EVM address (flat 1.00 USDC on-chain payout fee paid upfront; we suggest withdrawing 20.00 USDC+ to keep the fixed fee impact at 5% or lower). Optional Express VIP priority payout fee (0.50 USDC) applies only when explicitly selected.',
+                  'All balances, entry fees, and prize pools are denominated in USDC on Base. Direct Base USDC deposits carry 0% platform deposit fee with a 5.00 USDC minimum. Minimum withdrawal is 5.00 USDC to any valid Base / EVM address (flat 1.50 USDC on-chain payout fee paid upfront; we suggest withdrawing 25.00 USDC+ to keep the fixed fee impact at 6% or lower). Optional Express VIP priority payout fee (+1.00 USDC, 2.50 USDC total) applies only when explicitly selected.',
             ),
           ],
         ),
@@ -1699,7 +1699,7 @@ class _TermsDocument extends StatelessWidget {
           heading: 'Match Settlement, Finality & Disputes',
           children: const [
             _Paragraph(
-              'Outcomes confirmed by automated computer-vision verification or authoritative in-app rules settle immediately under Consumer Protection Act (2012) fairness standards. Low-confidence readings or contested matches freeze escrow and route cleanly to our Verification & Support Desk for final adjudication.',
+              'Outcomes confirmed by automated AI computer-vision verification or authoritative in-app rules settle immediately under international fair-competition consumer protection standards. Low-confidence readings or contested matches freeze escrow and route cleanly to our Verification & Support Desk for final adjudication.',
             ),
             _Paragraph(
               'Participants have fifteen (15) minutes following a live match (or the posted review window for timed video Blitz heats) to submit an official dispute ticket with accompanying context. Determinations issued by Platform dispute officers are final and binding.',
@@ -1763,10 +1763,10 @@ class _ResponsibleGamingDocument extends StatelessWidget {
       'Geoblocked in prohibited states (AZ, AR, CT, DE, LA, MT, SC, SD, TN, VT). Predominance Test enforced.',
     ),
     (
-      'Kenya (Skill Contest)',
-      'Legal (Contest of Skill)',
+      'Global / International',
+      'Legal (Skill Contests)',
       'Base USDC + Demo PTS',
-      'BCLB Cap 131 skill exemption, Consumer Protection Act 2012 audit trails, 18+ gate, Kenya DPA (2019).',
+      'Predominance Test skill standard, strict 18+ gate, GDPR-aligned minimal-retention AI computer vision privacy.',
     ),
     (
       'United Kingdom',
@@ -1784,7 +1784,7 @@ class _ResponsibleGamingDocument extends StatelessWidget {
       'European Union',
       'Member-state dependent',
       'Varies by nation',
-      'Strict GDPR data minimization, minimal-retention computer vision privacy compliance, age verification.',
+      'Strict GDPR data minimization, minimal-retention AI computer vision privacy compliance, age verification.',
     ),
     (
       'India',
@@ -1802,10 +1802,10 @@ class _ResponsibleGamingDocument extends StatelessWidget {
         const _LegalHeader(
           categoryBadge: 'COMPLIANCE & INTEGRITY',
           badgeTone: HigBadgeTone.indigo,
-          effectiveLabel: 'BCLB · GDPR · PREDOMINANCE TEST',
+          effectiveLabel: 'GDPR · GLOBAL PREDOMINANCE TEST',
           title: 'RESPONSIBLE SKILL-BASED GAMING',
           subtitle:
-              'playverzus.xyz is committed to transparent, fair, and legally compliant skill competitions across games and video challenges, verified by computer vision and backed by institutional escrow.',
+              'playverzus.xyz is committed to transparent, fair, and legally compliant skill competitions worldwide across games and live challenges, verified automatically by AI computer vision and backed by institutional escrow.',
         ),
         const SizedBox(height: 20),
 
@@ -1818,7 +1818,7 @@ class _ResponsibleGamingDocument extends StatelessWidget {
                 color: HigColors.brand,
                 title: '100% Skill-Determined',
                 body:
-                    'All duels, video skill challenges, 5-player Blitz tournaments, and brackets are decided purely by computer-vision verified skill and performance. Chance elements are absent.',
+                    'All duels, live skill challenges, 5-player Blitz tournaments, and brackets are decided purely by AI computer-vision verified skill and performance. Chance elements are absent.',
               ),
               _HighlightMiniCard(
                 icon: CupertinoIcons.lock_shield_fill,
@@ -1878,24 +1878,24 @@ class _ResponsibleGamingDocument extends StatelessWidget {
           sectionKey: sectionKeys[1],
           number: '02.',
           accentColor: HigColors.indigo,
-          heading: 'Kenyan Legal & Regulatory Framework (Phase 1 Pilot)',
+          heading: 'Global Legal & Data Protection Framework',
           children: const [
             _BulletItem(
-              lead: 'Betting, Lotteries and Gaming Act (Cap 131, BCLB):',
+              lead: 'Skill-Contest Predominance Standard:',
               body:
-                  'Cap 131 regulates uncertain-outcome betting and games of chance. Direct peer-to-peer skill esports contests without house odds—where participant stakes fund fixed-fee prize pools—alongside risk-free Demo PTS mode are structured under the pure-skill exemption rationale.',
+                  'Direct peer-to-peer skill competitions without house odds—where participant stakes fund fixed-fee prize pools—alongside risk-free Demo PTS mode are structured strictly under international skill-gaming predominance standards.',
               dotColor: HigColors.indigo,
             ),
             _BulletItem(
-              lead: 'Kenya Data Protection Act (2019):',
+              lead: 'GDPR & Global Data Minimization:',
               body:
-                  'Enforces our minimal-retention computer-vision privacy safeguards: live screen feeds are never archived, and opt-in video challenge clips are stored encrypted only through verification and dispute closure before automatic deletion.',
+                  'Enforces our minimal-retention AI computer-vision privacy safeguards: live screen feeds are never archived, no manual video/image file uploads are accepted, and proof summaries are automatically purged after dispute closure.',
               dotColor: HigColors.indigo,
             ),
             _BulletItem(
-              lead: 'Consumer Protection Act (2012):',
+              lead: 'Transparent Consumer Protection:',
               body:
-                  'Automated verification, transparent upfront gateway fee disclosures, and formal 15-minute referee dispute resolution satisfy fairness standards.',
+                  'Automated verification, upfront fee disclosures, and formal 15-minute referee dispute resolution ensure transparent, fair play worldwide.',
               dotColor: HigColors.indigo,
             ),
           ],

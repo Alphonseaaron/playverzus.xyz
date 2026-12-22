@@ -105,7 +105,7 @@ class _PlayverzusBoardArenaState extends State<PlayverzusBoardArena> {
         playerName: widget.currentUsername.isNotEmpty ? widget.currentUsername : 'You',
         botName: widget.variant == BoardVariant.chess
             ? 'Playverzus Blitz Bot'
-            : 'Nairobi Draft Bot',
+            : 'Playverzus Draft Bot',
       );
       _state = _localSession!.state;
       _loading = false;
@@ -542,7 +542,7 @@ class _PlayverzusBoardArenaState extends State<PlayverzusBoardArena> {
                     child: Text(
                       s.variant == BoardVariant.chess
                           ? 'BLITZ CHESS · FIDE'
-                          : 'KENYAN DRAFT · FLYING KING',
+                          : 'FLYING-KING DRAFT · 8×8',
                       style: HigTypography.caption(color: HigColors.brandBright)
                           .copyWith(fontWeight: FontWeight.w700, fontSize: 10.5),
                     ),

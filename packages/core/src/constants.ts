@@ -84,20 +84,26 @@ export const MAX_DEPOSIT_EUR = MAX_DEPOSIT_USDC;
 export const MIN_WITHDRAWAL_EUR = MIN_WITHDRAWAL_USDC;
 export const MAX_WITHDRAWAL_EUR = MAX_WITHDRAWAL_USDC;
 
-/** Match stakes & differentiated platform rake schedule */
-export const MIN_DUEL_STAKE_USDC = 0.50; // Micro grass-roots entry
+/** Match stakes & differentiated platform rake schedule (strong launch margins with room for future promos/cuts) */
+export const MIN_DUEL_STAKE_USDC = 0.50; // Micro grassroots entry
 export const MIN_DUEL_STAKE_EUR = MIN_DUEL_STAKE_USDC;
 export const MIN_DUEL_STAKE_POINTS = 50;
-export const PLATFORM_RAKE_PERCENT = 15.0; // Starter duels (<= $5.00 / KES 650)
-export const PLATFORM_RAKE_PRO_PERCENT = 12.5; // Pro / Standard duels (> $5.00 / KES 650)
-export const TOURNAMENT_CUP_RAKE_PERCENT = 20.0; // Multi-bracket tournaments (8-64 players)
+export const PLATFORM_RAKE_STARTER_PERCENT = 18.0; // Starter duels (<= $5.00)
+export const PLATFORM_RAKE_PERCENT = 15.0; // Standard duels ($5.01 - $49.99)
+export const PLATFORM_RAKE_PRO_PERCENT = 12.5; // Pro / High-Roller duels ($50.00+)
+export const TOURNAMENT_CUP_RAKE_PERCENT = 22.0; // Multi-bracket tournaments (4-64 players)
+export const SHOWDOWN_HEAT_RAKE_PERCENT = 20.0; // Async 5-player AI Computer Vision Showdown Heats
+export const WITHDRAWAL_STANDARD_FEE_USDC = 1.50; // Flat Base USDC network & treasury processing fee
+export const WITHDRAWAL_EXPRESS_FEE_USDC = 2.50; // Optional VIP priority on-chain payout fee
 
 export function getDuelRakeRate(entryFeeUsd: number): number {
   if (!entryFeeUsd || entryFeeUsd <= 0) return 0;
-  return entryFeeUsd <= 5.0 ? 0.15 : 0.125;
+  if (entryFeeUsd <= 5.0) return 0.18;
+  if (entryFeeUsd < 50.0) return 0.15;
+  return 0.125;
 }
 
-/** 5-Player Sit & Go Blitz Tournament Tier Configurations (16% -> 22% Differentiated Rake) */
+/** 5-Player Sit & Go Blitz Tournament Tier Configurations (20% -> 25% Differentiated Rake) */
 export interface TournamentTierConfig {
   tier: 1 | 2 | 3 | 4 | 5;
   name: string;
@@ -120,12 +126,12 @@ export const TOURNAMENT_TIERS: Record<1 | 2 | 3 | 4 | 5, TournamentTierConfig> =
     entryFee: 10.00,
     totalEntrants: 5,
     totalPot: 50.00,
-    rakePercent: 16.0,
-    rakeAmount: 8.00,
-    netPrizePool: 42.00,
+    rakePercent: 20.0,
+    rakeAmount: 10.00,
+    netPrizePool: 40.00,
     payouts: {
-      firstPlace: { percent: 70.0, amount: 29.40 },
-      secondPlace: { percent: 30.0, amount: 12.60 },
+      firstPlace: { percent: 70.0, amount: 28.00 },
+      secondPlace: { percent: 30.0, amount: 12.00 },
     },
   },
   2: {
@@ -134,12 +140,12 @@ export const TOURNAMENT_TIERS: Record<1 | 2 | 3 | 4 | 5, TournamentTierConfig> =
     entryFee: 50.00,
     totalEntrants: 5,
     totalPot: 250.00,
-    rakePercent: 18.0,
-    rakeAmount: 45.00,
-    netPrizePool: 205.00,
+    rakePercent: 20.0,
+    rakeAmount: 50.00,
+    netPrizePool: 200.00,
     payouts: {
-      firstPlace: { percent: 70.0, amount: 143.50 },
-      secondPlace: { percent: 30.0, amount: 61.50 },
+      firstPlace: { percent: 70.0, amount: 140.00 },
+      secondPlace: { percent: 30.0, amount: 60.00 },
     },
   },
   3: {
@@ -148,12 +154,12 @@ export const TOURNAMENT_TIERS: Record<1 | 2 | 3 | 4 | 5, TournamentTierConfig> =
     entryFee: 100.00,
     totalEntrants: 5,
     totalPot: 500.00,
-    rakePercent: 20.0,
-    rakeAmount: 100.00,
-    netPrizePool: 400.00,
+    rakePercent: 22.0,
+    rakeAmount: 110.00,
+    netPrizePool: 390.00,
     payouts: {
-      firstPlace: { percent: 70.0, amount: 280.00 },
-      secondPlace: { percent: 30.0, amount: 120.00 },
+      firstPlace: { percent: 70.0, amount: 273.00 },
+      secondPlace: { percent: 30.0, amount: 117.00 },
     },
   },
   4: {
@@ -162,12 +168,12 @@ export const TOURNAMENT_TIERS: Record<1 | 2 | 3 | 4 | 5, TournamentTierConfig> =
     entryFee: 200.00,
     totalEntrants: 5,
     totalPot: 1000.00,
-    rakePercent: 20.0,
-    rakeAmount: 200.00,
-    netPrizePool: 800.00,
+    rakePercent: 24.0,
+    rakeAmount: 240.00,
+    netPrizePool: 760.00,
     payouts: {
-      firstPlace: { percent: 70.0, amount: 560.00 },
-      secondPlace: { percent: 30.0, amount: 240.00 },
+      firstPlace: { percent: 70.0, amount: 532.00 },
+      secondPlace: { percent: 30.0, amount: 228.00 },
     },
   },
   5: {
@@ -176,12 +182,12 @@ export const TOURNAMENT_TIERS: Record<1 | 2 | 3 | 4 | 5, TournamentTierConfig> =
     entryFee: 500.00,
     totalEntrants: 5,
     totalPot: 2500.00,
-    rakePercent: 22.0,
-    rakeAmount: 550.00,
-    netPrizePool: 1950.00,
+    rakePercent: 25.0,
+    rakeAmount: 625.00,
+    netPrizePool: 1875.00,
     payouts: {
-      firstPlace: { percent: 70.0, amount: 1365.00 },
-      secondPlace: { percent: 30.0, amount: 585.00 },
+      firstPlace: { percent: 70.0, amount: 1312.50 },
+      secondPlace: { percent: 30.0, amount: 562.50 },
     },
   },
 };

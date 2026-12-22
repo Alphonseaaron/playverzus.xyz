@@ -791,7 +791,7 @@ export const OFFICIAL_GAMES: CatalogGame[] = [
     icon: '',
     posterUrl: '/checkers_poster.svg',
     bannerUrl: '/checkers_banner.svg',
-    tagline: 'Kenyan Flying-King Draft & 8x8 Checkers · Built-In Arena',
+    tagline: 'Flying-King Draft & 8x8 Checkers · Built-In Arena',
     gradient: 'from-purple-600 via-indigo-950 to-zinc-950',
     platforms: ['PC', 'MOBILE', 'WEB', 'ANDROID', 'IOS'],
     platform: 'MOBILE',

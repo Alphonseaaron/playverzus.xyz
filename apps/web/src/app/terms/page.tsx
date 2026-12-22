@@ -17,7 +17,7 @@ import { Button } from '../../components/ui/button';
 
 export const metadata = {
   title: 'Terms of Service | Playverzus.xyz',
-  description: 'Terms of Service governing computer-vision verified skill contests across games and video challenges on Playverzus.xyz.',
+  description: 'Terms of Service governing AI computer-vision verified skill contests across games and live challenges on Playverzus.xyz.',
 };
 
 export default function TermsOfServicePage() {
@@ -48,7 +48,7 @@ export default function TermsOfServicePage() {
                 Terms of Service & Rules
               </h1>
               <p className="text-sm text-muted-foreground mt-1">
-                Governing computer-vision verified skill contests across games and video challenges, fair leaderboards, 5-player Blitz tournaments, and smart escrow on Playverzus.xyz.
+                Governing AI computer-vision verified skill contests across games and live video challenges, fair leaderboards, 5-player Blitz tournaments, and smart escrow on Playverzus.xyz.
               </p>
             </div>
 
@@ -80,17 +80,17 @@ export default function TermsOfServicePage() {
               <span>Secured Escrow</span>
             </div>
             <p className="text-[11px] text-muted-foreground leading-relaxed">
-              Contest prize pools are locked in Base USDC smart escrow upon confirmation and credited to verified winners upon computer-vision or authoritative settlement.
+              Contest prize pools are locked in Base USDC smart escrow upon confirmation and credited to verified winners upon AI computer-vision or authoritative settlement.
             </p>
           </Card>
 
           <Card className="bg-card/50 border-border p-4">
             <div className="flex items-center gap-2.5 text-amber-400 mb-1.5 font-bold text-xs">
               <ShieldCheck className="w-4 h-4" />
-              <span>Computer Vision Integrity</span>
+              <span>AI Computer Vision Integrity</span>
             </div>
             <p className="text-[11px] text-muted-foreground leading-relaxed">
-              Automated computer-vision verification protects fair play across games, video challenges, leaderboards, and Blitz tournaments. Cheating or tampering triggers permanent bans.
+              Automated AI computer-vision verification protects fair play across games, live challenges, leaderboards, and Blitz tournaments. Cheating or tampering triggers permanent bans.
             </p>
           </Card>
         </div>
@@ -104,7 +104,7 @@ export default function TermsOfServicePage() {
               <span>Acceptance of Agreement & Eligibility</span>
             </h2>
             <p>
-              By creating an account, connecting a game stream or client, submitting a challenge video, or entering any contest on Playverzus.xyz (the &ldquo;Platform&rdquo;),
+              By creating an account, connecting a game stream or client, starting an automatic live AI Computer Vision session, or entering any contest on Playverzus.xyz (the &ldquo;Platform&rdquo;),
               you agree to be bound by these Terms of Service (&ldquo;Terms&rdquo;), our Privacy Policy, and all official challenge rules.
               If you do not agree to these Terms, you must not use or access the Platform.
             </p>
@@ -141,23 +141,23 @@ export default function TermsOfServicePage() {
           <section className="space-y-3">
             <h2 className="text-base font-bold uppercase tracking-wider text-foreground flex items-center gap-2">
               <span className="text-primary font-mono">03.</span>
-              <span>Computer Vision Verification, Video Challenges &amp; Leaderboard Fairness</span>
+              <span>AI Computer Vision Verification, Live Challenges &amp; Leaderboard Fairness</span>
             </h2>
             <p>
-              Playverzus.xyz operates as one unified competitive platform that uses automated computer vision to collect stats, scores, counts, times,
-              and verified outcomes directly from live game screens, linked streams, built-in arenas, or submitted skill challenge videos—without waiting on third-party game publisher APIs.
+              Playverzus.xyz operates as one unified competitive platform that uses automated AI computer vision to collect stats, scores, counts, times,
+              and verified outcomes automatically from live game screens, linked streams, built-in arenas, or live in-app camera sessions—with zero manual video or image file uploads.
             </p>
             <ul className="list-disc pl-5 space-y-1.5">
               <li>
-                <strong>Live Screen &amp; Opt-In Video Verification:</strong> Live screen verification checks game states transiently without archiving personal desktop recordings.
-                Opt-in video skill challenges and timed Blitz showdown heats may require continuous in-app camera recording and a fresh per-attempt session verification code to confirm authenticity.
+                <strong>Automatic Live Capture (No Manual File Uploads):</strong> Live screen verification checks game states automatically without archiving personal desktop recordings.
+                Opt-in live camera skill challenges and timed Blitz showdown heats capture directly through an active live stream with a fresh per-attempt session verification code—manual gallery or pre-recorded file uploads are never accepted.
               </li>
               <li>
                 <strong>Fair Leaderboards (Ranked vs. Custom Challenges):</strong> Official calibrated games and certified skill categories award Ranked ELO on fair, separated ladders.
                 Custom one-off challenges stay Unranked so ratings cannot be farmed, while still supporting match history and mutually agreed stakes subject to verification tier limits.
               </li>
               <li>
-                <strong>Proprietary Technology Protections:</strong> All computer-vision models, scoring pipelines, integrity checks, and platform architectures are strictly proprietary trade secrets of Playverzus.xyz.
+                <strong>Proprietary Technology Protections:</strong> All AI computer-vision models, scoring pipelines, integrity checks, and platform architectures are strictly proprietary trade secrets of Playverzus.xyz.
               </li>
               <li>
                 <strong>Clear Visibility &amp; Authentic Capture:</strong> Participants must keep active scoreboards, live session verification codes, and required challenge actions clearly visible, continuous, and unobstructed.
@@ -222,7 +222,7 @@ export default function TermsOfServicePage() {
               </li>
               <li>
                 <strong>Transaction Thresholds &amp; Stake Caps:</strong> All real-money balances and prize pools are denominated in Base USDC via Crossmint smart escrow.
-                Minimum direct Base USDC deposit is 5.00 USDC (0% platform deposit fee); minimum withdrawal is 5.00 USDC (flat 1.00 USDC on-chain payout fee).
+                Minimum direct Base USDC deposit is 5.00 USDC (0% platform deposit fee); minimum withdrawal is 5.00 USDC (flat 1.50 USDC Standard / 2.50 USDC VIP Express on-chain payout fee).
                 Custom uncalibrated challenges may carry lower maximum stake caps than official calibrated arenas and 5-player Blitz tournaments.
               </li>
             </ul>
@@ -235,7 +235,7 @@ export default function TermsOfServicePage() {
               <span>Match Settlement, Finality & Disputes</span>
             </h2>
             <p>
-              Match and challenge outcomes certified by automated computer-vision verification or authoritative in-app rules settle immediately.
+              Match and challenge outcomes certified by automated AI computer-vision verification or authoritative in-app rules settle immediately.
               If confidence falls below threshold or results are contested, escrow freezes cleanly and the match routes to our Verification &amp; Review Queue for manual adjudication.
             </p>
             <p>

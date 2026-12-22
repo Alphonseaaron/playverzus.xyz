@@ -982,7 +982,7 @@ export class MatchService {
     body?: { challengeRule?: string; scoringMode?: VisionScoringMode },
   ) {
     if (!this.visionService) {
-      throw new BadRequestException('Computer vision referee service is unavailable.');
+      throw new BadRequestException('AI computer vision referee service is unavailable.');
     }
     const match = await this.getMatch(matchId);
     if (match.playerA !== userId && match.playerB !== userId) {
@@ -1040,7 +1040,7 @@ export class MatchService {
     },
   ) {
     if (!this.visionService) {
-      throw new BadRequestException('Computer vision referee service is unavailable.');
+      throw new BadRequestException('AI computer vision referee service is unavailable.');
     }
     const match = await this.getMatch(matchId);
     if (match.playerA !== userId && match.playerB !== userId) {

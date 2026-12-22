@@ -44,7 +44,7 @@ class _AdminGroundAgentsPanelState
   final _nameCtrl = TextEditingController();
   final _usernameCtrl = TextEditingController();
   final _phoneCtrl = TextEditingController();
-  final _regionCtrl = TextEditingController(text: 'Nairobi CBD & Campuses');
+  final _regionCtrl = TextEditingController(text: 'Global');
   final _wingCodeCtrl = TextEditingController();
 
   // Attribute / Record Ground Conversion form controllers
@@ -709,7 +709,7 @@ class _AdminGroundAgentsPanelState
   }) {
     final id = (ag['id'] ?? '').toString();
     final fullName = (ag['fullName'] ?? ag['username'] ?? 'Agent').toString();
-    final region = (ag['region'] ?? 'Kenya').toString();
+    final region = (ag['region'] ?? 'Global').toString();
     final phone = (ag['phone'] ?? '').toString();
     final refCode = (ag['referralCode'] ?? '').toString();
     final wingCode = (ag['wingInviteCode'] ?? '').toString();
@@ -962,7 +962,7 @@ class _FieldAgentStaffScreenState extends ConsumerState<FieldAgentStaffScreen> {
 
   final _applyNameCtrl = TextEditingController();
   final _applyPhoneCtrl = TextEditingController();
-  final _applyRegionCtrl = TextEditingController(text: 'Nairobi');
+  final _applyRegionCtrl = TextEditingController(text: 'Global');
   final _applyWingCtrl = TextEditingController();
   final _subNameCtrl = TextEditingController();
   final _subPhoneCtrl = TextEditingController();
@@ -1076,7 +1076,7 @@ class _FieldAgentStaffScreenState extends ConsumerState<FieldAgentStaffScreen> {
         'fullName': name,
         'phone': phone,
         'region': _applyRegionCtrl.text.trim().isEmpty
-            ? 'Nairobi'
+            ? 'Global'
             : _applyRegionCtrl.text.trim(),
         if (_applyWingCtrl.text.trim().isNotEmpty)
           'parentWingCode': _applyWingCtrl.text.trim().toUpperCase(),
@@ -1141,7 +1141,7 @@ class _FieldAgentStaffScreenState extends ConsumerState<FieldAgentStaffScreen> {
         'fullName': _subNameCtrl.text.trim(),
         'phone': _subPhoneCtrl.text.trim(),
         'region': _subRegionCtrl.text.trim().isEmpty
-            ? (_agent['region'] ?? 'Nairobi')
+            ? (_agent['region'] ?? 'Global')
             : _subRegionCtrl.text.trim(),
         'parentWingCode': wingCode,
       });

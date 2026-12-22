@@ -112,7 +112,7 @@ const HEAT_TEMPLATES: HeatTemplate[] = [
 
 const REDIS_HEATS_KEY = 'showdown:heats:v1';
 const HEAT_MAX_PLAYERS = 5;
-const HEAT_RAKE_RATE = 0.1; // 10% automated Showdown Heat operations fee
+const HEAT_RAKE_RATE = 0.2; // 20% automated AI Computer Vision Showdown Heat fee
 
 @Injectable()
 export class ShowdownHeatsService {
@@ -426,7 +426,7 @@ export class ShowdownHeatsService {
 
   async createHeatSession(heatId: string, userId: string) {
     if (!this.visionService) {
-      throw new BadRequestException('Computer vision referee service is unavailable.');
+      throw new BadRequestException('AI computer vision referee service is unavailable.');
     }
     const heats = await this.loadHeats();
     const heat = heats.find((h) => h.id === heatId);
@@ -458,7 +458,7 @@ export class ShowdownHeatsService {
     },
   ) {
     if (!this.visionService) {
-      throw new BadRequestException('Computer vision referee service is unavailable.');
+      throw new BadRequestException('AI computer vision referee service is unavailable.');
     }
     const heats = await this.loadHeats();
     const heat = heats.find((h) => h.id === heatId);

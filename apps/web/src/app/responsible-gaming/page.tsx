@@ -24,7 +24,7 @@ export default function ResponsibleGamingPage() {
           Responsible Skill-Based Gaming
         </h1>
         <p className="text-sm text-muted-foreground leading-relaxed">
-          Playverzus is committed to transparent, fair, and responsible skill competitions across games and video challenges—verified by computer vision and backed by institutional smart escrow.
+          Playverzus is committed to transparent, fair, and responsible skill competitions across games and live challenges—verified automatically by AI computer vision and backed by institutional smart escrow.
         </p>
       </div>
 
@@ -35,7 +35,7 @@ export default function ResponsibleGamingPage() {
           </div>
           <h2 className="font-bold text-sm text-foreground">100% Skill-Determined</h2>
           <p className="text-xs text-muted-foreground leading-relaxed">
-            All duels, video skill challenges, and 5-player Blitz tournaments are decided solely by computer-vision verified skill and performance. Chance elements are completely absent.
+            All duels, live skill challenges, and 5-player Blitz tournaments are decided solely by AI computer-vision verified skill and performance. Chance elements are completely absent.
           </p>
         </Card>
 
@@ -87,9 +87,9 @@ export default function ResponsibleGamingPage() {
         </section>
 
         <section className="space-y-2">
-          <h2 className="text-base font-bold text-foreground">4. Computer Vision Verification &amp; Anti-Fraud Guarantee</h2>
+          <h2 className="text-base font-bold text-foreground">4. AI Computer Vision Verification &amp; Anti-Fraud Guarantee</h2>
           <p>
-            Contest integrity across live games and video skill challenges is certified by automated computer-vision verification, backed by fair ranked vs. unranked leaderboard safeguards. Any participant found submitting edited or recycled footage, bypassing live session codes, using unauthorized software, or colluding faces immediate disqualification and forfeiture of entry stakes.
+            Contest integrity across live games and live camera skill challenges is certified automatically by AI computer-vision verification (zero manual video/image uploads), backed by fair ranked vs. unranked leaderboard safeguards. Any participant found tampering with live feeds, bypassing session codes, using unauthorized software, or colluding faces immediate disqualification and forfeiture of entry stakes.
           </p>
         </section>
       </div>

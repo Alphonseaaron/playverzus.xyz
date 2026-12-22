@@ -17,7 +17,6 @@ import {
   Gamepad2,
   Share2,
   Camera,
-  Upload,
   Tv,
   Smartphone,
   Image as ImageIcon,
@@ -148,18 +147,6 @@ export function MatchRoom({
   const [notificationsGranted, setNotificationsGranted] = useState(false);
   const [streamPlatform, setStreamPlatform] = useState<'TWITCH' | 'YOUTUBE'>('TWITCH');
   const [streamChannel, setStreamChannel] = useState(myGamertag || '');
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
-
-  const handleScreenshotUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    notifyUser('Analyzing Match Screenshot...', {
-      body: 'Extracting victory HUD & score via optical anti-cheat.',
-      sound: 'connect',
-    });
-    await capture.uploadScoreboardScreenshot(file);
-    if (fileInputRef.current) fileInputRef.current.value = '';
-  };
 
   const handleSelectGame = (game: CatalogGame) => {
     setActiveGame(game);
@@ -863,16 +850,7 @@ export function MatchRoom({
       {/* Live Head-to-Head Scoreboard */}
       <LiveScore matchId={matchId} />
 
-      {/* Hidden File Input for Mobile / Screenshot Verification */}
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={handleScreenshotUpload}
-      />
-
-      {/* Seamless Background Verification */}
+      {/* Seamless Automatic AI Computer Vision Verification (Zero Manual Uploads) */}
       {isParticipant && (
         <Card className="p-6 sm:p-8 space-y-5 border border-border bg-card shadow-xl">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -880,13 +858,13 @@ export function MatchRoom({
               <div className="flex items-center gap-2">
                 <span className={`w-2.5 h-2.5 rounded-full ${capture.status === 'CAPTURING' ? 'bg-emerald-500 animate-pulse' : 'bg-primary'}`} />
                 <h3 className="text-base sm:text-lg font-bold tracking-tight text-foreground">
-                  {capture.status === 'CAPTURING' ? 'Game Window Connected & Active' : 'Automatic Match Verification'}
+                  {capture.status === 'CAPTURING' ? 'Game Window Connected & Active' : 'Automatic AI Computer Vision Verification'}
                 </h3>
               </div>
               <p className="text-xs text-muted-foreground mt-1">
                 {capture.status === 'CAPTURING'
-                  ? 'All scores and victory conditions are automatically tracked in the background. Simply play your game.'
-                  : 'Select your game window on PC, link your console stream, or upload a match screenshot on mobile.'}
+                  ? 'All scores and victory conditions are automatically tracked in the background by AI Computer Vision. Simply play your game.'
+                  : 'Connect your live game window, auto live camera, or console stream — zero manual uploads.'}
               </p>
             </div>
 
@@ -913,14 +891,14 @@ export function MatchRoom({
                     <span>Connect Game Window</span>
                   </Button>
                   <Button
-                    onClick={() => fileInputRef.current?.click()}
+                    onClick={capture.startCompanionCamera}
                     variant="secondary"
                     size="default"
                     className="gap-2 font-bold"
-                    title="Upload end-of-game victory scoreboard screenshot (ideal for mobile)"
+                    title="Automatic live AI Computer Vision camera verification (no manual uploads)"
                   >
-                    <Upload className="w-4 h-4" />
-                    <span>Upload Screenshot</span>
+                    <Camera className="w-4 h-4" />
+                    <span>Auto Live Camera</span>
                   </Button>
                   <Button
                     onClick={() => setPermissionsModalOpen(true)}
@@ -1046,30 +1024,31 @@ export function MatchRoom({
               </Button>
             </div>
 
-            {/* Option 2: Mobile (Screenshot OCR Upload) */}
+            {/* Option 2: Mobile & Physical Challenges (Auto Live AI Camera) */}
             <div className="p-4 rounded-xl bg-secondary border border-border space-y-3 flex flex-col justify-between">
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
                     <Smartphone className="w-3.5 h-3.5 text-primary" />
-                    <span>Mobile Screenshot</span>
+                    <span>Auto Live AI Camera</span>
                   </span>
-                  <Badge variant={capture.mode === 'SCREENSHOT_UPLOAD' ? 'success' : 'outline'}>
-                    {capture.mode === 'SCREENSHOT_UPLOAD' ? 'Verified ✓' : 'Mobile Web'}
+                  <Badge variant={capture.mode === 'CAMERA' ? 'success' : 'outline'}>
+                    {capture.mode === 'CAMERA' ? 'Live ✓' : 'Auto Live'}
                   </Badge>
                 </div>
                 <p className="text-[11px] text-muted-foreground leading-relaxed">
-                  Mobile web cannot record background apps. Snap a game-over screenshot and upload for instant 2-second AI verification.
+                  Zero manual uploads. Start an automatic live AI Computer Vision camera feed to verify mobile screens or physical skill challenges in real time.
                 </p>
               </div>
               <Button
                 variant="secondary"
                 size="sm"
-                onClick={() => fileInputRef.current?.click()}
+                onClick={capture.startCompanionCamera}
+                disabled={capture.status === 'CAPTURING'}
                 className="w-full text-xs font-bold gap-1.5"
               >
-                <Upload className="w-3.5 h-3.5" />
-                <span>Upload Screenshot</span>
+                <Camera className="w-3.5 h-3.5" />
+                <span>Start Auto Live Camera</span>
               </Button>
             </div>
 

@@ -400,27 +400,37 @@ class _MatchRoomScreenState extends ConsumerState<MatchRoomScreen> {
     }
   }
 
-  Future<void> _submitVisionMedia() async {
+  Future<void> _runAutoVisionCapture({bool useCamera = false}) async {
     if (_visionBusy) return;
-    final picked = await VisionCapture.pickMedia();
-    if (picked == null) {
-      if (!mounted) return;
-      ref.read(toastProvider.notifier).show(
-            'No media selected',
-            body: 'Choose a screenshot or short video clip for computer vision verification.',
-            tone: ToastTone.info,
-          );
-      return;
-    }
-
     setState(() => _visionBusy = true);
     try {
+      // Auto-mint live session verification code if not minted yet
+      if (_visionNonce == null) {
+        final sRes = await ApiClient.post('/matches/${widget.matchId}/vision-session');
+        if (sRes is Map<String, dynamic> && sRes['nonce'] != null) {
+          _visionNonce = sRes['nonce'].toString();
+        }
+      }
+
+      final captured = useCamera
+          ? await VisionCapture.captureLiveCamera()
+          : await VisionCapture.captureLiveScreen();
+      if (captured == null || captured.frames.isEmpty) {
+        if (!mounted) return;
+        ref.read(toastProvider.notifier).show(
+              'Auto AI Computer Vision Capture Cancelled',
+              body: useCamera
+                  ? 'Allow live camera access to verify your attempt automatically (manual uploads are disabled).'
+                  : 'Allow live screen capture to verify your match automatically (manual uploads are disabled).',
+              tone: ToastTone.info,
+            );
+        return;
+      }
+
       final res = await ApiClient.post(
         '/matches/${widget.matchId}/vision-submit',
         data: {
-          if (picked.frames.isNotEmpty) 'frames': picked.frames,
-          if (picked.videoBase64 != null) 'videoBase64': picked.videoBase64,
-          if (picked.videoMimeType != null) 'videoMimeType': picked.videoMimeType,
+          'frames': captured.frames,
           if (_visionNonce != null) 'expectedNonce': _visionNonce,
           'isFinal': _scoreProofFinal,
         },
@@ -434,11 +444,11 @@ class _MatchRoomScreenState extends ConsumerState<MatchRoomScreen> {
         final flags = (vision?['flags'] as List?)?.join(' ') ?? '';
         _visionVerified = verified;
         _visionSummary = verified
-            ? 'Vision Verified: ${vision?['rawSummary'] ?? '$metric $unit'} (${conf.toStringAsFixed(0)}% confidence)'
-            : (flags.isNotEmpty ? flags : 'Could not verify score cleanly from media.');
+            ? 'AI Vision Verified: ${vision?['rawSummary'] ?? '$metric $unit'} (${conf.toStringAsFixed(0)}% confidence)'
+            : (flags.isNotEmpty ? flags : 'Could not verify score cleanly from live stream.');
         if (!mounted) return;
         ref.read(toastProvider.notifier).show(
-              verified ? 'Computer Vision Proof Verified' : 'Capture Needs Review',
+              verified ? 'AI Computer Vision Verified' : 'Live Capture Needs Retry',
               body: _visionSummary,
               tone: verified ? ToastTone.success : ToastTone.warning,
             );
@@ -1155,19 +1165,32 @@ class _MatchRoomScreenState extends ConsumerState<MatchRoomScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      const Icon(
-                        CupertinoIcons.videocam_fill,
-                        size: 15,
-                        color: HigColors.brandBright,
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            CupertinoIcons.videocam_fill,
+                            size: 15,
+                            color: HigColors.brandBright,
+                          ),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              'Auto AI Computer Vision Referee',
+                              style:
+                                  HigTypography.headline().copyWith(fontSize: 12.5),
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          'Computer Vision Proof (Video / Capture)',
-                          style: HigTypography.headline().copyWith(fontSize: 12.5),
-                        ),
+                      const HigBadge(
+                        label: 'AUTO LIVE · NO UPLOADS',
+                        tone: HigBadgeTone.emerald,
                       ),
                     ],
                   ),
@@ -1235,13 +1258,22 @@ class _MatchRoomScreenState extends ConsumerState<MatchRoomScreen> {
                         onPressed: _mintVisionNonce,
                       ),
                       HigButton(
-                        label: 'Upload Clip / Capture',
-                        icon: CupertinoIcons.cloud_upload_fill,
+                        label: 'Auto Live Screen Verify',
+                        icon: CupertinoIcons.viewfinder,
                         size: HigButtonSize.small,
                         variant: HigButtonVariant.primary,
                         loading: _visionBusy,
-                        onPressed: _submitVisionMedia,
+                        onPressed: () => _runAutoVisionCapture(useCamera: false),
                       ),
+                      if (!_isRankedMatch)
+                        HigButton(
+                          label: 'Auto Live Camera',
+                          icon: CupertinoIcons.videocam_fill,
+                          size: HigButtonSize.small,
+                          variant: HigButtonVariant.emerald,
+                          loading: _visionBusy,
+                          onPressed: () => _runAutoVisionCapture(useCamera: true),
+                        ),
                     ],
                   ),
                 ],

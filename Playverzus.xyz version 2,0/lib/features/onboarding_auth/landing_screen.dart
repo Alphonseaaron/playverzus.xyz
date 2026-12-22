@@ -657,7 +657,7 @@ class _HeroCopyColumn extends StatelessWidget {
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(
-                    'Kenya Launch · Compete Worldwide',
+                    'Global Arena · Compete Worldwide',
                     style: HigTypography.footnote(color: HigColors.labelPrimary)
                         .copyWith(fontWeight: FontWeight.w600),
                   ),
@@ -932,12 +932,12 @@ class _MoreThanMatchmakingSection extends StatelessWidget {
 
     final cards = [
       _FormatFeatureCard(
-        badgeLabel: 'COMPUTER VISION',
+        badgeLabel: 'AI COMPUTER VISION',
         badgeTone: HigBadgeTone.emerald,
         badgeDot: true,
-        title: '1v1 Game & Video Challenges',
+        title: '1v1 Game & Live Video Challenges',
         description:
-            'Compete in ${selectedGame.shortName}, any supported title, or skill video challenges—computer vision extracts stats and verifies outcomes automatically.',
+            'Compete in ${selectedGame.shortName}, any supported title, or live skill challenges—AI computer vision extracts stats and verifies outcomes automatically.',
         primaryActionLabel: 'PLAY NOW',
         onPrimaryAction: onPlayNow,
       ),
@@ -989,7 +989,7 @@ class _MoreThanMatchmakingSection extends StatelessWidget {
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 520),
             child: BrandInlineText(
-              'playverzus.xyz uses computer vision to collect stats from any game screen or challenge video—powering verified 1v1 duels, 5-player Blitz tournaments, and fair competitive ladders.',
+              'playverzus.xyz uses automated AI computer vision to collect stats from any live game screen or camera challenge—powering verified 1v1 duels, 5-player Blitz tournaments, and fair competitive ladders.',
               style: HigTypography.body(color: HigColors.labelSecondary)
                   .copyWith(fontSize: 14.5),
             ),
@@ -1234,37 +1234,37 @@ class _RankingsSection extends StatelessWidget {
   static List<_SamplePlayerRow> _playerRowsFor(String gameId) {
     if (gameId == 'cs2') {
       return const [
-        _SamplePlayerRow(1, 'maverick_ke', 'KE', 2410),
+        _SamplePlayerRow(1, 'maverick_gg', 'US', 2410),
         _SamplePlayerRow(2, 'kuro_gg', 'GB', 2285),
-        _SamplePlayerRow(3, 'donk_nbo', 'KE', 2140),
+        _SamplePlayerRow(3, 'lucas_br', 'BR', 2140),
         _SamplePlayerRow(4, 'nexa_za', 'ZA', 1980),
         _SamplePlayerRow(5, 'ryze_eu', 'DE', 1875),
       ];
     }
     if (gameId == 'tekken8') {
       return const [
-        _SamplePlayerRow(1, 'jin_nairobi', 'KE', 2290),
-        _SamplePlayerRow(2, 'kazuya_ke', 'KE', 2120),
+        _SamplePlayerRow(1, 'jin_tokyo', 'JP', 2290),
+        _SamplePlayerRow(2, 'kazuya_kr', 'KR', 2120),
         _SamplePlayerRow(3, 'devil_uk', 'GB', 1995),
         _SamplePlayerRow(4, 'reina_ng', 'NG', 1860),
         _SamplePlayerRow(5, 'law_us', 'US', 1730),
       ];
     }
     return const [
-      _SamplePlayerRow(1, 'ziyad_fc', 'KE', 2380),
-      _SamplePlayerRow(2, 'otieno_10', 'KE', 2190),
-      _SamplePlayerRow(3, 'salim_pro', 'TZ', 2045),
+      _SamplePlayerRow(1, 'ziyad_fc', 'AE', 2380),
+      _SamplePlayerRow(2, 'mateo_10', 'ES', 2190),
+      _SamplePlayerRow(3, 'thiago_pro', 'BR', 2045),
       _SamplePlayerRow(4, 'wellington', 'GB', 1910),
-      _SamplePlayerRow(5, 'khalid_fc', 'AE', 1785),
+      _SamplePlayerRow(5, 'khalid_fc', 'SA', 1785),
     ];
   }
 
   static const List<_SampleSquadRow> _squadRows = [
-    _SampleSquadRow(1, 'Nairobi Wolves', 'KE', 14, 12, 2, 36),
-    _SampleSquadRow(2, 'Mombasa Apex', 'KE', 14, 11, 3, 33),
-    _SampleSquadRow(3, 'Eldoret Five', 'KE', 13, 10, 3, 30),
+    _SampleSquadRow(1, 'Apex Vanguard', 'US', 14, 12, 2, 36),
+    _SampleSquadRow(2, 'Tokyo Drift', 'JP', 14, 11, 3, 33),
+    _SampleSquadRow(3, 'London Royals', 'GB', 13, 10, 3, 30),
     _SampleSquadRow(4, 'Lagos Legion', 'NG', 14, 10, 4, 30),
-    _SampleSquadRow(5, 'London Royals', 'GB', 13, 9, 4, 27),
+    _SampleSquadRow(5, 'Sao Paulo Five', 'BR', 13, 9, 4, 27),
   ];
 
   @override
@@ -1753,7 +1753,7 @@ class _BiggerThanOneTitleSection extends StatelessWidget {
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 590),
             child: BrandInlineText(
-              'From ${games.length}+ featured PC, console, mobile, and built-in arenas to custom video skill challenges, playverzus.xyz collects stats with computer vision to power 1v1 duels, 5-player Blitz tournaments, and global ladders.',
+              'From ${games.length}+ featured PC, console, mobile, and built-in arenas to live camera skill challenges, playverzus.xyz collects stats automatically with AI computer vision to power 1v1 duels, 5-player Blitz tournaments, and global ladders.',
               textAlign: TextAlign.center,
               style: HigTypography.footnote(color: HigColors.labelSecondary)
                   .copyWith(fontSize: 14, height: 1.55),
@@ -1976,9 +1976,13 @@ class _LandingFooter extends StatelessWidget {
           runSpacing: 8,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            CountryFlag(code: 'KE', width: 20, height: 14),
+            Icon(
+              CupertinoIcons.globe,
+              size: 16,
+              color: HigColors.brandBright,
+            ),
             HigBadge(
-              label: 'COMPUTER VISION SKILL ARENA',
+              label: 'AI COMPUTER VISION SKILL ARENA',
               tone: HigBadgeTone.neutral,
             ),
           ],
@@ -2062,7 +2066,7 @@ class _LandingFooter extends StatelessWidget {
               alignment: WrapAlignment.spaceBetween,
               children: [
                 Text(
-                  '© 2026 Playverzus Technologies Inc. · Nairobi · Delaware · London · Computer Vision Skill Competition Infrastructure',
+                  '© 2026 Playverzus Technologies Inc. · Global Worldwide Operations · AI Computer Vision Skill Competition Infrastructure',
                   style: HigTypography.caption(color: HigColors.labelTertiary)
                       .copyWith(fontSize: 11.5),
                 ),

@@ -115,7 +115,7 @@ const ALL_DIAGS: ReadonlyArray<[number, number]> = [
 
 /**
  * Generates legal single-step moves or captures for the active side under
- * Kenyan / African Flying-King 8x8 Draft rules:
+ * International Flying-King 8x8 Draft rules:
  * - Men step forward 1 diagonal square, capture diagonally forward OR backward.
  * - Kings slide any distance along empty diagonals and capture at range,
  *   landing on any unobstructed empty square beyond the jumped enemy piece.

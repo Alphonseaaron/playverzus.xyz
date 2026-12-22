@@ -118,7 +118,7 @@ describe('Playverzus Authoritative Chess & Checkers/Draft Engines', () => {
     expect(hasChessMatingMaterial(rookEndgame, 'w')).toBe(true);
   });
 
-  it('enforces Kenyan Draft mandatory captures, multi-jump chains, Flying Kings, and settlement', async () => {
+  it('enforces Flying-King Draft mandatory captures, multi-jump chains, Flying Kings, and settlement', async () => {
     // 1. Initial setup has 12 vs 12 pieces and legal quiet moves from row 5 (rank 3)
     const initSnap = createInitialDraftSnapshot();
     const initLegal = computeDraftLegalMoves(initSnap);
@@ -208,7 +208,7 @@ describe('Playverzus Authoritative Chess & Checkers/Draft Engines', () => {
           profileId: '00000000-0000-0000-0000-000000000023',
           playerA: 'user-a',
           playerB: 'user-b',
-          playerAUsername: 'NairobiKing',
+          playerAUsername: 'GlobalKing',
           playerBUsername: 'LagosQueen',
           tournamentId: null,
         })),
@@ -219,7 +219,7 @@ describe('Playverzus Authoritative Chess & Checkers/Draft Engines', () => {
 
     const draftState = await svc.getState('match-draft-1');
     expect(draftState.variant).toBe('CHECKERS_DRAFT');
-    expect(draftState.rulePreset).toBe('KENYAN_DRAFT_8X8');
+    expect(draftState.rulePreset).toBe('FLYING_KING_DRAFT_8X8');
 
     const resigned = await svc.resign('match-draft-1', 'user-a');
     expect(resigned.status).toBe('FINISHED');

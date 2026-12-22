@@ -46,10 +46,18 @@ void main() {
   });
   test('Official catalog contains all 23 games with multi-platform filters', () {
     expect(officialGames.length, 23);
+    final chessCom = findOfficialGameById('chess');
     final chess = findOfficialGameById('pvz_chess');
     final draft = findOfficialGameById('pvz_checkers');
+    expect(chessCom.id, 'chess');
+    expect(chessCom.isBuiltInBoardGame, isFalse);
     expect(chess.isBuiltInBoardGame, isTrue);
     expect(draft.isBuiltInBoardGame, isTrue);
+    expect(
+      {chessCom.posterAsset, chess.posterAsset, draft.posterAsset}.length,
+      3,
+      reason: 'Chess.com, Playverzus Blitz Chess, and Draft & Checkers must have 3 completely distinct images',
+    );
     expect(chess.gameType, 'BINARY_RESULT');
     expect(draft.gameType, 'BINARY_RESULT');
     expect(chess.shortName, 'PVZ CHESS');
@@ -370,23 +378,24 @@ void main() {
     expect(expressW.profitKes, 35);
     expect(expressW.netToMpesaKes, 915);
     final expressCm = PaymentFeeSchedule.crossmintWithdrawalBreakdown(
-      20.0,
+      25.0,
       expressPayout: true,
     );
-    expect(expressCm.feeUsd, 1.50);
-    expect(expressCm.profitUsd, 0.50);
-    expect(expressCm.netToWalletUsd, 18.50);
+    expect(expressCm.feeUsd, 2.50);
+    expect(expressCm.profitUsd, 1.00);
+    expect(expressCm.netToWalletUsd, 22.50);
 
     // 3. Differentiated Platform Rake & 2-Tier Agent Split locks >= 80% of rake for Company Production first
-    expect(PlatformRakeSchedule.duelRakeRate(5.0), 0.15);
-    expect(PlatformRakeSchedule.duelRakeRate(10.0), 0.125);
-    expect(PlatformRakeSchedule.blitzRakeRate(1), 0.16);
-    expect(PlatformRakeSchedule.blitzRakeRate(3), 0.20);
-    expect(PlatformRakeSchedule.blitzRakeRate(5), 0.22);
+    expect(PlatformRakeSchedule.duelRakeRate(5.0), 0.18);
+    expect(PlatformRakeSchedule.duelRakeRate(10.0), 0.15);
+    expect(PlatformRakeSchedule.duelRakeRate(50.0), 0.125);
+    expect(PlatformRakeSchedule.blitzRakeRate(1), 0.20);
+    expect(PlatformRakeSchedule.blitzRakeRate(3), 0.22);
+    expect(PlatformRakeSchedule.blitzRakeRate(5), 0.25);
 
     final subWingSplit = PlatformRakeSchedule.splitMatchRakeKes(
       totalPotKes: 6500,
-      rakeRate: PlatformRakeSchedule.blitzRakeRate(3), // 20% = KES 1300 rake
+      rakeRate: PlatformRakeSchedule.blitzRakeRate(1), // 20% = 1300 rake
       hasAgent: true,
       isSubAgentUnderWing: true,
     );
@@ -443,7 +452,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('PLAYER PRIVACY POLICY'), findsOneWidget);
     expect(
-      find.text('Privacy-First Computer Vision & Video Verification'),
+      find.text('Privacy-First AI Computer Vision & Live Verification'),
       findsOneWidget,
     );
 
@@ -724,11 +733,11 @@ void main() {
     expect(find.text('Deposit USDC Directly on Base'), findsOneWidget);
     expect(find.text('M-PESA (KES)'), findsNothing);
 
-    // Switch to Withdraw tab -> verify preset chips, flat USDC 1.00 fee explanation, and min USDC 5 check
+    // Switch to Withdraw tab -> verify preset chips, flat USDC 1.50 fee explanation, and min USDC 5 check
     await tester.ensureVisible(find.text('Withdraw'));
     await tester.tap(find.text('Withdraw'));
     await tester.pump();
-    expect(find.text('USDC 20 · Best Value'), findsOneWidget);
+    expect(find.text('USDC 25 · Best Value'), findsOneWidget);
     expect(find.textContaining('Best value withdrawal'), findsOneWidget);
 
     // Entering below 5 USDC shows clear red validation error
@@ -741,15 +750,15 @@ void main() {
     await tester.pump();
     expect(find.text('Minimum withdrawal is USDC 5.00.'), findsOneWidget);
 
-    // Tap USDC 5 (Min) -> shows clear explanation of the flat USDC 1.00 fee and recommends USDC 20+
+    // Tap USDC 5 (Min) -> shows clear explanation of the flat USDC 1.50 fee and recommends USDC 25+
     await tester.ensureVisible(find.text('USDC 5 (Min)'));
     await tester.tap(find.text('USDC 5 (Min)'));
     await tester.pump();
     expect(
-      find.textContaining('On-chain payout fee is a flat USDC 1.00 per transfer'),
+      find.textContaining('On-chain payout fee is a flat USDC 1.50 per transfer'),
       findsOneWidget,
     );
-    expect(find.textContaining('Suggested best withdrawal: USDC 20+'),
+    expect(find.textContaining('Suggested best withdrawal: USDC 25+'),
         findsOneWidget);
   });
 
@@ -1202,9 +1211,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Withdraw USDC on Base'), findsOneWidget);
 
-    // Selecting USDC 20 · Best Value shows flat USDC 1.00 on-chain payout fee
-    await tester.ensureVisible(find.text('USDC 20 · Best Value'));
-    await tester.tap(find.text('USDC 20 · Best Value'));
+    // Selecting USDC 25 · Best Value shows flat USDC 1.50 on-chain payout fee
+    await tester.ensureVisible(find.text('USDC 25 · Best Value'));
+    await tester.tap(find.text('USDC 25 · Best Value'));
     await tester.pumpAndSettle();
     expect(find.textContaining('On-Chain Payout Fee'), findsOneWidget);
   });
@@ -1258,8 +1267,8 @@ void main() {
     await tester.tap(find.text('Withdraw'));
     await tester.pump(const Duration(milliseconds: 200));
     expect(tester.takeException(), isNull);
-    expect(find.text('Standard (USDC 1)'), findsOneWidget);
-    expect(find.text('VIP (+USDC 0.50)'), findsOneWidget);
+    expect(find.text('Standard (USDC 1.50)'), findsOneWidget);
+    expect(find.text('VIP (+USDC 1.00)'), findsOneWidget);
   });
 
   testWidgets(
@@ -1555,7 +1564,7 @@ void main() {
   });
 
   test(
-      'LocalBoardArenaSession enforces FIDE Chess checkmate and Kenyan Draft Flying-King captures',
+      'LocalBoardArenaSession enforces FIDE Chess checkmate and Flying-King Draft captures',
       () {
     // 1. FIDE Blitz Chess: Scholar's Mate
     final chess = LocalBoardArenaSession(variant: BoardVariant.chess);
@@ -1574,7 +1583,7 @@ void main() {
     expect(mateState.outcome?.winnerSide, 'A');
     expect(mateState.outcome?.reason, 'CHECKMATE');
 
-    // 2. Kenyan Draft & Checkers: Dark-square parity & mandatory capture enforcement
+    // 2. Flying-King Draft & Checkers: Dark-square parity & mandatory capture enforcement
     final draft = LocalBoardArenaSession(variant: BoardVariant.checkersDraft);
     expect(draft.state.status, 'ACTIVE');
     // Standard opening step for White from c3 -> d4
@@ -1590,7 +1599,7 @@ void main() {
   });
 
   testWidgets(
-      'PlayverzusBoardArena renders Blitz Chess & Kenyan Draft cleanly on mobile and desktop with interactive moves',
+      'PlayverzusBoardArena renders Blitz Chess & Flying-King Draft cleanly on mobile and desktop with interactive moves',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(375, 812);
     tester.view.devicePixelRatio = 1.0;
@@ -1628,7 +1637,7 @@ void main() {
     // Drain any 420ms practice bot reply & clean up widget tree before testing Draft
     await tester.pump(const Duration(milliseconds: 700));
 
-    // Switch to Kenyan Draft on desktop viewport
+    // Switch to Flying-King Draft on desktop viewport
     tester.view.physicalSize = const Size(1280, 960);
     await tester.pumpWidget(
       const MaterialApp(
@@ -1638,7 +1647,7 @@ void main() {
               variant: BoardVariant.checkersDraft,
               practiceMode: true,
               currentUserId: 'qa-player-1',
-              currentUsername: 'WanjikuDraft',
+              currentUsername: 'ElenaDraft',
             ),
           ),
         ),
@@ -1646,11 +1655,11 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 100));
 
-    expect(find.text('KENYAN DRAFT · FLYING KING'), findsOneWidget);
-    expect(find.text('WanjikuDraft (You)'), findsOneWidget);
+    expect(find.text('FLYING-KING DRAFT · 8×8'), findsOneWidget);
+    expect(find.text('ElenaDraft (You)'), findsOneWidget);
     expect(find.byType(BoardPieceWidget), findsNWidgets(24));
 
-    // Execute White Kenyan Draft opening c3 -> d4
+    // Execute White Flying-King Draft opening c3 -> d4
     await tester.tap(find.byKey(const ValueKey('board_sq_c3')));
     await tester.pump(const Duration(milliseconds: 50));
     await tester.tap(find.byKey(const ValueKey('board_sq_d4')));
@@ -1782,7 +1791,7 @@ class _TestArenaNotifier extends ArenaDataNotifier {
           format: 'BO1',
           stakeUsd: 5.0,
           isCash: true,
-          region: 'KE',
+          region: 'Global',
           opponentName: 'RivalPlayer',
           status: 'LIVE',
         ),
@@ -1790,7 +1799,7 @@ class _TestArenaNotifier extends ArenaDataNotifier {
       tournaments: [
         const TournamentModel(
           id: 't_chess_test',
-          name: 'Nairobi Chess Blitz Open',
+          name: 'Global Chess Blitz Open',
           gameId: 'chess',
           format: 'SINGLE_ELIM',
           size: 8,
@@ -1815,7 +1824,7 @@ class _TestAdminSessionNotifier extends PlayerSessionNotifier {
       userId: 'admin-qa-1',
       username: 'owner_admin',
       email: 'owner@playverzus.xyz',
-      countryCode: 'KE',
+      countryCode: 'US',
       role: 'ADMIN',
       studioName: '',
       elo: 1200,

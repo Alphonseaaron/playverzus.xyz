@@ -189,7 +189,7 @@ export class BoardGamesService {
       state: {
         matchId: params.matchId,
         variant: 'CHECKERS_DRAFT',
-        rulePreset: 'KENYAN_DRAFT_8X8',
+        rulePreset: 'FLYING_KING_DRAFT_8X8',
         status,
         version: 1,
         turn: snap.turn,

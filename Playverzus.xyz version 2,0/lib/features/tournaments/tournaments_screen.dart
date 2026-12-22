@@ -102,26 +102,31 @@ class _TournamentsScreenState extends ConsumerState<TournamentsScreen> {
     }
   }
 
-  Future<void> _submitHeatMedia(Map<String, dynamic> heat) async {
+  Future<void> _startAutoHeatCapture(Map<String, dynamic> heat) async {
     final heatId = (heat['id'] ?? '').toString();
     if (heatId.isEmpty) return;
-    final picked = await VisionCapture.pickMedia();
-    if (picked == null) {
-      if (!mounted) return;
-      ref.read(toastProvider.notifier).show(
-            'No media selected',
-            body: 'Choose a short video clip or screenshot showing your run and live code.',
-            tone: ToastTone.info,
-          );
-      return;
-    }
+    final category = (heat['category'] ?? 'MOBILE_GAME').toString();
+    final useCamera = category == 'FITNESS_VIDEO' || category == 'SPORTS_VIDEO';
 
     setState(() => _heatBusyId = heatId);
     try {
+      final captured = useCamera
+          ? await VisionCapture.captureLiveCamera()
+          : await VisionCapture.captureLiveScreen();
+      if (captured == null || captured.frames.isEmpty) {
+        if (!mounted) return;
+        ref.read(toastProvider.notifier).show(
+              'Auto AI Computer Vision Capture Cancelled',
+              body: useCamera
+                  ? 'Allow live camera access to verify your live attempt automatically (no manual file uploads).'
+                  : 'Allow live screen capture to verify your live run automatically (no manual file uploads).',
+              tone: ToastTone.info,
+            );
+        return;
+      }
+
       final res = await ApiClient.post('/tournaments/heats/$heatId/submit', data: {
-        if (picked.frames.isNotEmpty) 'frames': picked.frames,
-        if (picked.videoBase64 != null) 'videoBase64': picked.videoBase64,
-        if (picked.videoMimeType != null) 'videoMimeType': picked.videoMimeType,
+        'frames': captured.frames,
         if (_heatNonces[heatId] != null) 'expectedNonce': _heatNonces[heatId],
       });
       if (res is Map<String, dynamic>) {
@@ -131,11 +136,11 @@ class _TournamentsScreenState extends ConsumerState<TournamentsScreen> {
         final unit = (vision?['unit'] ?? heat['unit'] ?? 'pts').toString();
         final flags = (vision?['flags'] as List?)?.join(' ') ?? '';
         _heatResults[heatId] = accepted
-            ? 'Verified: $metric $unit (Rank #${res['rank'] ?? '-'})'
-            : (flags.isNotEmpty ? flags : 'Could not verify score from clip.');
+            ? 'AI Vision Verified: $metric $unit (Rank #${res['rank'] ?? '-'})'
+            : (flags.isNotEmpty ? flags : 'Could not verify score from live feed.');
         if (!mounted) return;
         ref.read(toastProvider.notifier).show(
-              accepted ? 'Showdown Run Verified!' : 'Verification Flagged',
+              accepted ? 'Showdown Run Verified!' : 'Live Capture Needs Retry',
               body: _heatResults[heatId],
               tone: accepted ? ToastTone.success : ToastTone.warning,
             );
@@ -384,19 +389,23 @@ class _TournamentsScreenState extends ConsumerState<TournamentsScreen> {
                           size: 18,
                         ),
                         const SizedBox(width: 6),
-                        Text('Computer Vision Showdown Heats',
-                            style: HigTypography.title3()),
+                        Flexible(
+                          child: Text(
+                            'AI Computer Vision Showdown Heats',
+                            style: HigTypography.title3(),
+                          ),
+                        ),
                       ],
                     ),
                     const HigBadge(
-                      label: 'ASYNC 5-PLAYER · 70/30 SPLIT',
+                      label: 'AUTO LIVE CAPTURE · 70/30 SPLIT',
                       tone: HigBadgeTone.indigo,
                     ),
                   ],
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Play on your own schedule inside the heat window. Mint your PVZ-XXXX live code, submit a verified clip or run capture, and rank #1–#5 automatically.',
+                  'Compete anytime inside the heat window. Mint your PVZ-XXXX live code, start automatic live AI computer vision capture (zero manual file uploads), and rank #1–#5 automatically.',
                   style: HigTypography.footnote(),
                 ),
                 const SizedBox(height: 12),
@@ -594,12 +603,15 @@ class _TournamentsScreenState extends ConsumerState<TournamentsScreen> {
                                         onPressed: () => _refreshHeatCode(heatId),
                                       ),
                                       HigButton(
-                                        label: 'Submit Video / Capture',
-                                        icon: CupertinoIcons.cloud_upload_fill,
+                                        label: (heat['category'] == 'FITNESS_VIDEO' ||
+                                                heat['category'] == 'SPORTS_VIDEO')
+                                            ? 'Start Live AI Camera'
+                                            : 'Start Auto AI Screen Verify',
+                                        icon: CupertinoIcons.viewfinder,
                                         size: HigButtonSize.small,
                                         variant: HigButtonVariant.emerald,
                                         loading: _heatBusyId == heatId,
-                                        onPressed: () => _submitHeatMedia(heat),
+                                        onPressed: () => _startAutoHeatCapture(heat),
                                       ),
                                     ],
                                   ],

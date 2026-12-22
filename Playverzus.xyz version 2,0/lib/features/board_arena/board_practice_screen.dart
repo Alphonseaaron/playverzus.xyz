@@ -64,7 +64,7 @@ class BoardArenaPracticeScreen extends ConsumerWidget {
                           children: [
                             Text(
                               isDraft
-                                  ? 'Playverzus Kenyan Draft & Checkers'
+                                  ? 'Playverzus Draft & Checkers'
                                   : 'Playverzus Blitz Chess',
                               style: HigTypography.headline(),
                             ),

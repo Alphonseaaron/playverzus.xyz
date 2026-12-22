@@ -125,10 +125,10 @@ class PaymentFeeSchedule {
   static const double crossmintCardFixedFeeUsd = 0.30;
   static const double crossmintMinDepositFeeUsd = 0.50;
 
-  static const double crossmintFlatPayoutFeeUsd = 1.00;
+  static const double crossmintFlatPayoutFeeUsd = 1.50;
   static const double crossmintExpressPrioritySurchargeUsd =
-      0.50; // Optional Instant VIP pure profit ($1.50 total)
-  static const double crossmintMinWithdrawalUsd = 5.00; // $4.00 net + $1.00 fee
+      1.00; // Optional Instant VIP pure profit ($2.50 total)
+  static const double crossmintMinWithdrawalUsd = 5.00; // $3.50 net + $1.50 fee
   static const double crossmintMaxSingleWithdrawalUsd = 1000.00;
   static const double crossmintMaxDailyWithdrawalUsd = 2500.00;
   static const int crossmintMaxDailyWithdrawalCount = 3;
@@ -253,12 +253,15 @@ class PlatformRevenueStreams {
 /// Cost of Production, Server/API Infrastructure & Company Net Profit
 /// before allocating Direct Agent & Lead Agent Wing Override commissions.
 class PlatformRakeSchedule {
-  /// 1v1 & Squad Duels:
-  /// - Starter Duels (≤ $5.00 / KES 650 stake): 15.0% of Total Pot (Winner gets 85.0%)
-  /// - Standard & Pro Duels (> $5.00 / KES 650 stake): 12.5% of Total Pot (Winner gets 87.5%)
+  /// 1v1 & Squad Duels (Profit-first launch tiers with room for VIP discounts):
+  /// - Starter Duels (≤ $5.00 stake): 18.0% of Total Pot (Winner gets 82.0%)
+  /// - Standard Duels ($5.01 – $49.99 stake): 15.0% of Total Pot (Winner gets 85.0%)
+  /// - Pro & High-Roller Duels ($50.00+ stake): 12.5% of Total Pot (Winner gets 87.5%)
   static double duelRakeRate(double stakeUsdPerPlayer) {
     if (stakeUsdPerPlayer <= 0) return 0.0;
-    return stakeUsdPerPlayer <= 5.0 ? 0.15 : 0.125;
+    if (stakeUsdPerPlayer <= 5.0) return 0.18;
+    if (stakeUsdPerPlayer < 50.0) return 0.15;
+    return 0.125;
   }
 
   static double duelWinnerPayoutUsd(double stakeUsdPerPlayer) {
@@ -268,24 +271,22 @@ class PlatformRakeSchedule {
     return ((totalPot * (1.0 - rake)) * 100).roundToDouble() / 100.0;
   }
 
-  /// 5-Player Blitz Sit & Go Pools (Tiered 16% -> 22% Rake):
-  /// - Tier 1 ($2.50 / KES 325): 16.0% Rake (84.0% Prize Pool)
-  /// - Tier 2 ($5.00 / KES 650): 18.0% Rake (82.0% Prize Pool)
-  /// - Tier 3 ($10.00 / KES 1,300): 20.0% Rake (80.0% Prize Pool)
-  /// - Tier 4 ($25.00 / KES 3,250): 20.0% Rake (80.0% Prize Pool)
-  /// - Tier 5 ($50.00 / KES 6,500): 22.0% Rake (78.0% Prize Pool)
+  /// 5-Player Blitz Sit & Go Pools (Tiered 20% -> 25% Rake):
   static double blitzRakeRate(int tier) {
     return switch (tier) {
-      1 => 0.16,
-      2 => 0.18,
-      3 => 0.20,
-      4 => 0.20,
-      _ => 0.22,
+      1 => 0.20,
+      2 => 0.20,
+      3 => 0.22,
+      4 => 0.24,
+      _ => 0.25,
     };
   }
 
-  /// Multi-Bracket Tournaments & Championships (8–64 Players): 20.0% Rake (80.0% Prize Pool)
-  static const double tournamentCupRakeRate = 0.20;
+  /// Async 5-Player AI Computer Vision Showdown Heats: 20.0% Rake (80.0% Prize Pool)
+  static const double showdownHeatRakeRate = 0.20;
+
+  /// Multi-Bracket Tournaments & Championships (4–64 Players): 22.0% Rake (78.0% Prize Pool)
+  static const double tournamentCupRakeRate = 0.22;
 
   /// Company Cost-of-Production Protection Split:
   /// - Organic Player (No Agent): Playverzus keeps 100% of collected rake.
